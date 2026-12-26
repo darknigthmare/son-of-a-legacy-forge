@@ -1,12 +1,12 @@
 # SON OF A…! — Legacy Forge
 
-## Bible du jeu · édition de conception 1.3.0
+## Bible du jeu · édition de conception 1.4.0
 
 > **Que transmettrait un héros qui n’a jamais gagné ?**
 >
 > Une défaite peut devenir le premier souvenir d’une dynastie.
 
-Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. En 1.3.0, les vingt-deux familles nommées ont leur propre geste. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
+Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
 
 | Repère | Ce que le lecteur peut en déduire |
 |---|---|
@@ -153,9 +153,9 @@ Une Légende parmi les parents accorde +1 en Contrôle. Deux Légendes ajoutent 
 
 ## 5. Les 78 familles de fusion
 
-**En jeu.** Douze familles absolues associent deux fois le même élément. Quarante-quatre paires mixtes obtiennent un titre et un nom de confluence générés. Les vingt-deux autres paires mixtes ont des noms, titres et descriptions écrits individuellement, avec leur propre effet de combat. Cette répartition s’applique aussi aux descendants par la paire d’éléments de leurs deux pouvoirs parentaux.
+**En jeu.** Douze familles absolues associent deux fois le même élément. Les soixante-six paires mixtes ont des noms, titres et descriptions écrits individuellement, avec leur propre effet de combat. Cette répartition s’applique aussi aux descendants par la paire d’éléments de leurs deux pouvoirs parentaux.
 
-Les 78 familles partagent une activation commune. L’héritier bénéficie de 1,25 seconde d’invulnérabilité, frappe dans un rayon de 360 unités et déclenche son pouvoir A. Le pouvoir B suit après 0,22 seconde, le troisième élément éventuel après 0,48 seconde. L’aura dure 5,5 secondes. La recharge de base de la fusion est de 23 secondes avant les modificateurs. Sur les vingt-deux familles nommées, l’impact initial utilise un facteur de 3,2 au lieu de 4,1 pour réserver une part de la puissance au geste propre de la paire.
+Les 78 familles partagent une activation commune. L’héritier bénéficie de 1,25 seconde d’invulnérabilité, frappe dans un rayon de 360 unités et déclenche son pouvoir A. Le pouvoir B suit après 0,22 seconde, le troisième élément éventuel après 0,48 seconde. L’aura dure 5,5 secondes. La recharge de base de la fusion est de 23 secondes avant les modificateurs. Sur les soixante-six familles mixtes, l’impact initial utilise un facteur de 3,2 au lieu de 4,1 pour réserver une part de la puissance au geste propre de la paire.
 
 ### Les trois premières signatures du Berceau
 
@@ -165,7 +165,7 @@ Les 78 familles partagent une activation commune. L’héritier bénéficie de 1
 | Bront × Echo · Lithophone | Anticiper une salve et sortir de la zone. | Le deuxième anneau à 0,45 s dissipe les tirs dans un rayon de 340. Le troisième à 0,9 s frappe jusqu’à 390 et étourdit pendant 1,55 s avant résistance. Le centre reste fixe. |
 | Glacia × Verdance · Hiver Vivant | Couvrir un ramassage d’orbes sous le feu. | Trois bourgeons protègent pendant 5,5 s ou jusqu’à épuisement. Chaque interception lance une épine de glace vers l’émetteur vivant ou une cible proche. |
 
-### Les dix-neuf autres signatures
+### Les dix-neuf signatures de la version 1.3
 
 **En jeu.** Changer l’ordre des parents conserve la signature et inverse l’ordre des deux pouvoirs. L’ordre compte si un déplacement, une poussée ou une première attaque change les cibles disponibles. Dans le codex, « Effet unique » signale les familles à signature. La fiche de révélation en donne la règle. Une signature lancée en cours de vague s’éteint au changement de vague. La préparation juste avant la vague suivante permet de l’anticiper.
 
@@ -193,7 +193,11 @@ Les 78 familles partagent une activation commune. L’héritier bénéficie de 1
 
 **Direction.** Braise du Voile, Lithophone et Hiver Vivant restent les références de déplacement, de contrôle des tirs et de protection. Pour chaque famille, faire essayer les deux ordres parentaux, un boss, un groupe dense et une arène vide. Un joueur doit pouvoir expliquer la différence avec les pouvoirs A et B lancés séparément. Si seule la couleur change à ses yeux, retravailler le geste.
 
-**Proposition pour les autres familles.** Les doubles utilisent un premier lancement pour marquer, un second pour amplifier. Par exemple, deux Glace créent une zone sûre en brisant les projectiles ralentis. Les paires mixtes génériques utilisent un verbe par élément. Avec Ombre puis Nature, le déplacement sème des racines sur son trajet. Avec Nature puis Ombre, la première racine sert de point de départ à une seconde ligne d’impact. Conserver la même clé de collection dans les deux ordres.
+### Les quarante-quatre signatures de la version 1.4
+
+Le [guide des 66 fusions](FUSIONS.md) décrit les noms, l’action et le conseil tactique de chaque paire. Les noms et les codes des archives demeurent lisibles, même lorsqu’un héritier possède encore un titre de confluence ancien. Le moteur reconnaît les deux éléments au moment d’activer la fusion. Une ancienne Convergence Feu-Pierre déclenche ainsi Faille Solaire.
+
+**Piste pour les doubles.** Essayer un premier lancement pour marquer, puis un second pour amplifier. Deux Glace pourraient créer une zone sûre en brisant les projectiles ralentis. La durée, le coût et la lisibilité de cette seconde action restent à tester au laboratoire.
 
 <a id="fractures"></a>
 
@@ -338,6 +342,26 @@ Le bilan raconte le sort du prototype. Le meilleur nombre d’épreuves franchie
 
 <a id="art"></a>
 
+## 8.4 Les Royaumes perdus
+
+**Question dramatique.** Que doit une Légende à ceux qui n’ont jamais franchi le verre ? Là où la première campagne donne un nom à un héritier, la seconde lui confie le sort d’enfants dont personne n’a réclamé les noms. Chaque région conserve la trace d’une étape de leur effacement.
+
+1. **Verger de verre.** Les registres sont devenus des fruits. La Tisseuse tend ses fils pour les maintenir en place. Lorsque le losange apparaît, rester 0,85 seconde dans son cercle en pleine vague ouvre le chemin de l’Orchidée. Sa Graine rend 28 points de vie et élargit la jauge de 28. C’est la première moitié du retour.
+2. **Forges noyées.** Pour empêcher la fabrication d’une autre couronne, les artisans ont immergé leurs ateliers. Le Léviathan répète la trajectoire du dernier convoi. Éveiller le second sceau ouvre le péage. Éviter le harpon et vaincre le Péager permet de reprendre la Clef. Les deux pouvoirs et la fusion récupèrent immédiatement, leur délai est ensuite réduit de 20 %.
+3. **Observatoire d’ambre.** L’Astrolabe prévoit tous les descendants possibles, sauf celui qui saura quitter puis retrouver le Berceau. L’anneau et les rayons en rotation matérialisent ses calculs. Le joueur qui évite l’attaque ouvre une brèche de 1,25 seconde pour riposter.
+
+Les trois gardiens principaux ferment chacun quatre vagues. Les rencontres secrètes s’intercalent après les vagues 3 et 7. Le joueur décide de prendre le risque du combat supplémentaire ou de garder ses forces. La seconde campagne conserve une copie du héros choisi et son propre point de reprise. Sauvegarder dans l’expédition ne déplace pas le point de la première campagne. Voir [règles, parcours et sauvegarde](EXPANSION.md).
+
+### Trois réponses à la Rupture
+
+| Fin | Décision | Ce que voient les enfants |
+|---|---|---|
+| Le Refuge | Refermer le passage | Les branches du Verger deviennent leur foyer. La dernière étoile leur sert de phare. |
+| L’Aube dispersée | Briser la voûte | Les navires emportent les lignées vers les constellations. Le Berceau reçoit enfin leurs signaux. |
+| La Concorde | Greffer les deux rives avec la Graine et la Clef obtenues dans la même tentative | Un pont vivant donne le choix de partir et de revenir. Le premier enfant fait demi-tour pour chercher sa sœur. |
+
+La première découverte de chaque fin accorde 120 Essence. Les victoires suivantes peuvent enrichir le bilan sans multiplier cette prime. Les trois visions sont dessinées dans [Épilogues](../assets/epilogues.webp).
+
 ## 9. Direction artistique et sonore
 
 **Direction.** Garder du comic book les masses d’encre et les impacts très courts, du jouet les articulations et les matières distinctes, de l’animation les attitudes lisibles en silhouette. À la sélection, la pose exprime le tempérament. À la révélation, la composition laisse comparer deux héritages. Dans l’arène, le sens de déplacement, la menace et le rayon de collision passent avant les détails du portrait.
@@ -348,14 +372,21 @@ Le bilan raconte le sort du prototype. Le meilleur nombre d’épreuves franchie
 | Nurserie brisée | Émail froid, acrylique rayé, accent `#50e5dc` | Joints hexagonaux, marques de transport des capsules et étiquettes arrachées. | Des points cyan de la taille des tirs de Null. |
 | Déchets génétiques | Chitine mate, mousse humide, accent `#b5ef57` | Nervures, pores, plaques de croissance autour d’une couture industrielle. | Des pustules vertes semblables aux orbes de soin. |
 | Couronne de l’Unique | Laque pourpre, métal poli, accent `#ff668a` | Frises de profils identiques dont un seul regarde dans l’autre sens. | Des fentes roses qui imitent une zone de danger active. |
+| Verger de verre | Jade sombre, pétales roses, verre cyan | Des racines traversent les dalles vers la rosace centrale. | Des losanges de cristal confondus avec le sceau. |
+| Forges noyées | Cuivre, acier et bleu pétrole | Les reflets plus vifs se concentrent sur les tuyaux en périphérie. | Un rayon qui ressemble à une trajectoire de charge. |
+| Observatoire d’ambre | Violet, obsidienne, éclats d’or | Lignes d’astrolabe gravées dans la pierre. | Des anneaux d’attaque contrastés dans le sol. |
+
+### Le climat comme indice
+
+La pluie ionique, la brume de spores, les braises, les pétales, la vapeur et l’éclipse permettent de reconnaître un royaume sans ouvrir la pause. Sur les deux campagnes, deux coups ou une esquive brisent une relique de terrain. Le cercle temporaire favorise selon le lieu le soin, la recharge, l’absorption des tirs ou le ralentissement. Le motif, le libellé et la durée restent lisibles avec les mouvements réduits. Ces objets se reforment au redémarrage de la vague. Leurs effets et leurs limites sont détaillés dans [Environnements](ENVIRONNEMENTS.md).
 
 ### Ce qu’une planche de sprites doit démontrer
 
 **En jeu.** Les douze portraits d’Origines permettent de comparer les parents. Sur l’héritier, le casque vient de l’élément dominant et l’armure de l’élément secondaire. Les doubles peuvent reprendre un élément secondaire du parent. Les ailes, queues et auras entourent le personnage sur la fiche. Le masque et l’armure priment sur les détails procéduraux de cheveux et de cornes, conservés dans le génome et le rendu de secours.
 
-En arène, chaque affinité possède des dessins de repos, de marche, de frappe et de transformation. Les douze armures de la planche [Ascension](../assets/ascended.webp) habillent les héritiers pendant l’aura de fusion. Six éclats autour du héros rendent cet état reconnaissable sans dépendre de sa palette. La transformation conserve le rayon de collision de l’héritier. La pointe claire du héros indique où il vise.
+En arène, chaque affinité dispose de onze dessins. La foulée tourne en six temps avec trois appuis et leurs symétriques. L’armement, la frappe et le retour au sol suivent la cadence de tir. L’esquive a sa propre pose plongeante. La transformation passe par deux dessins avant l’armure complète. Voir le [cahier d’images](ART_1_4.md). Les douze armures de la planche [Ascension](../assets/ascended.webp) habillent les héritiers pendant l’aura de fusion. Six éclats autour du héros rendent cet état reconnaissable sans dépendre de sa palette. La transformation conserve le rayon de collision de l’héritier. La pointe claire du héros indique où il vise.
 
-Les cinq adversaires courants alternent des poses de marche, de contact, de division ou de tir selon leur rôle. Chacun des trois gardiens de campagne dispose de cinq poses, de la veille à la chute en passant par l’anticipation, la frappe et la récupération. Le cercle d’anticipation apparaît durant les 0,9 dernières secondes du compteur. Pour la Gueule, il délimite aussi la zone de frappe. Le joueur reconnaît un tir hostile à sa pointe. Les signatures sont dessinées pendant le combat avec des contours et des marques distinctes qui laissent les menaces visibles.
+Les cinq adversaires courants alternent des poses de marche, de contact, de division ou de tir selon leur rôle. Chacun des huit gardiens des deux campagnes dispose de cinq poses, de la veille à la chute en passant par l’anticipation, la frappe et la récupération. Le cercle d’anticipation apparaît durant les 0,9 dernières secondes du compteur. Pour la Gueule, il délimite aussi la zone de frappe. Le joueur reconnaît un tir hostile à sa pointe. Les signatures sont dessinées pendant le combat avec des contours et des marques distinctes qui laissent les menaces visibles.
 
 La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à chaque royaume et une quatrième aux Archives inversées. Les [illustrations de bilan](../assets/endings.webp) montrent la couronne brisée et la pousse des archives. Le masque du dernier prototype emprunte une couleur à chaque élément du geste transmis. Il reste reconnaissable par son masque blanc fendu en deux.
 
@@ -370,7 +401,7 @@ La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à ch
 
 ### Son et accessibilité
 
-**En jeu.** Web Audio synthétise musique et effets. Les réglages exposent le son, les mouvements réduits, le contraste renforcé et la qualité des effets. Les mouvements réduits limitent notamment les secousses, les éclairs plein écran et les changements de pose pendant les déplacements. La qualité économique restreint les particules, les nombres de dégâts et les lumières d’ambiance tout en conservant les indications de combat.
+**En jeu.** Quatre compositions instrumentales originales accompagnent le Berceau, les Fractures, les Royaumes perdus et les boss. Web Audio réalise les fondus, atténue les aigus en pause, abaisse le fond musical pendant les répliques et place les impacts dans le champ stéréo. Les voix françaises locales de l’appareil lisent les répliques préécrites. En l’absence de voix compatible, les sous-titres activés restent lisibles. Aucun profil vocal n’est nécessaire. Les volumes des trois canaux sont indépendants. Les réglages exposent le son, les mouvements réduits, le contraste renforcé et la qualité des effets. Les mouvements réduits limitent notamment les secousses, les éclairs plein écran et les changements de pose pendant les déplacements. La qualité économique restreint les particules, les nombres de dégâts et les lumières d’ambiance tout en conservant les indications de combat.
 
 **Direction.** La Nurserie a un bruit de verrou sec, les Déchets un froissement humide et la Couronne un impact métallique vite étouffé. Le signal de danger doit traverser une rafale de tirs. Espacer les sons d’impact répétés avant de monter le volume. Une mutation mérite une signature brève qui laisse lire son nom. À la pause, éviter qu’une attaque imminente soit annoncée plusieurs fois.
 
@@ -389,7 +420,7 @@ La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à ch
 
 Le code individuel `SOA1-` transmet la fiche, le statut de Légende, les souvenirs et les décisions. Il exclut le journal des missions. Une Légende importée par ce moyen peut donc affronter un Reflet qui devra d’abord l’observer. L’export JSON de la dynastie est le moyen de transfert à privilégier entre deux navigateurs.
 
-Le **schéma 3** accueille les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
+Le **schéma 4** préserve les profils 1.2 et 1.3. Il ajoute les préférences audio, les découvertes de la seconde campagne et son point de reprise. Le schéma 3 avait introduit les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
 
 Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d’octets pour une sauvegarde. Au plafond, le jeu empêche l’ajout d’un nouvel héritier et laisse la revanche disponible. Exporter une copie avant de retirer une fiche. Le quota réel du navigateur peut être inférieur. Un plafond constitue une limite technique, jamais une promesse de conservation illimitée.
 
@@ -412,7 +443,13 @@ Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d�
 | Écrans | Jouer au clavier, puis en portrait et paysage tactiles. Couper le son et réduire les mouvements. | Atteindre chaque commande, lire la prochaine attaque et choisir une amélioration sans recouvrement. |
 | Distribution | Comparer la version autonome hors connexion et la version web après actualisation. | Même version des règles et mêmes fiches. Les anciens profils sont relisibles après mise à niveau. |
 
-### Ordre de développement conseillé après la 1.3.0
+### Contrôles de l’expédition
+
+- Charger une Légende puis sauvegarder l’expédition sans écraser un descendant en cours de forge. Vérifier les deux missions après un rechargement.
+- Rejouer le choix du passage, le duel, la remise de la relique et le choix final. La fermeture ne doit ni doubler un bonus ni valider une fin absente.
+- Couper le son pendant le chargement d’un morceau. Vérifier que la fin du décodage ne réactive pas la lecture. Tester la voix sans profil français et les sous-titres en mode muet.
+
+### Ordre de développement conseillé après la 1.4.0
 
 1. **Rendre les signatures comparables dans le laboratoire.** Proposer une même rencontre avec la même disposition des ennemis, puis inverser les parents sans changer la graine ni l’éducation. Afficher les tirs dissipés, les soins réellement reçus et le nombre de cibles distinctes touchées par le geste. Demander ensuite au joueur quel ordre il préfère et dans quelle situation.
 2. **Relier les témoignages sur l’arbre.** Depuis une réponse de l’enfant, ouvrir la fiche du parent qui a pris la décision. Si elle a disparu, garder une carte discrète avec le nom et les seules traces effectivement transmises. Introduire ensuite la scène des deux registres décrite au chapitre 8.

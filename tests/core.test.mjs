@@ -238,7 +238,7 @@ test('le checkpoint v1 est émis aux frontières, persisté et restauré au déb
 });
 
 test('les sauvegardes illisibles et futures restent exportables à l’identique jusqu’au remplacement explicite', () => {
-  for (const raw of ['', '{', '{}', '{"schemaVersion":4,"dynasty":[],"newWorld":true}', '{"dynasty":[{"id":"corrompu"}]}']) {
+  for (const raw of ['', '{', '{}', '{"schemaVersion":999,"dynasty":[],"newWorld":true}', '{"dynasty":[{"id":"corrompu"}]}']) {
     const { LF: { storage }, localStorage } = createRuntime();
     localStorage.setItem(storage.key, raw);
     storage.load();
@@ -306,7 +306,7 @@ test('prévisualiser, récupérer ou refuser un import ne modifie les données q
   assert.equal(data.dynasty[0].id, child.id);
   assert.equal(issues.length, 1);
   assert.equal(localStorage.getItem(storage.key), original);
-  assert.throws(() => storage.import('{"schemaVersion":4,"dynasty":[]}'));
+  assert.throws(() => storage.import('{"schemaVersion":999,"dynasty":[]}'));
   assert.throws(() => storage.import('{"dynasty":[{}]}'));
   assert.equal(localStorage.getItem(storage.key), original);
   storage.import(text);
@@ -314,7 +314,7 @@ test('prévisualiser, récupérer ou refuser un import ne modifie les données q
   assert.equal(storage.load().dynasty.length, 1);
   assert.equal(storage.data.settings.sound, false);
   assert.equal(storage.data.essence, 80);
-  assert.equal(storage.data.schemaVersion, 3);
+  assert.equal(storage.data.schemaVersion, 4);
   assert.equal(storage.data.quarantine.length, 1);
 });
 

@@ -102,8 +102,9 @@
       const sound=Boolean(settings.sound);
       if(LF.audio.enabled!==sound){
         LF.audio.setEnabled(sound);
-        if(sound && this.activeGame && !this.activeGame.ended) LF.audio.startMusic(this.activeGame.realmIndex);
+
       }
+      LF.audio.mix(settings);
       const soundBtn=document.getElementById('soundBtn');
       soundBtn.textContent=sound?'♪':'×';
       soundBtn.setAttribute('aria-pressed',String(sound));
@@ -117,6 +118,8 @@
         message='Sauvegarde modifiée ailleurs. Retourne au menu pour la recharger.';
       }else if(LF.storage.lastError?.code==='DYNASTY_FULL'){
         message=LF.storage.fullMessage;
+      }else if(LF.storage.lastLoadError?.code==='PARTIAL_SAVE'){
+        message='Profil partiellement lisible. Exporte l’original depuis l’arbre. Réimporte une copie pour récupérer les données valides.';
       }else if(LF.storage.readOnly){
         message='Sauvegarde en lecture seule. Exporte les données depuis l’arbre généalogique avant tout remplacement.';
       }
@@ -130,6 +133,7 @@
 
     mount(node, screenName, status) {
       this.cleanup();
+      if(screenName!=='reveal')LF.audio.silenceVoice();
       this.currentScreen = screenName;
       this.root.innerHTML = '';
       this.root.appendChild(node);
@@ -290,6 +294,7 @@
       }
       node.querySelector('.menu-codex').addEventListener('click',()=>this.showCodex());
       LF.journal.menu(this,node);
+      LF.expansion.attach(this,node);
       const cover=node.querySelector('.forge-cover');
       const fallback=()=>{
         if(!cover.isConnected || cover.hidden)return;
@@ -515,7 +520,7 @@
       poses.className='pose-controls';
       poses.setAttribute('role','group');
       poses.setAttribute('aria-label','Forme de l’héritier');
-      for(const [pose,label] of [['heirs','Repos'],['stride','Course'],['strike','Frappe'],['ascended','Fusion']]){
+      for(const [pose,label] of [['heirs','Repos'],['stride','Course'],['strike','Frappe'],['dash','Esquive'],['ascended','Fusion']]){
         const button=document.createElement('button');
         button.textContent=label;
         button.dataset.pose=pose;
@@ -604,6 +609,7 @@
     }
 
     confirmReturn(game,fromPause=false) {
+      if(game.callbacks.expansion)return LF.expansion.confirmReturn(this,game,fromPause);
       game.setPaused(true,'menu');
       const current=LF.storage.data.activeRun;
       const lab=this.draft.mode==='lab';
@@ -619,6 +625,7 @@
     }
 
     showPauseModal(game) {
+      if(game.callbacks.expansion)return LF.expansion.pause(this,game);
       if(game.ended||['upgrade','chapter'].includes(game.pauseReason))return;
       game.setPaused(true,'manual');
       const lab=this.draft.mode==='lab';
@@ -658,7 +665,7 @@
       const node=this.mount(this.template('resultsTemplate'),'results',status);
       node.querySelector('.result-kicker').textContent=result.victory?'LE PROGÉNITEUR EST TOMBÉ':'LA FRACTURE A REJETÉ L’HÉRITIER';
       node.querySelector('.result-title').textContent=result.victory?'Dynastie validée':'Lignée interrompue';
-      node.querySelector('.result-copy').textContent=result.victory?`${child.name} n’est plus une anomalie expérimentale : sa lignée est désormais capable de survivre à tous les royaumes connus.`:`${child.name} rejoint malgré tout les archives du Berceau. Ses gènes restent disponibles pour une nouvelle génération mieux préparée.`;
+      node.querySelector('.result-copy').textContent=result.victory?`${child.name} a vaincu le Progéniteur. Les Royaumes perdus s’ouvrent à ta Légende.`:`${child.name} rejoint malgré tout les archives du Berceau. Ses gènes restent disponibles pour une nouvelle génération mieux préparée.`;
       const stats=[['SCORE',U.formatNumber(result.score)],['ÉLIMINATIONS',U.formatNumber(result.kills)],['NIVEAU',result.level],['TEMPS',U.formatTime(result.time)],['COMBO MAX',result.maxCombo],['PRÉCISION',`${result.accuracy}%`]];
       node.querySelector('.result-stats').innerHTML=stats.map(([label,value])=>`<div class="result-stat"><small>${label}</small><strong>${value}</strong></div>`).join('');
       node.querySelector('.result-rewards').innerHTML=`<strong>◆ +${U.formatNumber(result.essence)} ESSENCE DYNASTIQUE</strong><br>${result.victory?'Statut Légende obtenu. Cet héritier transmettra une lignée prestigieuse.':'L’héritier est sauvegardé et peut immédiatement devenir parent.'}`;
@@ -697,9 +704,13 @@
           const mirror=document.createElement('button');mirror.className='ghost-button reverse-link';
           mirror.textContent='Archives inversées →';
           mirror.onclick=()=>LF.journal.reverseHub(this,persisted.id);
-          actions.appendChild(mirror);
+          const beyond=document.createElement('button');beyond.className='secondary-button lost-link';
+          beyond.textContent='Royaumes perdus →';
+          beyond.onclick=()=>LF.expansion.hub(this,persisted.id);
+          actions.append(mirror,beyond);
         }
       }
+      if(!lab)LF.audio.voice(result.victory?'victory':'defeat');
       const outcome=node.querySelector('.results-visual');
       outcome.classList.add(result.victory?'victory':'defeat');
       const stop=LF.render.startRevealAnimation(outcome.querySelector('canvas'),lab||!saved?child:persisted,lab?'lab':saved?'result':'unsaved');this.onCleanup(stop);
@@ -799,13 +810,42 @@
 
     showSettings() {
       const card=document.createElement('div');card.className='modal-card';card.tabIndex=-1;
-      card.innerHTML='<p class="eyebrow">RÉGLAGES</p><h3>Confort et accessibilité</h3><p>Ces préférences sont enregistrées avec la dynastie.</p><div class="settings-grid"><div class="setting-row"><span><strong>Son</strong><small>Musique et effets synthétisés</small></span><button class="ghost-button toggle-button sound-setting"></button></div><div class="setting-row"><span><strong>Mouvements réduits</strong><small>Supprime les animations non essentielles</small></span><button class="ghost-button toggle-button motion-setting"></button></div><div class="setting-row"><span><strong>Contraste renforcé</strong><small>Éclaircit les textes et les contours</small></span><button class="ghost-button toggle-button contrast-setting"></button></div><label class="setting-row"><span><strong>Qualité des effets</strong><small>Adapte les particules aux performances de l’appareil</small></span><select class="quality-setting"><option value="auto">Automatique</option><option value="high">Élevée</option><option value="low">Économie</option></select></label></div><div class="modal-actions"><button class="primary-button close-settings">Terminé</button></div>';
+      card.innerHTML='<p class="eyebrow">RÉGLAGES</p><h3>Confort et accessibilité</h3><p>Ces préférences sont enregistrées avec la dynastie.</p><div class="settings-grid"><div class="setting-row"><span><strong>Son</strong><small>Musique, voix et effets stéréo</small></span><button class="ghost-button toggle-button sound-setting"></button></div><div class="setting-row"><span><strong>Mouvements réduits</strong><small>Supprime les animations non essentielles</small></span><button class="ghost-button toggle-button motion-setting"></button></div><div class="setting-row"><span><strong>Contraste renforcé</strong><small>Éclaircit les textes et les contours</small></span><button class="ghost-button toggle-button contrast-setting"></button></div><label class="setting-row"><span><strong>Qualité des effets</strong><small>Adapte les particules aux performances de l’appareil</small></span><select class="quality-setting"><option value="auto">Automatique</option><option value="high">Élevée</option><option value="low">Économie</option></select></label></div><div class="modal-actions"><button class="primary-button close-settings">Terminé</button></div>';
       const bindToggle=(selector,key,label)=>{
         const button=card.querySelector(selector);
         const render=()=>{const value=Boolean(LF.storage.data.settings[key]);button.textContent=value?label+' : activé':label+' : désactivé';button.setAttribute('aria-pressed',String(value));};
         button.addEventListener('click',()=>{LF.storage.data.settings[key]=!LF.storage.data.settings[key];if(!LF.storage.save())this.saveError('Le réglage n’a pas pu être enregistré.');this.applySettings();render();});
         render();
       };
+      const grid=card.querySelector('.settings-grid');
+      const mixer=document.createElement('section');
+      mixer.className='mixer';
+      const track=()=>LF.audio.frenchVoice()?.name||'Aucune voix française locale détectée. Les sous-titres restent disponibles.';
+      mixer.innerHTML='<div class="mix-head"><strong>Mixage</strong><button class="ghost-button voice-check">Essayer la voix</button></div><small class="voice-info"></small>';
+      const setVoiceInfo=()=>{mixer.querySelector('.voice-info').textContent=track();};
+      setVoiceInfo();
+      mixer.querySelector('.voice-check').onclick=()=>{setVoiceInfo();LF.audio.voice('forge');};
+      for(const [key,name] of [['musicVolume','Musique'],['fxVolume','Effets'],['voiceVolume','Voix']]){
+        const row=document.createElement('label');
+        row.innerHTML='<span>'+name+'</span><input type="range" min="0" max="100" step="1" name="'+key+'"><output></output>';
+        const slider=row.querySelector('input'),out=row.querySelector('output');
+        const refresh=()=>{
+          slider.value=LF.storage.data.settings[key];
+          out.value=slider.value+' %';
+          LF.audio.mix(LF.storage.data.settings);
+        };
+        slider.oninput=()=>{LF.storage.data.settings[key]=Number(slider.value);refresh();};
+        slider.onchange=()=>{
+          if(!LF.storage.save())this.saveError('Le volume n’a pas pu être enregistré.');
+          refresh();
+          if(key==='fxVolume')LF.audio.play('select');
+        };
+        refresh();
+        mixer.appendChild(row);
+      }
+      grid.firstElementChild.after(mixer);
+      mixer.insertAdjacentHTML('afterend','<div class="setting-row"><span><strong>Sous-titres</strong><small>Affiche les répliques même quand le son est coupé.</small></span><button class="ghost-button toggle-button caption-setting"></button></div>');
+      bindToggle('.caption-setting','subtitles','Sous-titres');
       bindToggle('.sound-setting','sound','Son');
       bindToggle('.motion-setting','reducedMotion','Mouvements réduits');
       bindToggle('.contrast-setting','highContrast','Contraste');
@@ -858,6 +898,8 @@
         ['Boss vaincus',wins.length,LF.REALMS.length],['Rangs d’héritage',ranks,LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+u.maxRank,0)]];
       const known=LF.journal.allChoices();
       goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.size,6],['Épreuves du miroir',progression.reverse.best,3]);
+      const expedition=progression.expansion;
+      goals.push(['Royaumes perdus · vagues',expedition.best,12],['Gardiens secrets',expedition.secrets.length,2],['Dénouements',expedition.endings.length,3]);
       node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>
         '<article><strong>'+value+' / '+max+'</strong>'+name+'<progress aria-label="'+name+'" max="'+max+'" value="'+value+'"></progress></article>').join('');
       node.querySelector('.codex-back').onclick=()=>this.showMenu();

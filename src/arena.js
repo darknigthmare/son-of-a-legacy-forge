@@ -495,6 +495,7 @@
       this.player.y = this.height * .58;
       const realm = LF.REALMS[index];
       LF.audio.startMusic(index);
+      LF.audio.voice?.(['nursery','waste','crown'][index]);
       this.announce(realm.name, realm.subtitle, 2.7);
       if (!first) this.healPlayer(this.player.maxHp * .22, false);
       this.waveTransition = 2.9;
@@ -512,6 +513,7 @@
       if (this.wave === realm.waves) {
         this.announce('SIGNATURE MAJEURE', realm.boss.name, 2.1);
         LF.audio.play('boss');
+        LF.audio.voice?.(realm.boss.type);
         this.spawnQueue.push({ type:'boss', delay:1.1 });
         const supportCount = 2 + this.realmIndex * 2;
         for (let i=0;i<supportCount;i++) this.spawnQueue.push({ type:i%2?'crawler':'shooter', delay:.35 });
@@ -561,6 +563,7 @@
       this.processDelayed(dt);
       if(this.ended || this.paused)return;
       this.processSpawns(dt);
+      LF.weather.update(this,dt);
       this.updatePlayer(dt);
       this.updateProjectiles(dt);
       if(this.ended||this.paused)return;
@@ -661,9 +664,9 @@
           element:this.child.element,pierce:p.pierce,isCrit,life:1.55
         });
       }
-      p.strikeTime=Math.max(p.strikeTime||0,Math.min(.115,p.fireRate*.62));
+      if(!p.strikeTime)p.strikeTime=p.strikeLength=Math.min(.18,p.fireRate*.85);
       this.stats.shots+=count;
-      LF.audio.play('shoot');
+      LF.audio.play('shoot',p.x/this.width*2-1);
     }
 
     dash() {
@@ -674,7 +677,7 @@
       this.glassUsed=false;
       p.dashDir={x:move.x,y:move.y};p.dashTimer=p.dashDuration;p.dashCooldown=p.dashCooldownBase;p.invuln=p.dashDuration+.12;
       for(let i=0;i<16;i++)this.spawnParticle(p.x,p.y,this.child.colors[2],4+Math.random()*5,Math.random()*TAU,80+Math.random()*130,.4);
-      LF.audio.play('dash');
+      LF.audio.play('dash',move.x*.8);
     }
 
     castAbility(slot,forceAutoAim=false) {
@@ -682,7 +685,7 @@
       const p=this.player;
       if(p.cooldowns[slot]>0)return;
       const ability=slot==='a'?this.child.abilities.parentA:this.child.abilities.parentB;
-      p.strikeTime=.32;
+      p.strikeTime=p.strikeLength=.32;
       this.abilityUses[slot]++;
       p.cooldowns[slot]=p.baseCooldowns[slot]*p.abilityCooldownMult;
       this.castElement(ability.element,1,slot,false,forceAutoAim);
@@ -750,7 +753,7 @@
       if(LF.signatures?.recast(this,forceAutoAim))return;
       if(this.paused||this.ended||this.player.cooldowns.fusion>0)return;
       const p=this.player;
-      p.strikeTime=.44;
+      p.strikeTime=p.strikeLength=.44;
       LF.story.fusion(this,forceAutoAim);
       p.cooldowns.fusion=p.baseCooldowns.fusion*p.fusionCooldownMult;
       p.invuln=Math.max(p.invuln,1.25);this.fusionAura=5.5;
@@ -820,6 +823,7 @@
         const p=this.projectiles[i];p.life-=dt;
         if(p.homing){const target=this.nearestEnemy(p.x,p.y,500,e=>!p.hitIds.has(e.id));if(target){const targetAngle=Math.atan2(target.y-p.y,target.x-p.x);const current=Math.atan2(p.vy,p.vx);const a=current+U.wrapAngle(targetAngle-current)*Math.min(1,p.homing*60*dt);const speed=Math.hypot(p.vx,p.vy);p.vx=Math.cos(a)*speed;p.vy=Math.sin(a)*speed;}}
         p.x+=p.vx*dt;p.y+=p.vy*dt;
+        LF.weather.shot(this,p,dt);
         if(Math.random()<.6)this.spawnParticle(p.x,p.y,p.color,p.radius*.65,Math.atan2(-p.vy,-p.vx),20+Math.random()*30,.22);
         let removed=false;
         for(const enemy of this.enemies){
@@ -915,7 +919,7 @@
         if(enemy.dead){this.enemies.splice(i,1);continue;}
         this.updateStatuses(enemy,dt);
         if(enemy.dead)continue;
-        const statusSlow=enemy.statuses.slow?enemy.statuses.slow.factor:1;
+        const statusSlow=LF.weather.speed(this,enemy,enemy.statuses.slow?.factor??1);
         const root=enemy.statuses.root||enemy.statuses.stun;
         const factor=timeFactor*statusSlow*(root?0:1);
         enemy.attackTimer-=dt*timeFactor;enemy.contactTimer=Math.max(0,enemy.contactTimer-dt);enemy.phase+=dt;
@@ -1032,7 +1036,7 @@
       LF.signatures?.impact(this,enemy,damage,source);
       if(this.player.lifeSteal>0&&(!silent||quiet))this.healPlayer(damage*this.player.lifeSteal,false);
       if(!quiet)this.addDamageText({x:enemy.x+(Math.random()-.5)*12,y:enemy.y-enemy.radius,value:Math.round(damage),color:crit?'#fff2a8':LF.ELEMENTS[element]?.color||'#fff',life:.65,maxLife:.65,crit});
-      if(!silent&&!quiet){for(let i=0;i<(crit?8:3);i++)this.spawnParticle(enemy.x,enemy.y,LF.ELEMENTS[element]?.color||enemy.color,2+Math.random()*4,Math.random()*TAU,50+Math.random()*120,.35);LF.audio.play(crit?'crit':'hit');}
+      if(!silent&&!quiet){for(let i=0;i<(crit?8:3);i++)this.spawnParticle(enemy.x,enemy.y,LF.ELEMENTS[element]?.color||enemy.color,2+Math.random()*4,Math.random()*TAU,50+Math.random()*120,.35);LF.audio.play(crit?'crit':'hit',enemy.x/this.width*2-1);}
       if(enemy.hp<=0)this.killEnemy(enemy,element);
     }
 
@@ -1050,11 +1054,12 @@
       if(this.player.deathBlast>0)this.damageArea(enemy.x,enemy.y,75,this.player.deathBlast,this.child.element);
       if(enemy.type==='splitter'&&!enemy.mini&&enemy.splitDepth<1){for(let i=0;i<2;i++){const mini=this.spawnEnemy('crawler',{mini:true,splitDepth:1});mini.x=enemy.x+(i?18:-18);mini.y=enemy.y;}}
       if(isBoss){
+        LF.audio.tension?.(false);
         this.addEffect('fallen',enemy.bossType,enemy.x,enemy.y,enemy.radius,1.35);
         this.stats.bosses.push(enemy.name);this.boss=null;if(this.hud.bossHud)this.hud.bossHud.classList.add('hidden');
         this.flash.color=enemy.color;this.flash.alpha=.42;this.shake=25;
       }
-      LF.audio.play(isBoss?'level':'kill');
+      LF.audio.play(isBoss?'level':'kill',enemy.x/this.width*2-1);
     }
 
     damagePlayer(amount,source) {
@@ -1071,7 +1076,7 @@
       LF.story.wounded(this,before);
       if(p.hp<=0){
         if(this.boss?.bossType==='warden'&&this.crossedRing)LF.story.learn(this,'glass');
-        if(this.realmIndex===2&&this.crownFusion)LF.story.learn(this,'hand');
+        if(!this.callbacks.expansion&&this.realmIndex===2&&this.crownFusion)LF.story.learn(this,'hand');
         p.hp=0;this.end(false);
       }
     }
@@ -1154,12 +1159,14 @@
     }
 
     damageArea(x,y,radius,damage,element,options={}) {
+      LF.weather.area(this,x,y,radius);
       for(const enemy of this.enemies){if(enemy.dead)continue;const d=U.distance(x,y,enemy.x,enemy.y);if(d<=radius+enemy.radius){const falloff=.65+.35*(1-d/(radius+enemy.radius));this.damageEnemy(enemy,damage*falloff,element,'area',false);if(options.stun)this.applyStatus(enemy,'stun',options.stun);if(options.slow)this.applyStatus(enemy,'slow',options.slow,options.slowFactor||.5);if(options.root)this.applyStatus(enemy,'root',options.root);if(options.bleed)this.applyStatus(enemy,'bleed',options.bleed,damage*.12);if(options.knockback)this.knockback(enemy,x,y,options.knockback);}}
     }
 
     damageAreaEnemy(x,y,radius,damage) { if(U.distance(x,y,this.player.x,this.player.y)<radius+this.player.radius)this.damagePlayer(damage,{x,y}); }
 
     damageLine(x1,y1,x2,y2,width,damage,element) {
+      LF.weather.line(this,x1,y1,x2,y2,width);
       const vx=x2-x1,vy=y2-y1,lenSq=vx*vx+vy*vy||1;
       for(const enemy of this.enemies){if(enemy.dead)continue;const t=U.clamp(((enemy.x-x1)*vx+(enemy.y-y1)*vy)/lenSq,0,1);const px=x1+t*vx,py=y1+t*vy;if(U.distance(px,py,enemy.x,enemy.y)<width+enemy.radius)this.damageEnemy(enemy,damage,element,'line',true);}
     }
@@ -1255,12 +1262,16 @@
       ctx.save();
       if (!this.reducedMotion && this.shake) ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);
       this.drawBackground(ctx,realm);
+      LF.weather.draw(this,ctx);
       this.drawEffects(ctx,true);
       this.drawPickups(ctx);
       this.drawEnemies(ctx);
       this.drawProjectiles(ctx);
       LF.render.drawTopDown(ctx,this.child,this.player.x,this.player.y,this.player.radius,this.player.aimAngle,this.time,{
         glow:true,moving:!this.reducedMotion&&this.player.moving,
+        dashing:!this.reducedMotion&&this.player.dashTimer>0,
+        ascensionPhase:this.reducedMotion?1:(5.5-this.fusionAura)/.56,
+        attackPhase:1-this.player.strikeTime/(this.player.strikeLength||1),
         striking:!this.reducedMotion&&this.player.strikeTime>0,fusing:this.fusionAura>0
       });
       if(this.player.invuln>0){ctx.strokeStyle=U.alphaColor(this.child.colors[2],.7);ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,this.player.radius+8+Math.sin(this.time*12)*3,0,TAU);ctx.stroke();}
@@ -1292,15 +1303,6 @@
           light.addColorStop(1,U.alphaColor(glow,0));
           ctx.fillStyle=light;
           ctx.fillRect(p.x-220,p.y-220,440,440);
-          if(!this.reducedMotion){
-            ctx.fillStyle=realm.accent;
-            for(let i=1;i<=38;i++){
-              const x=(i*457+this.time*6)%this.width;
-              const y=this.height-(i*173+this.time*(8+i%6))%this.height;
-              ctx.globalAlpha=.16+.12*Math.sin(i+this.time);
-              ctx.fillRect(x,y,1+i%2,1+i%3);
-            }
-          }
           ctx.restore();
         }
         return;

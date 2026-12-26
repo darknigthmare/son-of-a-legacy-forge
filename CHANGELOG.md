@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 1.4.0 — 2026-12-26
+
+- Seconde campagne des Royaumes perdus accessible aux Légendes, douze vagues, trois boss principaux, deux combats secrets et trois dénouements avec leur propre illustration.
+- 44 nouvelles signatures pour couvrir les 66 paires mixtes. Les anciennes confluences restent utilisables.
+- Six météos, éclairage, six objets cassables et des aides temporaires propres à chaque royaume.
+- 115 dessins supplémentaires pour l’esquive, les cycles de course et de frappe, l’ascension, les gardiens, les sols et les fins.
+- Quatre thèmes originaux, transitions en combat, effets stéréo, doublage local en français et sous-titres indépendants.
+- Schéma de sauvegarde 4, reprise séparée d’expédition, protection des profils partiellement lisibles et migration depuis les versions précédentes.
+
 ## 1.3.0 — 2026-12-26
 
 - Ajout des 19 autres signatures des familles écrites. Réactivation de Hurlement Royal, fronts de vapeur, spores, pièges, échos temporels et dissipation des tirs.

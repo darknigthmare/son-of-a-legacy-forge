@@ -1,0 +1,103 @@
+/* Les Royaumes perdus */
+.menu-actions .menu-expansion {
+  grid-column:1/-1;
+  color:#eddaff;
+  background:linear-gradient(112deg,#302139,#151b36);
+  border-color:#ae86c179;
+}
+.menu-actions .menu-expansion.awakened {
+  color:#fff1ce;
+  border-color:#ebbb72;
+  background:linear-gradient(112deg,#573648,#35204a 60%,#113442);
+}
+.lost-departure,.lost-summary,.lost-dialog.modal-card,.lost-library {
+  border-radius:20px;
+  overflow:hidden;
+  border:1px solid #a68ae244;
+  background:radial-gradient(ellipse at 10% 110%,#38245466,transparent 65%),#121327;
+}
+.lost-departure {
+  display:grid;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  align-items:center;
+  gap:20px;
+  padding:clamp(16px,2.1vw,30px);
+}
+.lost-departure p:last-child,.lost-detail p:last-child { margin-bottom:0; }
+.lost-controls { display:grid; gap:9px; }
+.lost-controls label { display:grid; gap:5px; font-size:13px; font-weight:700; color:#e4d7f0; }
+.lost-controls select {
+  min-width:0;
+  max-width:100%;
+  color:#fff;
+  background:#0b0c1a;
+  border:1px solid #665981;
+  padding:12px;
+  font:inherit;
+  font-size:15px;
+  border-radius:9px;
+}
+.lost-controls button,.lost-options button,.lost-library summary { min-height:44px; }
+.lost-route .book-page { display:flex; flex-direction:column; }
+.lost-route .page-text { display:flex; flex-direction:column; flex:1; }
+.lost-route strong { color:#ffe09f; }
+.lost-route .lost-detail {
+  margin-top:auto;
+  padding-top:14px;
+  border-top:1px solid #c1d9ff33;
+}
+.lost-detail canvas { float:right; width:80px; height:auto; }
+.lost-art {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:100%;
+  aspect-ratio:16/9;
+  background-image:linear-gradient(180deg,#12132700 43%,#121327e0 100%),url('assets/lost.webp');
+  background-size:100% 100%,100% 300%;
+  background-position:center,center 0%;
+  background-repeat:no-repeat;
+}
+.lost-foundry { background-position:center,center 50%; }
+.lost-observatory { background-position:center,center 100%; }
+.lost-art canvas {
+  position:absolute;
+  width:auto;
+  height:93%;
+  max-width:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 6px 11px #090a18b0);
+}
+.lost-library { padding:clamp(16px,2vw,24px); }
+.lost-library summary { cursor:pointer; padding:12px 0; color:#feeba9; font-weight:700; }
+.lost-library details { border-top:1px solid #525576; }
+.lost-dialog.modal-card,.lost-summary {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+  width:min(1024px,100%);
+  align-items:center;
+  margin:auto;
+  padding:0;
+}
+.lost-summary .lost-art,.lost-dialog .lost-art {
+  aspect-ratio:auto;
+  height:100%;
+  min-height:230px;
+  background-size:100% 100%,auto 300%;
+}
+.lost-dialog.modal-card { overflow-y:auto; overscroll-behavior:contain; }
+.lost-options { padding:clamp(18px,2.3vw,34px); min-width:0; overflow-wrap:anywhere; }
+.lost-options .story-option { width:100%; margin-top:10px; }
+.lost-options .primary-button { width:100%; margin-top:15px; }
+.lost-options .lost-lock,.lost-controls .lost-lock { margin:12px 0 0; color:#ffdc95; }
+@media (max-width:760px) {
+  .lost-departure,.lost-summary,.lost-dialog.modal-card { display:block; }
+  .lost-controls { margin-top:16px; }
+  .lost-summary .lost-art,.lost-dialog .lost-art { min-height:0; height:clamp(115px,23dvh,200px); }
+  .lost-hub .section-heading,.lost-result .section-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; }
+}
+@media (max-height:510px) and (orientation:landscape) {
+  .lost-dialog.modal-card { display:grid; grid-template-columns:minmax(0,28%) minmax(0,1fr); }
+  .lost-dialog .lost-art { min-height:100%; }
+  .lost-options { padding:15px; }
+}

@@ -128,6 +128,7 @@
     game.stats.shots++;
   }
   function rememberShot(game, angle) {
+    if (game.signature?.key === 'sound+time') game.signature.played = true;
     const { parentA, parentB } = game.child.abilities;
     if (parentA.element !== 'shadow' && parentB.element !== 'shadow') return;
     const angles = game.recentShotAngles ||= [];
@@ -595,6 +596,722 @@
         facet(ctx, p, 11, '#ffca76', 3, TAU / 4);
       }
     });
+
+
+  // The new mixed lineages share an effect clock, bounded geometry and the two
+  // parental colours. Keep their player-facing rules next to the lineage names.
+  function weave(key, duration, start, update, draw) {
+    const [a, b] = key.split('+').map(element => LF.ELEMENTS[element].color);
+    define(key, LF.SYNERGIES[key].desc, duration, (g, s) => {
+      Object.assign(s, { a, b, step: 0 });
+      start(g, s);
+    }, update, draw);
+  }
+  // Fire a bounded sequence even when a frame lands on a step boundary.
+  function rhythm(first, interval, count, action) {
+    return (g, s) => {
+      while (s.step < count && s.age + 1e-8 >= first + s.step * interval) action(g, s, s.step++);
+    };
+  }
+  const once = (at, action) => rhythm(at, 0, 1, action);
+  const none = () => {};
+  const pair = fn => [-1, 1].map(fn);
+  const across = (s, center, reach) => pair(sign => offset(center, s.angle + TAU / 4, reach * sign));
+  const lane = (p, ends, width) => crossed(p, ends[0], ends[1], width);
+  const project = (g, s, p, a, type, scale, props = {}) => {
+    g.spawnPlayerProjectile({ ...point(p), angle: a, speed: g.player.projectileSpeed * .78,
+      element: type, color: LF.ELEMENTS[type].color, radius: 7, life: 1.65,
+      damage: s.damage * scale, ...props });
+    g.stats.shots++;
+  };
+  function trace(ctx, s, p, r, sides = 4) {
+    facet(ctx, p, r, s.a, sides, s.angle);
+    circle(ctx, p, r + 5, s.b, Math.max(0, 1 - s.age / s.duration));
+  }
+  function barrier(ctx, s, ends, charges) {
+    const [a, b] = ends;
+    line(ctx, a, b, s.a);
+    for (const p of ends) trace(ctx, s, p, 12, 6);
+    for (let i = 0; i < charges; i++) {
+      const t = (i + 1) / (charges + 1);
+      facet(ctx, { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }, 6, s.b);
+    }
+  }
+  function intercept(g, limit, accepts) {
+    let count = 0;
+    for (let i = g.enemyProjectiles.length - 1; i >= 0 && count < limit; i--) {
+      if (!accepts(g.enemyProjectiles[i])) continue;
+      g.enemyProjectiles.splice(i, 1);
+      count++;
+    }
+    return count;
+  }
+  function weakest(g, p, radius, count) {
+    return g.enemies.filter(e => !e.dead && distance(p, e) < radius)
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || distance(a, p) - distance(b, p)).slice(0, count);
+  }
+  function cone(g, s, origin, r, spread, drawColor) {
+    g.addEffect('slash', origin.x, origin.y, s.angle, r, drawColor, .34);
+    return nearby(g, origin, r, 8, e => Math.cos(bearing(origin, e) - s.angle) >= Math.cos(spread));
+  }
+  function fan(ctx, s, p, r, angle) {
+    for (const sign of [-1, 1]) line(ctx, p, offset(p, s.angle + sign * angle, r), s.a);
+    facet(ctx, offset(p, s.angle, r), 10, s.b, 3, s.angle);
+  }
+
+  // Pyra · geothermal bursts, resonance and the conversion of hostile effects.
+  weave('earth+fire', 1.24, (g, s) => { s.forges = across(s, s.aim, 98); },
+    rhythm(.4, .38, 3, (g, s, i) => {
+      const p = i === 2 ? s.aim : s.forges[i];
+      g.damageArea(p.x, p.y, 100, s.damage * (i === 2 ? 1.2 : .8), i === 2 ? 'earth' : 'fire', i === 2 ? { root: 1.8 } : {});
+      pulse(g, p, 100, i === 2 ? s.a : s.b);
+    }),
+    (g, s, ctx) => {
+      for (const end of s.forges.slice(s.step)) { trace(ctx, s, end, 28, 6); line(ctx, end, s.aim, s.a); }
+      trace(ctx, s, s.aim, 46, 4);
+    });
+
+  weave('fire+sound', 1.55, none,
+    rhythm(.5, .5, 3, (g, s, i) => {
+      const radius = 265 - i * 95;
+      pulse(g, s.aim, radius, s.a);
+      for (const e of nearby(g, s.aim, radius + 56, 12, e => i === 2 || distance(e, s.aim) >= radius - 56)) {
+        const burn = i === 2 && e.statuses.burn;
+        hit(g, s, e, burn ? 1.75 : .75, 'fire');
+        if (burn) { delete e.statuses.burn; pulse(g, e, 40, s.b); }
+      }
+    }),
+    (g, s, ctx) => {
+      for (let i = s.step; i < 3; i++) circle(ctx, s.aim, 265 - i * 95, i === s.step ? s.a : s.b);
+    });
+
+  weave('fire+spirit', 2, (g, s) => {
+    s.lights = [0, 1, 2].map(i => inside(g, offset(s.aim, s.angle + i * TAU / 3, 110)));
+  }, rhythm(.52, .66, 3, (g, s, i) => {
+    const p = s.lights[i], target = g.nearestEnemy(p.x, p.y, 230);
+    arc(g, p, target || g.player, target ? s.a : s.b);
+    if (target) hit(g, s, target, .88, 'fire');
+    else g.healPlayer(3, true);
+  }), (g, s, ctx) => {
+    for (const p of s.lights.slice(s.step)) {
+      trace(ctx, s, p, 18, 3);
+      circle(ctx, p, 6, s.b);
+    }
+  });
+
+  weave('beast+fire', 1.07, none, rhythm(.36, .55, 2, (g, s, i) => {
+    for (const e of cone(g, s, g.player, 235, 1.1, i ? s.a : s.b)) {
+      hit(g, s, e, i && e.statuses.bleed ? 1.65 : .85, 'fire');
+    }
+  }), (g, s, ctx) => fan(ctx, s, g.player, 235, 1.1));
+
+  weave('bio+fire', 2.45, (g, s) => { s.hives = new Map(); },
+    (g, s) => {
+      if (s.age <= 1.65 && s.hives.size < 4) {
+        for (const e of nearby(g, s.aim, 500, 4 - s.hives.size, e => !s.hives.has(e) && (e.statuses.poison || e.statuses.burn))) {
+          s.hives.set(e, { p: point(e), hatch: s.age + .65 });
+        }
+      }
+      for (const [host, hive] of s.hives) {
+        if (hive.spent) continue;
+        if (!host.dead) hive.p = point(host);
+        if (s.age < hive.hatch) continue;
+        hive.spent = true;
+        pulse(g, hive.p, 145, s.b);
+        for (const e of nearby(g, hive.p, 145, 4)) {
+          hit(g, s, e, .55, 'bio');
+          g.applyStatus(e, 'burn', 2.4, Math.max(2, s.damage * .12));
+        }
+      }
+    }, (g, s, ctx) => {
+      for (const { p, spent } of s.hives.values()) if (!spent) trace(ctx, s, p, 25, 6);
+    });
+
+  // Nyx · capture the landing after both parental abilities have fired.
+  function pathOfNight(g, s) {
+    if (s.age < .25) return false;
+    s.ends ||= [s.origin, point(g.player)];
+    return true;
+  }
+  weave('earth+shadow', 4.25, (g, s) => { s.charges = 6; s.seen = new Set(); },
+    (g, s) => {
+      if (!pathOfNight(g, s)) return;
+      s.charges -= intercept(g, s.charges, shot => lane(shot, s.ends, 24));
+      for (const e of g.enemies) {
+        if (s.seen.size >= 12) break;
+        if (e.dead || s.seen.has(e) || !lane(e, s.ends, 24)) continue;
+        s.seen.add(e);
+        hit(g, s, e, 1, 'earth');
+        g.applyStatus(e, 'stun', 1.65);
+      }
+    }, (g, s, ctx) => { if (s.ends) barrier(ctx, s, s.ends, s.charges); });
+
+  weave('ice+shadow', 1.12, none,
+    (g, s) => {
+      if (!pathOfNight(g, s) || s.age < .8 || s.step) return;
+      s.step++;
+      for (const p of s.ends) arc(g, p, s.aim, s.a);
+      for (const e of nearby(g, s.origin, 1100, 12, e => s.ends.some(p => crossed(e, p, s.aim, 42)))) {
+        if (e.statuses.slow) g.applyStatus(e, 'root', 2.2);
+        hit(g, s, e, 1.55, 'ice');
+      }
+    }, (g, s, ctx) => {
+      for (const p of s.ends || []) { trace(ctx, s, p, 19); line(ctx, p, s.aim, s.a); }
+    });
+
+  weave('nature+shadow', 4.8, none,
+    (g, s) => {
+      if (!pathOfNight(g, s)) return;
+      s.seeds ||= [s.origin, offset(s.origin, bearing(...s.ends), distance(...s.ends) / 2), s.ends[1]];
+      if (s.age < .5) return;
+      for (const p of s.seeds) {
+        if (p.spent || !g.nearestEnemy(p.x, p.y, 56)) continue;
+        p.spent = true;
+        pulse(g, p, 88, s.a);
+        g.damageArea(p.x, p.y, 88, s.damage * .87, 'nature', { root: 2 });
+      }
+    }, (g, s, ctx) => {
+      for (const p of s.seeds || []) if (!p.spent) { trace(ctx, s, p, 17, 5); circle(ctx, p, 56, s.a); }
+    });
+
+  weave('shadow+water', 1.85, (g, s) => { s.seen = new Set(); s.p = s.aim; s.charges = 10; },
+    (g, s) => {
+      if (s.age < .3) return;
+      const prev = s.p;
+      s.p = offset(s.aim, s.angle, -distance(s.origin, s.aim) * (s.age - .3) / 1.55);
+      s.charges -= intercept(g, s.charges, shot => crossed(shot, prev, s.p, 66));
+      for (const e of g.enemies) {
+        if (e.dead || s.seen.has(e) || !crossed(e, prev, s.p, 66)) continue;
+        s.seen.add(e);
+        hit(g, s, e, 1.25, 'shadow');
+        if (e.behavior !== 'boss') Object.assign(e, inside(g, offset(e, s.angle, -75)));
+      }
+    }, (g, s, ctx) => {
+      for (const p of across(s, s.p, 66)) line(ctx, p, offset(s.p, s.angle, -36), s.b);
+      line(ctx, s.p, s.origin, s.a);
+    });
+
+  const shooter = e => ['ranged', 'leech', 'boss'].includes(e.behavior);
+  weave('shadow+sound', 1.75, (g, s) => { s.muted = []; }, once(.3, (g, s) => {
+    s.muted = nearby(g, g.player, 255, 8);
+    pulse(g, g.player, 255, s.b);
+    for (const e of s.muted) {
+      e.attackTimer = Math.max(1.4, e.attackTimer);
+      e.contactTimer = Math.max(1.4, e.contactTimer);
+      hit(g, s, e, .75, 'shadow');
+      if (shooter(e)) g.player.dashCooldown = Math.max(0, g.player.dashCooldown - .4);
+    }
+  }), (g, s, ctx) => {
+    for (const e of s.muted) if (!e.dead) {
+      const p = offset(e, -TAU / 4, e.radius + 15);
+      trace(ctx, s, p, 8);
+      line(ctx, offset(p, -.8, -14), offset(p, -.8, 14), s.b);
+    }
+  });
+
+  weave('beast+shadow', 1.36, none,
+    rhythm(.55, .55, 2, (g, s, i) => {
+      const from = across(s, s.aim, 130)[i];
+      g.addEffect('slash', from.x, from.y, bearing(from, s.aim), 148, s.a, .42);
+      for (const e of nearby(g, s.aim, 155, 6)) {
+        const alone = !g.nearestEnemy(e.x, e.y, 132, o => o !== e);
+        hit(g, s, e, alone ? 1.25 : .625, 'beast');
+      }
+    }), (g, s, ctx) => {
+      for (const p of across(s, s.aim, 130).slice(s.step)) {
+        line(ctx, p, s.aim, s.b);
+        trace(ctx, s, p, 20, 3);
+      }
+    });
+
+  weave('bio+shadow', 1.8, (g, s) => { s.shell = 0; },
+    (g, s) => {
+      s.shell += clearShots(g, s.origin, 104, 4 - s.shell);
+      if (s.age + 1e-8 < s.duration) return;
+      const target = g.nearestEnemy(s.origin.x, s.origin.y) || s.aim;
+      const n = s.shell + 2;
+      for (let i = 0; i < n; i++) project(g, s, s.origin, bearing(s.origin, target) + (i - (n - 1) * .5) * .13, 'bio', .72, { poison: 3 });
+    }, (g, s, ctx) => {
+      trace(ctx, s, s.origin, 32, 6);
+      circle(ctx, s.origin, 104, s.b);
+      for (let i = 0; i < s.shell + 2; i++) facet(ctx, offset(s.origin, i * TAU / 6, 50), 8, s.a, 3, s.angle);
+    });
+
+  // Bront · aim the front precisely, or move to exploit the edge of a field.
+  weave('earth+ice', 1.65, (g, s) => {
+    s.teeth = Array.from({ length: 5 }, (_, i) => inside(g, offset(s.origin, s.angle, 95 + i * 105)));
+    s.last = new Map();
+  }, rhythm(.25, .31, 5, (g, s, i) => {
+    const p = s.teeth[i];
+    pulse(g, p, 92, s.b);
+    for (const e of nearby(g, p, 92, 8)) {
+      if (s.last.get(e) === i - 1) g.applyStatus(e, 'stun', 1.5);
+      hit(g, s, e, .75, 'ice');
+      s.last.set(e, i);
+    }
+  }), (g, s, ctx) => {
+    for (const p of s.teeth.slice(s.step)) trace(ctx, s, p, 21, 3);
+  });
+
+  weave('earth+water', 2, (g, s) => {
+    s.center = inside(g, offset(s.origin, s.angle, 145));
+    s.ends = across(s, s.center, 150);
+    s.stock = 0;
+  }, (g, s) => {
+    s.stock += intercept(g, 8 - s.stock, shot => lane(shot, s.ends, 18));
+    if (s.age + 1e-8 < 2) return;
+    for (const p of [...across(s, s.center, 80), s.center]) {
+      project(g, s, p, s.angle, 'water', .85 + s.stock * .13, { radius: 25, pierce: 4, knockback: 100 });
+    }
+  }, (g, s, ctx) => barrier(ctx, s, s.ends, 8 - s.stock));
+
+  weave('earth+spirit', 3.2, none, rhythm(.75, 1, 3, (g, s) => {
+    pulse(g, s.origin, 108, s.b);
+    if (distance(g.player, s.origin) <= 108) g.healPlayer(4, true);
+    else {
+      const t = g.nearestEnemy(s.origin.x, s.origin.y);
+      if (t) { arc(g, s.origin, t, s.b); hit(g, s, t, .85, 'spirit'); }
+    }
+  }), (g, s, ctx) => {
+    circle(ctx, s.origin, 108, s.b);
+    for (let i = s.step; i < 3; i++) facet(ctx, offset(s.origin, TAU / 4, (i - 1) * 22), 10 + i * 3, s.a, 5);
+  });
+
+  weave('earth+time', 2.45, none, rhythm(.6, .9, 3, (g, s, i) => {
+    const r = 228 - i * 69;
+    pulse(g, s.aim, r, s.b);
+    const status = [{ slow: 2, slowFactor: .25 }, { root: 1.55 }, { stun: 1 }][i];
+    g.damageArea(s.aim.x, s.aim.y, r, s.damage * [.25, .55, 1.9][i], 'earth', status);
+  }), (g, s, ctx) => {
+    if (s.step < 3) clock(ctx, s.aim, 228 - 69 * s.step, s.b, s.age / s.duration);
+    facet(ctx, s.aim, 32, s.a, 6);
+  });
+
+  weave('beast+earth', 1.2, none, once(.55, (g, s) => {
+    pulse(g, g.player, 230, s.b);
+    for (const e of nearby(g, g.player, 230, 10)) {
+      if (e.behavior !== 'boss') {
+        g.knockback(e, g.player.x, g.player.y, 330);
+        Object.assign(e, inside(g, e));
+      }
+      const edge = Math.min(e.x, e.y, g.width - e.x, g.height - e.y);
+      hit(g, s, e, 1, 'earth');
+      if (edge < 92 && !e.dead) { hit(g, s, e, 1.2, 'beast'); pulse(g, e, 48, s.a); }
+    }
+  }), (g, s, ctx) => {
+    if (!s.step) trace(ctx, s, g.player, 230, 8);
+  });
+
+  weave('bio+earth', 2.7, none, rhythm(.4, 1, 3, (g, s) => {
+    pulse(g, s.aim, 136, s.a);
+    for (const e of nearby(g, s.aim, 136, 10)) {
+      if (e.statuses.poison) g.applyStatus(e, 'stun', .85);
+      hit(g, s, e, .55, 'bio');
+    }
+  }), (g, s, ctx) => {
+    trace(ctx, s, s.aim, 131, 8);
+    for (let i = s.step; i < 3; i++) facet(ctx, offset(s.aim, i * TAU / 3, 32), 14, s.a, 6);
+  });
+
+  // Volt-9 · links, conduction, load sharing and reactive counterattacks.
+  weave('electric+ice', 1.6, (g, s) => { s.ends = across(s, s.aim, 205); },
+    once(1, (g, s) => {
+      arc(g, ...s.ends, s.a);
+      const struck = new Set();
+      for (const e of nearby(g, s.aim, 265, 8, e => lane(e, s.ends, 51))) {
+        hit(g, s, e, 1.03, 'electric');
+        if (!e.statuses.slow) continue;
+        const t = g.nearestEnemy(e.x, e.y, 225, t => e !== t && !struck.has(t));
+        if (t) { struck.add(t); hit(g, s, t, .75, 'ice'); arc(g, e, t, s.b); }
+      }
+    }), (g, s, ctx) => barrier(ctx, s, s.ends, s.step ? 0 : 4));
+
+  weave('electric+nature', 1.6, (g, s) => { s.vines = []; },
+    once(.55, (g, s) => {
+      const seen = new Set();
+      for (const e of nearby(g, g.player, 480, 6, e => !!e.statuses.root)) {
+        s.vines.push(e);
+        hit(g, s, e, 1.15, 'electric');
+        const t = g.nearestEnemy(e.x, e.y, 330, t => !t.statuses.root && !seen.has(t));
+        if (t) { seen.add(t); hit(g, s, t, .77, 'electric'); arc(g, e, t, s.a); }
+      }
+    }), (g, s, ctx) => {
+      for (const e of s.vines) if (!e.dead) { line(ctx, s.origin, e, s.b); trace(ctx, s, e, e.radius + 3, 5); }
+    });
+
+  const pool = (g, s) => Math.min(1, distance(g.player, s.aim) / 490);
+  weave('electric+water', 2.7, none, rhythm(.4, 1, 3, (g, s) => {
+    const extent = pool(g, s), radius = 76 + 132 * extent;
+    pulse(g, s.aim, radius, s.b);
+    g.damageArea(s.aim.x, s.aim.y, radius, s.damage * (1.1 - extent * .55), 'electric');
+  }), (g, s, ctx) => {
+    circle(ctx, s.aim, 76 + 132 * pool(g, s), s.b);
+    line(ctx, s.aim, g.player, s.a);
+    trace(ctx, s, s.aim, 11, 3);
+  });
+
+  weave('electric+spirit', 2.4, (g, s) => {
+    s.marked = nearby(g, s.aim, 500, 3);
+    for (const e of s.marked) { arc(g, s.aim, e, s.a); hit(g, s, e, .6, 'electric'); }
+  }, (g, s) => {
+    const alive = s.marked.filter(e => !e.dead);
+    if (s.age < .55 || s.step || !alive.length || (alive.length > 1 && s.age + 1e-8 < s.duration)) return;
+    s.step++;
+    for (const e of alive) {
+      hit(g, s, e, 1.95 / alive.length, 'spirit');
+      pulse(g, e, 65, s.b);
+    }
+  }, (g, s, ctx) => {
+    if (!s.step) for (const e of s.marked) if (!e.dead) trace(ctx, s, e, e.radius + 6, 3);
+  });
+
+  weave('beast+electric', 4.5, (g, s) => { s.run = 0; }, (g, s) => {
+    if (s.prev && s.age >= .3) s.run += distance(g.player, s.prev);
+    s.prev = point(g.player);
+    if (s.step >= 4 || s.run < 90) return;
+    const target = g.nearestEnemy(g.player.x, g.player.y);
+    if (!target) return;
+    s.step++;
+    s.run -= 90;
+    arc(g, g.player, target, s.b);
+    hit(g, s, target, .74, 'electric');
+  }, (g, s, ctx) => {
+    if (s.step < 4) circle(ctx, g.player, 44, s.b, Math.min(1, s.run / 90));
+    for (let i = s.step; i < 4; i++) facet(ctx, offset(g.player, i * TAU / 4, 52), 7, s.a, 3);
+  });
+
+  weave('bio+electric', 4.6, (g, s) => {
+    s.parasites = new Set(nearby(g, s.aim, 675, 4, shooter));
+    for (const e of s.parasites) { arc(g, s.aim, e, s.b); hit(g, s, e, .65, 'bio'); }
+  }, (g, s) => {
+    intercept(g, s.parasites.size, shot => {
+      const e = shot.source;
+      if (!s.parasites.delete(e)) return false;
+      arc(g, shot, e, s.b);
+      if (!e.dead) hit(g, s, e, 1.45, 'bio');
+      return true;
+    });
+  }, (g, s, ctx) => {
+    for (const e of s.parasites) if (!e.dead) trace(ctx, s, e, e.radius + 6, 6);
+  });
+
+
+  // Glacia · moving ice, stasis, traps and selective status conversion.
+  weave('ice+water', 1.5, (g, s) => { s.floe = s.origin; s.seen = new Set(); },
+    (g, s) => {
+      const t = Math.min(1, s.age / s.duration);
+      s.floe = { x: s.origin.x * (1 - t) + s.aim.x * t, y: s.origin.y * (1 - t) + s.aim.y * t };
+      for (const e of g.enemies) {
+        if (e.dead || s.seen.has(e) || distance(s.floe, e) > 85 + e.radius) continue;
+        s.seen.add(e);
+        hit(g, s, e, .95, 'ice');
+      }
+      if (s.age + 1e-8 >= s.duration) {
+        for (let i = 0; i < 6; i++) project(g, s, s.aim, s.angle + i * TAU / 6, 'ice', .75, { pierce: 2 });
+      }
+    }, (g, s, ctx) => {
+      trace(ctx, s, s.floe, 80, 6);
+      for (let i = 0; i < 6; i++) line(ctx, s.floe, offset(s.floe, s.angle + i * TAU / 6, 79), s.a);
+    });
+
+  weave('ice+spirit', 1.25, (g, s) => { s.judged = weakest(g, s.aim, 560, 4); },
+    once(1, (g, s) => {
+      for (const e of s.judged) {
+        if (e.dead) { arc(g, e, g.player, s.b); g.healPlayer(3, true); }
+        else { hit(g, s, e, 1.3, 'ice'); pulse(g, e, 64, s.a); }
+      }
+    }), (g, s, ctx) => {
+      if (!s.step) for (const e of s.judged) trace(ctx, s, offset(e, -TAU / 4, e.radius + 22), 14, 3);
+    });
+
+  weave('ice+time', 1.65, (g, s) => {
+    s.stasis = [];
+    intercept(g, 8, shot => {
+      if (distance(shot, s.aim) > 242) return false;
+      s.stasis.push(point(shot));
+      return true;
+    });
+  }, once(1.45, (g, s) => {
+    for (const p of s.stasis) project(g, s, p, bearing(p, g.nearestEnemy(p.x, p.y) || s.aim), 'ice', .48);
+  }), (g, s, ctx) => {
+    if (s.step) return;
+    clock(ctx, s.aim, 74, s.b, s.age / 1.45);
+    for (const p of s.stasis) trace(ctx, s, p, 11);
+  });
+
+  weave('beast+ice', 4.25, none,
+    (g, s) => {
+      if (s.age < .3 || s.step) return;
+      s.jaw ||= point(g.player);
+      if (!g.nearestEnemy(s.jaw.x, s.jaw.y, 100)) return;
+      s.step++;
+      pulse(g, s.jaw, 172, s.b);
+      g.damageArea(s.jaw.x, s.jaw.y, 172, s.damage * 1.75, 'beast', { root: 2.2 });
+    }, (g, s, ctx) => {
+      if (s.jaw && !s.step) {
+        circle(ctx, s.jaw, 100, s.b);
+        for (let i = 0; i < 8; i++) facet(ctx, offset(s.jaw, i * TAU / 8, 92), 15, s.a, 3, Math.PI + i * TAU / 8);
+      }
+    });
+
+  function refund(g, amount) {
+    const timers = g.player.cooldowns;
+    for (const slot of ['a', 'b']) timers[slot] = Math.max(0, timers[slot] - amount);
+  }
+  weave('bio+ice', 1.35, (g, s) => { s.targets = []; s.used = 0; },
+    once(.9, (g, s) => {
+      s.targets = nearby(g, s.aim, 450, 6);
+      for (const e of s.targets) {
+        const venom = e.statuses.poison;
+        if (venom) {
+          s.used++;
+          delete e.statuses.poison;
+          refund(g, .45);
+          arc(g, e, g.player, s.a);
+        }
+        hit(g, s, e, venom ? 1.9 : .77, 'ice');
+      }
+    }), (g, s, ctx) => {
+      const targets = s.step ? s.targets : nearby(g, s.aim, 450, 6);
+      for (const e of targets) if (!e.dead) trace(ctx, s, e, e.radius + 8, e.statuses.poison ? 6 : 4);
+    });
+
+  // Verdance · seed collection, garden defence and inherited growth.
+  weave('nature+water', 5.2, (g, s) => {
+    s.pads = [104, 221, 338].map(d => inside(g, offset(s.origin, s.angle, d)));
+  }, (g, s) => {
+    for (const p of s.pads) {
+      if (p.spent || distance(g.player, p) > 46) continue;
+      p.spent = true;
+      g.healPlayer(4, true);
+      g.damageArea(p.x, p.y, 146, s.damage * .6, 'nature', { root: 1.4 });
+      pulse(g, p, 146, s.a);
+    }
+  }, (g, s, ctx) => {
+    for (const p of s.pads) if (!p.spent) {
+      trace(ctx, s, p, 32, 7);
+      line(ctx, offset(p, 0, 12), offset(p, Math.PI, 12), s.a);
+      line(ctx, offset(p, TAU / 4, 12), offset(p, -TAU / 4, 12), s.a);
+    }
+  });
+
+  weave('nature+sound', 2, (g, s) => { s.waves = [new Set(), new Set()]; },
+    (g, s) => {
+      for (const [i, seen] of s.waves.entries()) {
+        const r = (s.age - i * .78) * 465;
+        if (r <= 0 || r > 535) continue;
+        for (const e of g.enemies) {
+          if (e.dead || seen.has(e) || Math.abs(distance(e, s.origin) - r) > e.radius + 26) continue;
+          seen.add(e);
+          if (!i) { hit(g, s, e, .5, 'nature'); g.applyStatus(e, 'root', 2); }
+          else if (e.statuses.root) { hit(g, s, e, 1.2, 'sound'); g.applyStatus(e, 'stun', 1.5); }
+        }
+      }
+    }, (g, s, ctx) => {
+      for (let i = 0; i < 2; i++) {
+        const r = (s.age - i * .78) * 465;
+        if (r > 0 && r <= 535) circle(ctx, s.origin, r, i ? s.b : s.a);
+      }
+    });
+
+  beforeImpact.add('nature+spirit');
+  weave('nature+spirit', 4.5, (g, s) => { s.souls = new Set(nearby(g, s.aim, 460, 5)); },
+    (g, s) => {
+      for (const e of s.souls) if (e.dead) {
+        s.souls.delete(e);
+        g.damageArea(e.x, e.y, 137, s.damage * .55, 'nature', { root: 1.5 });
+        pulse(g, e, 137, s.a);
+        arc(g, e, g.player, s.b);
+        g.healPlayer(2, true);
+      }
+    }, (g, s, ctx) => {
+      for (const e of s.souls) trace(ctx, s, offset(e, -TAU / 4, e.radius + 13), 9, 5);
+    });
+
+  weave('nature+time', 4, none,
+    (g, s, dt) => {
+      if (distance(g.player, s.origin) <= 144) refund(g, .7 * dt);
+      if (s.age + 1e-8 >= s.duration) {
+        g.damageArea(s.origin.x, s.origin.y, 144, s.damage * .9, 'nature', { root: 2.4 });
+        pulse(g, s.origin, 144, s.a);
+      }
+    }, (g, s, ctx) => {
+      clock(ctx, s.origin, 144, s.b, s.age / 4);
+      facet(ctx, s.origin, 125, s.a, 8);
+    });
+
+  weave('beast+nature', 3.65, (g, s) => { s.seen = new Set(); s.charges = 6; },
+    (g, s) => {
+      if (s.age < .25) return;
+      const touches = p => Math.abs(distance(p, g.player) - 112) < 14 + p.radius;
+      s.charges -= intercept(g, s.charges, touches);
+      for (const e of g.enemies) {
+        if (e.dead || s.seen.has(e) || !touches(e)) continue;
+        s.seen.add(e);
+        hit(g, s, e, 1.15, 'beast');
+        g.applyStatus(e, 'root', 1.5);
+      }
+    }, (g, s, ctx) => {
+      circle(ctx, g.player, 112, s.b);
+      for (let i = 0; i < s.charges; i++) facet(ctx, offset(g.player, i * TAU / 6, 112), 11, s.a, 3, i * TAU / 6);
+    });
+
+  // Abyss · moving fronts and returning spirits.
+  weave('spirit+water', 3.2, (g, s) => {
+    s.boats = across(s, s.aim, 105).map(p => ({ ...inside(g, p), seen: new Set() }));
+  }, (g, s, dt) => {
+    for (const p of s.boats) {
+      if (p.arrived) continue;
+      for (const e of g.enemies) {
+        if (e.dead || p.seen.has(e) || distance(p, e) > 54 + e.radius) continue;
+        p.seen.add(e);
+        hit(g, s, e, .88, 'spirit');
+      }
+      if (distance(p, g.player) <= 34 + dt * 500) {
+        p.arrived = true;
+        g.healPlayer(2 + Math.min(4, p.seen.size), true);
+        pulse(g, g.player, 48, s.a);
+      } else Object.assign(p, offset(p, bearing(p, g.player), 500 * dt));
+    }
+  }, (g, s, ctx) => {
+    for (const p of s.boats) if (!p.arrived) {
+      trace(ctx, s, p, 20, 3);
+      line(ctx, p, offset(p, bearing(p, g.player), -55), s.b);
+    }
+  });
+
+  weave('beast+water', 1.6, none,
+    rhythm(.4, .8, 2, (g, s) => {
+      for (const e of cone(g, s, g.player, 345, .76, s.b)) {
+        hit(g, s, e, e.statuses.bleed ? 1.4 : .77, 'water');
+        g.knockback(e, g.player.x, g.player.y, 100);
+      }
+    }), (g, s, ctx) => {
+      if (s.step < 2) { fan(ctx, s, g.player, 345, .76); circle(ctx, g.player, 92, s.b, .48); }
+    });
+
+  weave('bio+water', 2.45, (g, s) => {
+    s.pools = [-1, 0, 1].map(side => offset(s.origin, s.angle + side * .56, 90));
+    s.hits = new Map();
+  }, (g, s) => {
+    for (const [i, p] of s.pools.entries()) Object.assign(p, inside(g, offset(s.origin, s.angle + (i - 1) * .56, 90 + s.age * 165)));
+    for (const e of g.enemies) {
+      const first = s.hits.get(e);
+      if (e.dead || (first !== undefined && s.age - first < .32) || !s.pools.some(p => distance(p, e) <= 88 + e.radius)) continue;
+      s.hits.set(e, first === undefined ? s.age : Infinity);
+      if (first === undefined) hit(g, s, e, .69, 'bio');
+      else { hit(g, s, e, .8, 'water'); g.knockback(e, s.origin.x, s.origin.y, 280); }
+    }
+  }, (g, s, ctx) => {
+    for (const p of s.pools) { trace(ctx, s, p, 19, 5); circle(ctx, p, 88, s.a); }
+  });
+
+  // Echo · support and timing. A volley counts once, regardless of pellet count.
+  weave('sound+spirit', 3.25, none,
+    rhythm(.85, 1, 3, (g, s) => {
+      pulse(g, g.player, 208, s.a);
+      if (clearShots(g, g.player, 208, 1)) {
+        const to = g.nearestEnemy(g.player.x, g.player.y) || s.aim;
+        project(g, s, g.player, bearing(g.player, to), 'spirit', 1.25, { homing: .1 });
+      } else g.healPlayer(2, true);
+    }), (g, s, ctx) => {
+      for (let i = s.step; i < 3; i++) trace(ctx, s, offset(g.player, i * TAU / 3, 52), 13, 5);
+    });
+
+  weave('sound+time', 2.95, (g, s) => { s.played = false; },
+    rhythm(.75, 1, 3, (g, s) => {
+      const r = s.played ? 235 : 126;
+      clearShots(g, g.player, r, s.played ? 5 : 2);
+      g.damageArea(g.player.x, g.player.y, r, s.damage * (s.played ? .88 : .43), 'sound');
+      pulse(g, g.player, r, s.a);
+      s.played = false;
+    }), (g, s, ctx) => {
+      if (s.step < 3) clock(ctx, g.player, s.played ? 76 : 49, s.played ? s.a : s.b, Math.max(0, s.age + .25 - s.step));
+    });
+
+  weave('bio+sound', 1.95, none, rhythm(.5, 1.15, 2, (g, s, i) => {
+    pulse(g, s.aim, 238, s.b);
+    for (const e of nearby(g, s.aim, 238, 6)) {
+      if (!i) hit(g, s, e, .74, 'bio');
+      else if (e.statuses.poison) {
+        hit(g, s, e, .96, 'sound');
+        for (const side of [-1, 1]) project(g, s, e, s.angle + side * TAU / 4, 'bio', .36);
+      }
+    }
+  }), (g, s, ctx) => {
+    circle(ctx, s.aim, 238, s.b);
+    for (const p of across(s, s.aim, 55)) trace(ctx, s, p, 15, 3);
+  });
+
+  // Vesper and Aion · focus on a wounded prey, spectral debts and incubation.
+  weave('beast+spirit', 2.25, none, rhythm(.45, .72, 3, (g, s, i) => {
+    const [e] = weakest(g, g.player, 510, 1);
+    if (!e) return;
+    arc(g, offset(g.player, s.angle + i * TAU / 3, 82), e, s.b);
+    hit(g, s, e, e.statuses.bleed ? 1.05 : .63, 'beast');
+  }), (g, s, ctx) => {
+    for (let i = s.step; i < 3; i++) trace(ctx, s, offset(g.player, s.angle + i * TAU / 3, 82), 13, 3);
+    const [e] = weakest(g, g.player, 510, 1);
+    if (e) circle(ctx, e, e.radius + 6, s.a);
+  });
+
+  weave('bio+spirit', 2.9, (g, s) => { s.host = g.nearestEnemy(s.aim.x, s.aim.y, 535); },
+    rhythm(.48, 1, 3, (g, s) => {
+      const e = s.host;
+      if (!e || e.dead) return;
+      if (distance(g.player, e) > 380) {
+        pulse(g, e, 77, s.a);
+        hit(g, s, e, 1.35, 'bio');
+        s.host = null;
+      } else {
+        hit(g, s, e, .68, 'spirit');
+        g.healPlayer(3, true);
+        arc(g, e, g.player, s.b);
+      }
+    }), (g, s, ctx) => {
+      if (!s.host || s.host.dead) return;
+      line(ctx, s.host, g.player, distance(g.player, s.host) > 380 ? s.a : s.b);
+      trace(ctx, s, s.host, s.host.radius + 8, 6);
+    });
+
+  weave('beast+time', 2.2, (g, s) => { s.seen = new Set(); },
+    (g, s) => {
+      if (s.age < .3 || s.step) return;
+      s.from ||= point(g.player);
+      const old = s.ghost || s.from;
+      const t = Math.min(1, (s.age - .3) / 1.6);
+      s.ghost = offset(s.from, bearing(s.from, s.origin), distance(s.from, s.origin) * t);
+      for (const e of g.enemies) {
+        if (e.dead || s.seen.has(e) || !crossed(e, old, s.ghost, 51)) continue;
+        hit(g, s, e, 1.35, 'beast');
+        s.seen.add(e);
+      }
+      if (t >= 1) { s.step++; g.player.dashCooldown = 0; pulse(g, s.origin, 70, s.b); }
+    }, (g, s, ctx) => {
+      if (!s.ghost || s.step) return;
+      line(ctx, s.ghost, s.origin, s.b);
+      trace(ctx, s, s.ghost, 29, 3);
+    });
+
+  weave('bio+time', 3.2, (g, s) => {
+    s.hosts = nearby(g, s.aim, 495, 3);
+    for (const e of s.hosts) hit(g, s, e, .5, 'bio');
+  }, rhythm(.85, 1, 3, (g, s, i) => {
+    const e = s.hosts[i];
+    if (!e || e.dead) return;
+    pulse(g, e, 61, s.a);
+    const targets = nearby(g, e, 505, 2, t => t !== e);
+    for (let j = 0; j < 2; j++) {
+      const t = targets[j] || targets[0];
+      const a = t ? bearing(e, t) : s.angle + Math.PI * j;
+      project(g, s, offset(e, a, e.radius + 10), a, 'bio', .63);
+    }
+  }), (g, s, ctx) => {
+    for (const [i, e] of s.hosts.entries()) if (!e.dead && i >= s.step) {
+      clock(ctx, e, e.radius + 12, s.b, s.age / (.85 + i));
+      facet(ctx, e, e.radius + 4, s.a, 6);
+    }
+  });
 
   LF.signatures = { cast, arm, update, draw, impact, rememberShot, pressure, recast, canRecast };
 })();

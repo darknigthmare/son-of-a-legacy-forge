@@ -42,8 +42,8 @@ if (testMode) {
 
 const scripts = [
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/main.js',
-  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/lineage-qa.cjs', 'scripts/progress.mjs'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/main.js',
+  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/lineage-qa.cjs', 'scripts/expedition-qa.cjs', 'scripts/progress.mjs'
 ];
 
 for (const relative of scripts) {
@@ -56,17 +56,23 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
 const required = [
-  'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
+  'index.html', 'styles.css', 'expansion.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/main.js'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/main.js'
 ];
 
-for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses','motion','stride','strike','chroniques','ascended']) {
+for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses','motion','stride','strike','chroniques','ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise']) {
   const path = 'assets/' + name + '.webp';
   required.push(path);
   if (!sw.includes('./' + path)) throw new Error('Cache incomplet ' + path);
 }
+for (const name of ['cradle','embers','depths','siege']) {
+  const path='assets/'+name+'.mp3';
+  if(readFileSync(join(root,path)).length<1024)throw Error('Piste audio vide '+path);
+  required.push(path);
+}
 for (const relative of required) {
+  if(relative!=='sw.js'&&!sw.includes('./'+relative))throw Error('Ressource hors cache '+relative);
   if (!existsSync(join(root, relative))) throw new Error('Référence manquante : ' + relative);
 }
 if (!data.includes("LF.VERSION = '" + pkg.version + "'")) throw new Error('Version package/data incohérente.');

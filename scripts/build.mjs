@@ -18,16 +18,21 @@ const scriptSources = [
   'src/fusion.js',
   'src/signatures.js',
   'src/story.js',
+  'src/weather.js',
   'src/arena.js',
   'src/reverse.js',
   'src/journal.js',
+  'src/expansion.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise'].map(name => 'assets/' + name + '.webp');
+const tracks = ['cradle','embers','depths','siege'].map(name=>'assets/'+name+'.mp3');
 const copiedFiles = [
+  ...tracks,
   ...images,
   'index.html',
   'styles.css',
+  'expansion.css',
   'manifest.webmanifest',
   'icon.svg',
   'sw.js'
@@ -43,8 +48,10 @@ for (const relative of [...copiedFiles, ...scriptSources]) {
 
 const index = await readFile(join(root, 'index.html'), 'utf8');
 const css = await readFile(join(root, 'styles.css'), 'utf8');
+const expansionCss = await readFile(join(root,'expansion.css'),'utf8');
 const icon = await readFile(join(root, 'icon.svg'), 'utf8');
 let standalone = index
+  .replace('<link rel="stylesheet" href="expansion.css" />', () => '<style>\n' + expansionCss + '\n</style>')
   .replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]+>\s*/i, '\n')
   .replace(/\s*<link rel="manifest"[^>]+>\s*/i, '\n')
   .replace(/<link rel="icon"[^>]+>/i, '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent(icon) + '" type="image/svg+xml" />')
@@ -54,10 +61,15 @@ for (const relative of scriptSources) {
   const source = (await readFile(join(root, relative), 'utf8')).replaceAll('</script', '<\\/script');
   standalone = standalone.replace(
     '<script defer src="' + relative + '"></script>',
-    '<script>\n' + source + '\n</script>'
+    () => '<script>\n' + source + '\n</script>'
   );
 }
 
+for (const path of tracks) {
+  const data = await readFile(join(root,path));
+  if(!standalone.includes(path))throw new Error('Musique absente de la version autonome '+path);
+  standalone=standalone.replaceAll(path,'data:audio/mpeg;base64,'+data.toString('base64'));
+}
 for (const path of images) {
   const data = await readFile(join(root, path));
   if (!standalone.includes(path)) throw new Error('Image non intégrée : ' + path);

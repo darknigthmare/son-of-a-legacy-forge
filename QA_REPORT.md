@@ -1,4 +1,61 @@
-# Rapport de validation — Legacy Forge 1.3.0
+# Rapport de validation — Legacy Forge 1.4.0
+
+26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Bible](docs/BIBLE_JEU.md) · [Carte des Royaumes perdus](PREVIEWS/royaumes-1.4.jpg)
+
+## Audit et corrections
+
+| Priorité | Risque | Contrôle en 1.4 |
+|---|---|---|
+| P0 | Une ancienne sauvegarde ou un profil partiellement lisible pouvait perdre des données lors d’une écriture. | Migration au schéma 4, protection en lecture seule et export des données brutes en cas d’erreur. |
+| P0 | La traversée supplémentaire pouvait écraser le point de reprise de la campagne initiale. | Point de reprise indépendant, tests des sceaux, des combats secrets et du choix final après rechargement. |
+| P1 | 44 paires mixtes n’avaient pas de pouvoir spécifique. | 66 signatures vérifiées dans les deux ordres, import des codes et contrôle des limites en combat. |
+| P1 | Les mouvements du héros et les signes avant les attaques manquaient de transitions. | Onze poses par affinité, raccord des armures, avertissements des gardiens et indications visibles en mouvements réduits. |
+| P1 | Une connexion interrompue, une voix absente ou la coupure du son pouvaient nuire à la compréhension. | Cache de l’édition Web, quatre boucles incorporées au fichier autonome, texte indépendant de la synthèse locale et volumes séparés. |
+| P2 | Manque de diversité des terrains, de dénouements et d’indications sur le contenu restant. | Six climats, six reliques, trois fins illustrées, guide des combats et inventaire vérifiable par le moteur. |
+
+## Contrôles reproductibles
+
+- `npm run qa` contrôle la syntaxe de 24 scripts, exécute 212 tests dans huit fichiers, compare les compteurs à la progression et construit le dossier `dist`. Les 6 912 cas de forge couvrent les ordres de parenté et les choix d’éducation avec une graine par cas.
+- `npm run sync:standalone` reconstruit explicitement le fichier autonome. L’édition contient 23 WebP (14 113 444 octets), quatre MP3 (3 460 240 octets) et 235 dessins inventoriés dont 115 supplémentaires. Le HTML autonome pèse environ 24,38 Mo.
+- Le serveur local de contrôle utilisait initialement une liste de 47 chemins. Il répondait 404 sur les trois dernières planches. Après actualisation de cette liste, le contrôle HTTP a retrouvé les 50 fichiers du manifeste et leurs empreintes SHA-256. Les deux campagnes ont ensuite été rejouées sur ce serveur.
+
+### Sauvegardes
+
+Deux profils de contrôle produits par les moteurs [1.2](https://github.com/darknigthmare/son-of-a-legacy-forge/commit/db80ba5) et [1.3](https://github.com/darknigthmare/son-of-a-legacy-forge/commit/2396f42) dans Node pesaient respectivement 17 759 et 19 031 octets. Chaque profil comportait deux héros, une défaite par dégâts, une victoire déclenchée pour le test, Vitalité 1, 120 Essences et une reprise de génération 2 à la vague 1. Le profil 1.3 contenait également Main tendue et les Archives à 3/3. La migration a conservé ces données. Les anciens clients ont refusé de modifier la sauvegarde plus récente avec `STALE_SAVE` et permis son export.
+
+### Chrome 159.0.8154.113
+
+Tests locaux avec profils éphémères. Les scripts de parcours utilisent Playwright Core et Chrome installés séparément. Fournir en argument l’URL du serveur local qui sert `dist`, ou le nom du fichier autonome pour les deux premiers scripts.
+
+| Parcours | Résultats observés |
+|---|---|
+| `node scripts/browser-qa.cjs` · Web et fichier | Forge, chapitres I et III, douze vagues, trois boss, rechargements autour de l’adaptation, victoire, achat, génération 2. Web 196 victimes et 488 Essences, 418 après achat. Fichier 192 et 483, 413 après achat. Test accéléré avec 100 000 PV et 5 000 dégâts. |
+| `node scripts/expedition-qa.cjs` · Web et fichier | Légende de test, douze vagues, deux sceaux, deux duels secrets, rechargement des décisions et victoire par la Concorde. 120 Essences, deux secrets enregistrés, campagne et Archives préservées. Pause, reprise et abandon tactiles. Positionnement assisté, 20 000 PV et 3 000 dégâts. |
+| `node scripts/lineage-qa.cjs` · Web | Légende de test sans augmentation de puissance, trois épreuves des Archives et génération 2. Chapitres I et II en affichage mobile. |
+| `node scripts/mobile-qa.cjs` · Web | Sept commandes tactiles en 390 × 664 et 844 × 390, pouvoir A, fusion, pause, rechargement et abandon. |
+
+Un parcours Web complémentaire sans bonus a repris le choix de Pyra et celui du mentor après rechargement, vérifié l’isolation du laboratoire, puis repris la même tentative hors connexion. La défaite sans tirer a donné 32 Essences. L’export puis l’import ont conservé la découverte du Codex à 1/78.
+
+Le contrôle visuel des hybrides a porté sur trois paires et leurs poses. Les raccords de casque et de plastron utilisent deux masques progressifs. Le cache conserve au plus 24 assemblages. Les tests de fin par simulation du moteur couvrent aussi le Refuge et l’Aube dispersée. [Capture de la Concorde, avec divulgâchage](PREVIEWS/concorde-1.4.jpg).
+
+### Mixage et voix
+
+[Réglages et sous-titres](PREVIEWS/mixage-1.4.jpg). Après rechargement, le volume de musique est resté à 35 %. Hors connexion, Chrome a décodé les quatre boucles de 35,68, 39,68, 39,68 et 47,68 secondes. Le test a contrôlé la sélection des morceaux, le mode muet et la réactivation. La voix locale française Microsoft Hortense a été détectée. Les 23 répliques utilisent uniquement les voix françaises déclarées locales par le navigateur. Aucun profil vocal n’est enregistré. Le contrôle numérique du signal et le décodage ne remplacent pas une écoute critique sur plusieurs systèmes.
+
+### Performances et limites
+
+Mesure intermédiaire en Chrome sans interface, DPR 1, canevas 1 280 × 720, avant les derniers raccords graphiques. Scène fixe avec la Gueule Composite, 25 ennemis, 50 tirs alliés, 50 tirs adverses, 110 particules, huit textes et deux reliques. Après douze images d’échauffement, 90 appels de dessin ont été mesurés par mode.
+
+| Fenêtre | Bas | Moyen | Haut |
+|---|---:|---:|---:|
+| 1 440 × 900 | 1,4 / 2,1 | 1,8 / 2,5 | 1,7 / 3,1 |
+| 390 × 664 tactile émulé | 1,4 / 2,1 | 1,7 / 2,2 | 1,7 / 2,6 |
+
+Valeurs en millisecondes, médiane et 95e centile du seul appel `game.draw()`. L’intervalle entre images a atteint 16,7 à 16,8 ms en médiane et 50 à 50,1 ms au 95e centile. Ces mesures ne garantissent pas 60 images par seconde. Restent à valider sur matériel physique la chauffe, l’autonomie, Safari mobile, le mixage selon les voix installées et l’équilibre des deux campagnes jouées sans aide.
+
+---
+
+# Archive du rapport de validation — Legacy Forge 1.3.0
 
 26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Critères de la bible](docs/BIBLE_JEU.md#validation)
 

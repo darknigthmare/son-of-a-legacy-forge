@@ -1,10 +1,18 @@
 # SON OF A…! — Legacy Forge
 
-Jeu d’action-RPG roguelite autonome pour navigateur. Choisissez deux origines, façonnez leur enfant, combinez leurs pouvoirs et traversez douze vagues réparties dans trois royaumes afin de bâtir une dynastie sur plusieurs générations. Dans la version **1.3.0**, ouvrez le Codex des lignées pour suivre vos découvertes ou essayez Pyra et Nyx. Leur fusion attire un groupe avant de l’embraser.
+Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.4.0** fonctionne en navigateur et en fichier autonome.
 
 [Jouer sur le Web](https://son-of-a-legacy-forge.vercel.app/) · [Bible du jeu](docs/BIBLE_JEU.md) · [Progression du projet](docs/PROGRESSION.md) · [Tests et limites](QA_REPORT.md) · [Versions](CHANGELOG.md)
 
-![Accueil de Legacy Forge](PREVIEWS/menu-1.3.jpg)
+![Les trois royaumes au-delà du verre](PREVIEWS/royaumes-1.4.jpg)
+
+## Nouveautés de la 1.4
+
+- [Les Royaumes perdus](docs/EXPANSION.md) ajoutent trois régions, cinq gardiens dont deux secrets, trois épilogues illustrés et un point de reprise séparé.
+- Le [guide des 66 fusions](docs/FUSIONS.md) donne un conseil pour chaque paire mixte. Les anciens héritiers gardent leur nom et bénéficient du pouvoir associé à leurs éléments.
+- Les [six climats](docs/ENVIRONNEMENTS.md) accompagnent six reliques de terrain. Brisez-les avec deux tirs ou une esquive pour ouvrir un cercle d’aide pendant trois secondes.
+- Chaque affinité a onze poses. Dans l’écran de révélation, sélectionnez Course, Frappe, Esquive ou Fusion pour voir l’héritier en mouvement.
+- Quatre musiques originales accompagnent la forge, les deux campagnes et les boss. Les réglages séparent musique, effets, voix françaises de l’appareil et sous-titres. Sans voix française locale, les répliques restent lisibles avec les sous-titres activés.
 
 ## Nouveautés de la 1.3
 
@@ -56,12 +64,12 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 
 - 12 Origines originales et 78 associations de départ en comptant les lignées spécialisées avec deux parents identiques.
 - Héritage des statistiques, couleurs, silhouettes, éléments et pouvoirs. Les faiblesses décrivent un trait narratif de la lignée.
-- 22 synergies nommées, toutes dotées d’un effet propre. Braise du Voile attire et brûle, Lithophone dissipe une salve et Hiver Vivant intercepte jusqu’à trois tirs.
+- 66 synergies nommées, toutes dotées d’un effet propre. Braise du Voile attire et brûle, Lithophone dissipe une salve et Hiver Vivant intercepte jusqu’à trois tirs.
 - Codex avec 78 paires à archiver, 6 mutations à découvrir, 3 boss à vaincre et 15 rangs d’héritage à acheter.
 - Trois décisions d’éducation par enfant : mentor, discipline et événement fondateur.
 - Mutations rares, graines déterministes et codes génétiques partageables.
 - Système de combat temps réel avec attaques, esquive, statuts élémentaires, projectiles, particules et temps de recharge.
-- 12 vagues, cinq archétypes ennemis, trois royaumes et trois boss : Gardien Null, Gueule Composite et Progéniteur.
+- 24 vagues, cinq archétypes ennemis, six royaumes et huit boss au total. La première campagne met en scène : Gardien Null, Gueule Composite et Progéniteur.
 - Améliorations de niveau et adaptations entre les royaumes.
 - Score, combo, expérience, soins, critique, boucliers, vol de vie et Essence dynastique.
 - Sauvegarde locale transactionnelle, reprise au début de la vague courante, export/import JSON validé et arbre généalogique.
@@ -75,7 +83,7 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 
 La progression est enregistrée dans le stockage local du navigateur. La forge est sauvegardée à chaque décision et une mission commencée reprend au début de la dernière vague sécurisée. L’écran **Arbre généalogique** permet aussi d’exporter une copie JSON validée et de la réimporter ultérieurement.
 
-Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 3 relit les profils 1.2. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
+Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 4 relit les profils 1.2 et 1.3. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
 
 En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre fenêtre peut avoir modifié la campagne. Une archive illisible ou d’une version future reste exportable. La limite est de 300 héritiers et 30 bilans récents par fiche, sous réserve de l’espace disponible. Le laboratoire reste indépendant.
 
@@ -90,10 +98,11 @@ En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre 
 - `src/fusion.js` : génération déterministe des héritiers.
 - `src/arena.js`, `src/signatures.js` et `src/reverse.js` gèrent la campagne, les effets de fusion et le défi du miroir.
 - `src/story.js` et `src/journal.js` gèrent les souvenirs, les décisions et les pages illustrées.
-- `src/art.js`, `src/render.js` et `assets/` réunissent les treize planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
+- `src/art.js`, `src/render.js` et `assets/` réunissent les vingt-trois planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
 - `src/validation.js` : validation et migration des données persistées.
 - `src/storage.js` : dynastie, checkpoints et transactions de sauvegarde.
-- `src/audio.js` : effets audio synthétisés par Web Audio.
+- `src/audio.js` assure les transitions musicales, le panoramique stéréo et les voix locales.
+- `src/weather.js` et `src/expansion.js` pilotent le terrain et les Royaumes perdus.
 - `scripts/` : gates de test, build reproductible et génération du standalone.
 
 ## Développement et validation

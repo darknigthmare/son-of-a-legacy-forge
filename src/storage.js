@@ -21,7 +21,11 @@
       dynasty: [],
       activeDraft: null,
       activeRun: null,
-      settings: { sound: true, reducedMotion: false, highContrast: false, quality: 'auto' },
+      activeExpedition: null,
+      settings: {
+        sound: true, musicVolume: 50, voiceVolume: 80, fxVolume: 75, subtitles: true,
+        reducedMotion: false, highContrast: false, quality: 'auto'
+      },
       statistics: {
         runs: 0, victories: 0, defeats: 0, totalKills: 0, bestScore: 0,
         highestGeneration: 0, mutationsFound: [], bossesDefeated: []
@@ -235,6 +239,17 @@
         this.data = clean;
         this._lastPersisted = clone(clean);
         this.lastWarnings = validation.issues;
+        // Les éléments valides restent consultables. Un simple réglage écrit
+        // depuis le menu ne doit jamais écraser une branche à récupérer.
+        const critical = validation.issues.find(({ path }) =>
+          /^(?:dynasty|activeDraft|activeRun|activeExpedition|progression|save\.essence)(?:$|\.|\[)/.test(path));
+        if (critical) {
+          this.lastLoadError = Object.assign(new Error('Sauvegarde partiellement lisible. Exporte le fichier original avant de confirmer sa réparation.'), {
+            code: 'PARTIAL_SAVE', path: critical.path
+          });
+          this._setError(this.lastLoadError, 'Archive originale conservée en lecture seule.');
+          return this.data;
+        }
         if (!validation.issues.length && raw !== JSON.stringify(clean)) {
           this._commit(clean, { source: 'migration' });
         }
@@ -361,6 +376,52 @@
         return merged.heir;
       }, 'completeRun');
       return transaction.ok ? transaction.result : null;
+    },
+
+    setExpedition(state) {
+      return this._transaction(data => {
+        const previous = data.activeExpedition;
+        if (previous && (previous.id !== state?.id || previous.childId !== state?.childId)) {
+          throw new V.ValidationError('une autre expédition est en cours', 'activeExpedition.id');
+        }
+        const legend = previous?.child || data.dynasty.find(hero => hero.id === state?.childId && hero.legend);
+        if (!legend) throw new V.ValidationError('légende introuvable', 'activeExpedition.childId');
+        const point = V.sanitizeExpedition({
+          ...state, child: legend, startedAt: previous?.startedAt || now(), updatedAt: now()
+        });
+        if (!previous && (point.realmIndex || point.wave)) {
+          throw new V.ValidationError('entrée du premier royaume requise', 'activeExpedition.wave');
+        }
+        const record = data.progression.expansion;
+        const cleared = point.realmIndex * 4 + Math.max(0, point.wave - (point.stage === 'wave' ? 1 : 0));
+        record.best = Math.max(record.best, cleared);
+        for (const id of point.relics) if (!record.secrets.includes(id)) record.secrets.push(id);
+        data.activeExpedition = point;
+      }, 'setExpedition').ok;
+    },
+
+    // Bilan et récompense sont écrits ensemble. Une seconde validation du même
+    // écran ne peut créditer l’Essence ni fermer la tentative suivante.
+    finishExpedition(id, ending = null) {
+      return this._transaction(data => {
+        const point = data.activeExpedition;
+        if (!point || id !== point.id) throw new V.ValidationError('expédition introuvable', 'activeExpedition.id');
+        if (ending !== null && (!V.isEnding(ending) || point.stage !== 'ending' ||
+            (ending === 'concord' && point.relics.length !== 2))) {
+          throw new V.ValidationError('dénouement indisponible', 'activeExpedition.ending');
+        }
+        const record = data.progression.expansion;
+        if (ending === null) {
+          record.losses = Math.min(1e9, record.losses + 1);
+        } else {
+          record.wins = Math.min(1e9, record.wins + 1);
+          if (!record.endings.includes(ending)) {
+            record.endings.push(ending);
+            data.essence = Math.min(1e12, data.essence + 120);
+          }
+        }
+        data.activeExpedition = null;
+      }, 'finishExpedition').ok;
     },
 
     recordReverse(legendId, cleared, gift = '') {

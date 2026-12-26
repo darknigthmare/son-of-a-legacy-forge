@@ -10,6 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="expansion.css" />
 </head>
 <body>
   <a class="skip-link" href="#screenRoot">Aller au contenu</a>
@@ -33,11 +34,12 @@
       </div>
     </header>
 
+    <div id="voiceCaption" role="status" aria-live="polite" hidden></div>
     <main id="screenRoot" class="screen-root" tabindex="-1"></main>
 
     <footer class="footer-bar">
       <span id="statusText">BERCEAU ZÉRO — EN ATTENTE</span>
-      <span class="footer-version">ÉDITION NAVIGATEUR 1.3</span>
+      <span class="footer-version">ÉDITION NAVIGATEUR 1.4</span>
     </footer>
   </div>
 
@@ -292,6 +294,9 @@
         <article><span>07</span><h3>Écris ta branche</h3><p>Après un gardien, décide de ce que retiendra ton enfant. Le deuxième chapitre demande un descendant. Le journal des Chroniques indique les conditions des trois souvenirs.</p></article>
         <article><span>08</span><h3>Transmets un geste</h3><p>Au premier choix de niveau, la troisième carte peut accueillir un souvenir parental. Si plusieurs sont disponibles, utilise « Autre souvenir » avant de choisir. La pause rappelle son effet.</p></article>
         <article><span>09</span><h3>Traverse le miroir</h3><p>Une Légende ouvre les Archives inversées. Déjoue ton reflet, garde le Clone en vie, puis lance ton geste dans le cercle. Le défi se joue en une fois sans modifier ta campagne.</p></article>
+        <article><span>10</span><h3>Brise les reliques</h3><p>Deux tirs ou une esquive suffisent. Le cercle agit pendant trois secondes. Reste dedans pour te soigner ou accélérer les recharges. Ailleurs, attire les tirs ou les ennemis dans le cercle.</p></article>
+        <article><span>11</span><h3>Retrouve les Royaumes perdus</h3><p>Après une victoire, envoie une Légende au-delà du verre. Les douze vagues de cette expédition disposent de leur propre sauvegarde.</p></article>
+        <article><span>12</span><h3>Éveille les sceaux</h3><p>Dans le Verger et les Forges, tiens le losange lumineux avant le gardien. Bats les deux adversaires secrets au cours de la même expédition pour débloquer la troisième fin.</p></article>
       </div>
       <div class="controls-table">
         <div><kbd>ZQSD</kbd><span>Déplacement</span></div><div><kbd>SOURIS</kbd><span>Visée</span></div><div><kbd>CLIC</kbd><span>Attaque de base</span></div><div><kbd>1</kbd><span>Pouvoir A</span></div><div><kbd>2</kbd><span>Pouvoir B</span></div><div><kbd>R</kbd><span>Fusion</span></div><div><kbd>ESPACE</kbd><span>Esquive</span></div><div><kbd>ÉCHAP</kbd><span>Pause</span></div>
@@ -324,9 +329,11 @@
   <script defer src="src/fusion.js"></script>
   <script defer src="src/signatures.js"></script>
   <script defer src="src/story.js"></script>
+  <script defer src="src/weather.js"></script>
   <script defer src="src/arena.js"></script>
   <script defer src="src/reverse.js"></script>
   <script defer src="src/journal.js"></script>
+  <script defer src="src/expansion.js"></script>
   <script defer src="src/main.js"></script>
 </body>
 </html>

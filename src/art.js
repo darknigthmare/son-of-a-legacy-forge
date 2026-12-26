@@ -3,11 +3,21 @@
   const sheets = {};
   const elements = ['fire','shadow','earth','electric','ice','nature','water','sound','spirit','time','beast','bio'];
   const foes = ['crawler','brute','shooter','splitter','leech','essence','warden','maw','progenitor'];
+  const lostBosses = ['silk','tide','orbit','orchid','levy'];
   const boosts = ['power','vitality','speed','cadence','projectiles','pierce','crit','magnet',
     'regen','ability','fusion','aura','shield','lifesteal','blast','resonance'];
 
   // Measured cut lines keep neighbouring limbs and crests outside the sprite.
   const cuts = {
+    dash:[[0,362,724,1085,1447],[0,362,725,1087]],
+    awaken:[[0,362,724,1086,1448],[0,361,717,1086]],
+    rise:[[0,362,724,1085,1447],[0,362,724,1087]],
+    plant:[[0,362,724,1085,1447],[0,362,723,1087]],
+    pass:[[0,362,724,1086,1448],[0,361,716,1086]],
+    windup:[[0,362,724,1085,1447],[0,362,725,1087]],
+    release:[[0,365,724,1086,1448],[0,362,724,1086]],
+    lost:[[0,971],[0,539,1079,1619]],
+    guardians:[[0,253,495,751,1000,1254],[0,251,489,741,997,1254]],
     ascended: [[0,362,724,1086,1448],[0,354,703,1086]],
     stride: [[0,362,724,1086,1448],[0,361,716,1086]],
     strike: [[0,362,724,1086,1448],[0,365,720,1086]],
@@ -20,13 +30,16 @@
     upgrades: [[0,313,627,940,1254],[0,313,626,916,1254]]
   };
   for (const [key,url] of Object.entries({
+    dash:'assets/dash.webp', awaken:'assets/awaken.webp', rise:'assets/rise.webp',
+    plant:'assets/plant.webp', pass:'assets/pass.webp', windup:'assets/windup.webp', release:'assets/release.webp',
+    lost:'assets/lost.webp', guardians:'assets/lost-bosses.webp',
     origins:'assets/origins.webp', heirs:'assets/heirs.webp', sprites:'assets/sprites.webp',
     ascended:'assets/ascended.webp', stride:'assets/stride.webp', strike:'assets/strike.webp', motion:'assets/motion.webp',
     bosses:'assets/bosses.webp', realms:'assets/realms.webp', upgrades:'assets/upgrades.webp'
   })) {
     const image = new Image();
     image.decoding='async';
-    if(['ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
+    if(['awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
     image.src = url;
     sheets[key] = image;
   }
@@ -41,6 +54,49 @@
     ctx.drawImage(image, xs[col]+1, ys[row]+1+height*start, xs[col+1]-xs[col]-2,
       height*(end-start), x, y+h*start, w, h*(end-start));
     return true;
+  }
+
+  // Composite once per pose and ancestry. The curved transition follows
+  // the scarf so plumes and shoulder plates never end in a straight cut.
+  const composites = new Map();
+  const armour = document.createElement('canvas');
+  armour.width=armour.height=352;
+  const seams = {dash:.735,awaken:.68,rise:.54,plant:.71,pass:.54,windup:.575,
+    release:.72,strike:.57,stride:.56,ascended:.62};
+  function hybrid(pose,primary,secondary) {
+    const key=pose+':'+primary+':'+secondary;
+    if(composites.has(key)){
+      const cached=composites.get(key);
+      composites.delete(key);
+      composites.set(key,cached);
+      return cached;
+    }
+    const size=352, layer=document.createElement('canvas');
+    layer.width=layer.height=size;
+    const c=layer.getContext('2d');
+    const seam=seams[pose]??.59;
+    cell(c,pose,primary,0,0,size,size);
+    // Fade both layers independently so a wide crest on the lower suit
+    // cannot leave a clipped strip outside the silhouette of the helmet.
+    const a=armour.getContext('2d');
+    a.globalCompositeOperation='source-over';
+    a.clearRect(0,0,size,size);
+    cell(a,pose,secondary,0,0,size,size);
+    const y=size*(seam-.96);
+    for(const layerCtx of [c,a]){
+      const radius=layerCtx===c ? .96 : .87;
+      const edge=layerCtx.createRadialGradient(size*.5,y,size*radius,size*.5,y,size*(radius+.1));
+      edge.addColorStop(0,'rgba(0,0,0,0)');
+      edge.addColorStop(1,'#000');
+      layerCtx.globalCompositeOperation=layerCtx===c ? 'destination-out' : 'destination-in';
+      layerCtx.fillStyle=edge;
+      layerCtx.fillRect(0,0,size,size);
+    }
+    c.globalCompositeOperation='destination-over';
+    c.drawImage(armour,0,0);
+    composites.set(key,layer);
+    if(composites.size>24)composites.delete(composites.keys().next().value);
+    return layer;
   }
 
   const pending = new WeakMap();
@@ -68,6 +124,8 @@
     icon(canvas, id) { paint(canvas,'upgrades',boosts.indexOf(id)); },
     enemy(ctx, type, x, y, r) {
       const size = r * 2.45;
+      const row = lostBosses.indexOf(type);
+      if (row >= 0) return cell(ctx,'guardians',row*5,x-size/2,y-size/2,size,size);
       return cell(ctx,'sprites',foes.indexOf(type),x-size/2,y-size/2,size,size);
     },
     moving(ctx,enemy,hero){
@@ -92,11 +150,21 @@
     boss(ctx, type, pose, x, y, radius) {
       const col=foes.indexOf(type)-6;
       const size=radius*2.7;
+      const row = lostBosses.indexOf(type);
+      if (row >= 0) {
+        const cue = [1,2,4,3][pose] ?? 0;
+        return cell(ctx,'guardians',row*5+cue,x-size/2,y-size/2,size,size);
+      }
       if(pose===3&&col>=0)return cell(ctx,'motion',13+col,x-size/2,y-size/2,size,size);
       return col>=0 && cell(ctx,'bosses',pose*3+col,x-size/2,y-size/2,size,size);
     },
-    emblem(canvas, type) { paint(canvas,'sprites',foes.indexOf(type)); },
+    emblem(canvas, type) {
+      const row = lostBosses.indexOf(type);
+      if(row>=0) paint(canvas,'guardians',row*5);
+      else paint(canvas,'sprites',foes.indexOf(type));
+    },
     floor(ctx, realm, w, h) {
+      if(realm.index>=3) return cell(ctx,'lost',realm.index-3,-1,-1,w+2,h+2);
       return cell(ctx,'realms',realm.index,-1,-1,w+2,h+2);
     },
     heir(ctx, model, x, y, size, pose='heirs') {
@@ -108,9 +176,8 @@
       // The helmets end at the scarf. The dominant element gives the mask,
       // the second one supplies the armour. A double retains its full suit.
       if (primary === secondary || secondary < 0) return cell(ctx,pose,primary,left,top,size,size);
-      const seam=pose==='strike'?.53:pose==='stride'?.56:pose==='ascended'?.62:.585;
-      cell(ctx,pose,secondary,left,top,size,size,seam,1);
-      return cell(ctx,pose,primary,left,top,size,size,0,seam+.005);
+      ctx.drawImage(hybrid(pose,primary,secondary),left,top,size,size);
+      return true;
     },
     poseReady(pose,draw) {
       if(!sheets[pose].complete)sheets[pose].addEventListener('load',draw,{once:true});

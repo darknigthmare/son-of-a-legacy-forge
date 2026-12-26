@@ -36,7 +36,7 @@ test('la 1.2 migre sans inventer des gestes, une décision ou un exploit passé'
   }
   localStorage.setItem(storage.key, JSON.stringify(old));
   const loaded = storage.load();
-  assert.equal(loaded.schemaVersion, 3);
+  assert.equal(loaded.schemaVersion, 4);
   assert.equal(loaded.essence, 141);
   assert.equal(storage.lastWarnings.length, 0);
   assert.equal(loaded.dynasty[0].legend, true);

@@ -2,7 +2,7 @@
   const LF = window.LF = window.LF || {};
 
   const LIMITS = Object.freeze({
-    schemaVersion: 3,
+    schemaVersion: 4,
     maxImportBytes: 4_000_000,
     maxSaveBytes: 4_000_000,
     maxHeirBytes: 256_000,
@@ -525,12 +525,67 @@
     return output;
   }
 
+  // Les trois royaumes réutilisent les bornes locales 0..2 et 0..4 du moteur.
+  // Une copie figée reste jouable après le retrait de sa Légende de l’arbre.
+  const EXPEDITION_PHASES = new Set(['wave', 'gate', 'secret', 'reward', 'ending']);
+  const RELICS = ['orchid', 'levy'];
+  const ENDINGS = ['refuge', 'dawn', 'concord'];
+  function uniqueIds(value, allowed, path) {
+    if (!Array.isArray(value) || value.length > allowed.length ||
+        value.some(id => !allowed.includes(id)) || new Set(value).size !== value.length) {
+      fail(path, 'liste de découvertes invalide');
+    }
+    return allowed.filter(id => value.includes(id));
+  }
+  function sanitizeExpedition(value) {
+    if (value == null) return null;
+    const path = 'activeExpedition';
+    requireObject(value, path);
+    if (!value.id || value.draft != null || !value.child || typeof value.attuned !== 'boolean') {
+      fail(path, 'expédition incomplète');
+    }
+    const point = sanitizeActiveRun(value, { path });
+    if (!point.child.legend || point.player.hp <= 0) fail(path, 'légende invalide');
+    const stage = enumValue(value.stage, EXPEDITION_PHASES, path + '.stage');
+    const relics = uniqueIds(value.relics, RELICS, path + '.relics');
+    const { realmIndex, wave } = point;
+    const attuned = value.attuned;
+    if ((attuned && (realmIndex === 2 || wave === 0)) ||
+        (['gate', 'secret', 'reward'].includes(stage) && (!attuned || wave !== 3)) ||
+        (stage === 'reward' && !relics.includes(RELICS[realmIndex])) ||
+        (stage === 'ending' && (realmIndex !== 2 || wave !== 4)) ||
+        relics.some(id => RELICS.indexOf(id) > realmIndex ||
+          (RELICS.indexOf(id) === realmIndex && ((wave !== 4 && stage !== 'reward') || !attuned)))) {
+      fail(path, 'ordre des épreuves incohérent');
+    }
+    return { ...point, stage, attuned, relics };
+  }
+  function sanitizeExpansion(value, issues) {
+    const path = 'progression.expansion';
+    const empty = { best: 0, wins: 0, losses: 0, endings: [], secrets: [] };
+    if (value == null) return empty;
+    try {
+      requireObject(value, path);
+      const best = finiteNumber(value.best, { path: path + '.best', min: 0, max: 12, integer: true });
+      const wins = finiteNumber(value.wins, { path: path + '.wins', min: 0, max: 1e9, integer: true });
+      const losses = finiteNumber(value.losses, { path: path + '.losses', min: 0, max: 1e9, integer: true });
+      const endings = uniqueIds(value.endings, ENDINGS, path + '.endings');
+      const secrets = uniqueIds(value.secrets, RELICS, path + '.secrets');
+      if (endings.length > wins || (wins && (!endings.length || best < 12)) ||
+          (endings.includes('concord') && secrets.length < 2)) fail(path, 'bilan incompatible avec les découvertes');
+      return { best, wins, losses, endings, secrets };
+    } catch (error) {
+      issues.push({ path, reason: error.message });
+      return empty;
+    }
+  }
+
   function sanitizeSettings(value, issues) {
     if (!isPlainObject(value)) {
       if (value != null) issues.push({ path: 'settings', reason: 'Paramètres invalides remplacés par les valeurs par défaut.' });
       value = {};
     }
-    for (const [key, fallback] of [['sound', true], ['reducedMotion', false], ['highContrast', false]]) {
+    for (const [key, fallback] of [['sound', true], ['reducedMotion', false], ['highContrast', false], ['subtitles', true]]) {
       if (value[key] !== undefined && typeof value[key] !== 'boolean') {
         issues.push({ path: `settings.${key}`, reason: `Booléen invalide remplacé par ${fallback}.` });
       }
@@ -538,8 +593,14 @@
     if (value.quality !== undefined && !QUALITIES.has(value.quality)) {
       issues.push({ path: 'settings.quality', reason: 'Qualité invalide remplacée par auto.' });
     }
+    const volume = (key, fallback) => recoverNumber(value[key] ?? fallback,
+      { path: 'settings.' + key, min: 0, max: 100 }, issues, fallback);
     return {
       sound: booleanValue(value.sound, true),
+      musicVolume: volume('musicVolume', 50),
+      voiceVolume: volume('voiceVolume', 80),
+      fxVolume: volume('fxVolume', 75),
+      subtitles: booleanValue(value.subtitles, true),
       reducedMotion: booleanValue(value.reducedMotion, false),
       highContrast: booleanValue(value.highContrast, false),
       quality: enumValue(value.quality ?? 'auto', QUALITIES, 'settings.quality', { required: false, fallback: 'auto' })
@@ -580,6 +641,9 @@
       value = {};
     }
     const rawLegacy = isPlainObject(value.legacy) ? value.legacy : isPlainObject(value.legacies) ? value.legacies : {};
+    if (!isPlainObject(value.legacy) && !isPlainObject(value.legacies) && (value.legacy != null || value.legacies != null)) {
+      issues.push({ path: 'progression.legacy', reason: 'Table des rangs invalide.' });
+    }
     const legacy = {};
     for (const [id, rank] of Object.entries(rawLegacy).slice(0, 100)) {
       if (!SAFE_ID.test(id)) continue;
@@ -591,6 +655,7 @@
     return {
       legacy,
       reverse: sanitizeReverse(value.reverse, issues),
+      expansion: sanitizeExpansion(value.expansion, issues),
       totalEssenceSpent: recoverNumber(value.totalEssenceSpent ?? 0, { path: 'progression.totalEssenceSpent', min: 0, max: 1e12, integer: true }, issues),
       tutorialSeen,
       onboardingComplete: tutorialSeen,
@@ -660,6 +725,9 @@
       activeRun = null;
     }
     const now = new Date().toISOString();
+    let activeExpedition = null;
+    try { activeExpedition = sanitizeExpedition(value.activeExpedition); }
+    catch (error) { issues.push({ path: 'activeExpedition', reason: error.message }); }
     const statistics = sanitizeStatistics(value.statistics, issues);
     for (const heir of dynasty) {
       statistics.highestGeneration = Math.max(statistics.highestGeneration, heir.generation);
@@ -681,6 +749,7 @@
       dynasty,
       activeDraft,
       activeRun,
+      activeExpedition,
       settings,
       statistics,
       progression,
@@ -701,6 +770,8 @@
     sanitizeParent,
     sanitizeDraft,
     sanitizeActiveRun,
+    sanitizeExpedition,
+    isEnding: key => ENDINGS.includes(key),
     sanitizeRunResult,
     sanitizeSave,
     quarantineEntry,

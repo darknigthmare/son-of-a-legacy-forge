@@ -211,7 +211,7 @@
 
     const bob = Math.sin(time*2.2 + seed%13)*2.5*s;
     ctx.translate(0,bob);
-    if (model.kind==='heir' && LF.art.heir(ctx,model,0,7*s,(visual.body==='massive'?252:222)*s,options.pose)) {
+    if (model.kind==='heir' && drawFrame(ctx,model,0,7*s,(visual.body==='massive'?252:222)*s,options.pose,time,options.posePhase)) {
       if (model.mutation) {
         ctx.strokeStyle=model.mutation.color;
         ctx.lineWidth=2*s;
@@ -317,6 +317,7 @@
       ctx.restore();
       const scale=w/900*2.15;
       R.drawCharacter(ctx,child,{x:w/2,y:h*.48,scale,time,shadow:true,aura:true,
+        posePhase:canvas.dataset.pose==='ascended'?(time%2.4)/.95:undefined,
         pose:canvas.dataset.pose||(child.legend?'ascended':'heirs')});
       ctx.save();ctx.fillStyle=U.alphaColor(colors[2],.8);ctx.font=`600 ${Math.round(w*.021)}px Bahnschrift, sans-serif`;ctx.textAlign='center';ctx.letterSpacing='4px';ctx.fillText(({result:'ARCHIVE DYNASTIQUE',lab:'LABORATOIRE',unsaved:'EN ATTENTE',reveal:'HÉRITIER STABILISÉ'})[mode],w/2,h*.91);ctx.restore();
     });
@@ -366,6 +367,28 @@
     draw();return()=>{active=false;if(frame)cancelAnimationFrame(frame);};
   };
 
+  // Three distinct drawings per support leg. The strike follows its own
+  // clock so a late input cannot start on the recovery frame.
+  const steps=['stride','plant','pass'];
+  const punches=['windup','strike','release','heirs'];
+  function drawFrame(ctx,model,x,y,size,pose,time,attackPhase) {
+    let mirror=false;
+    if(time>0 && pose==='ascended' && attackPhase!==undefined) {
+      pose=attackPhase<.32?'awaken':attackPhase<.71?'rise':'ascended';
+    } else if(time>0 && pose==='stride') {
+      const index=Math.floor(time*12)%6;
+      pose=steps[index%3];
+      mirror=index>=3;
+    } else if(time>0 && pose==='strike'){
+      const phase=attackPhase??(time*1.35%1);
+      pose=punches[phase<.22?0:phase<.57?1:phase<.87?2:3];
+    }
+    if(mirror){ctx.save();ctx.translate(x,0);ctx.scale(-1,1);x=0;}
+    const painted=LF.art.heir(ctx,model,x,y,size,pose);
+    if(mirror)ctx.restore();
+    return painted;
+  }
+
   R.drawTopDown = function(ctx, model, x, y, radius, angle=0, time=0, options={}) {
     const colors=model.colors||['#9e7bff','#282044','#45f3d0'];
     if (model.kind==='heir') {
@@ -379,9 +402,7 @@
       polygon(ctx,[[radius*2.1,0],[radius*1.48,-6],[radius*1.48,6]]);ctx.fill();
       ctx.restore();
       if (Math.cos(angle)<0) ctx.scale(-1,1);
-      const phase=Math.floor(time*10)%4;
-      const pose=options.fusing?'ascended':options.striking?'strike':options.moving&&phase%2===0?'stride':'heirs';
-      if(pose==='stride'&&phase===2)ctx.scale(-1,1);
+      const pose=options.dashing?'dash':options.fusing?'ascended':options.striking?'strike':options.moving?'stride':'heirs';
       if(options.fusing){
         ctx.save();
         ctx.strokeStyle=colors[2];
@@ -393,7 +414,7 @@
         }
         ctx.restore();
       }
-      const painted=LF.art.heir(ctx,model,0,0,radius*(pose==='heirs'?3.02:3.18),pose);
+      const painted=drawFrame(ctx,model,0,0,radius*(pose==='heirs'?3.02:3.18),pose,time,options.fusing?options.ascensionPhase:options.attackPhase);
       if (model.mutation) {
         ctx.strokeStyle=model.mutation.color;ctx.setLineDash([3,5]);
         ctx.beginPath();ctx.arc(0,0,radius*1.65,0,Math.PI*2);ctx.stroke();

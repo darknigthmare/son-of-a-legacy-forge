@@ -79,6 +79,7 @@
       p.dashTimer = p.dashCooldown = p.invuln = 0;
       if (step) this.healPlayer(p.maxHp * .25, false);
       LF.audio.startMusic(this.realmIndex);
+      LF.audio.voice?.(['mirror','clone','prototype'][step]);
       const titles = ['LE REFLET', 'LA DIVISION', 'LE PREMIER GESTE'];
       const hints = ['Vaincs ton double', 'Protège le Clone pendant 18 s',
         'Entre dans le cercle et lance ' + this.giftKey];

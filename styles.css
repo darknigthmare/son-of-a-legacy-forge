@@ -802,3 +802,36 @@ body.forging::after {
 .pose-controls [aria-pressed=true] { color:#1e172c; background:#ffd687; font-weight:750; }
 .pose-controls button:hover { box-shadow:inset 0 0 0 1px #ffc475; }
 @media (max-width:900px) { .reveal-stage { max-height:none; } .pose-controls button { font-size:13px; } }
+
+/* Doublage local et épilogues des Royaumes perdus */
+#voiceCaption {
+  position:fixed; bottom:max(8vh,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  z-index:110; padding:.48em .94em; border-radius:.45em; background:#080918ec;
+  color:#fff9db; text-align:center; font-size:clamp(13px,1.1vw,18px);
+  width:max-content; max-width:80vw; line-height:1.45; pointer-events:none;
+  box-shadow:0 3px 14px #0005; border:1px solid #efc77666;
+}
+#voiceCaption[hidden]{display:none}
+.mixer{padding:10px 14px 14px; border:1px solid var(--line);border-radius:12px}
+.mixer label{display:grid;grid-template-columns:74px 1fr 54px;gap:8px;align-items:center;font-size:.95rem}
+.mixer input{width:100%;height:34px;accent-color:#ffc876;cursor:pointer}
+.mixer output{text-align:right;font-variant-numeric:tabular-nums;color:#ffda90}
+.mix-head{display:flex;align-items:center;justify-content:space-between}
+.voice-info{display:block;color:var(--muted);margin:7px 0}
+.lost-summary .lost-ending-art {aspect-ratio:1;width:100%;align-self:center;background:url('assets/epilogues.webp') center top / 100% 300% no-repeat}
+.lost-summary[data-ending="dawn"] .lost-ending-art{background-position:center center}
+.lost-summary[data-ending="concord"] .lost-ending-art{background-position:center bottom}
+@media (pointer:coarse) {
+ .mixer input{height:44px}
+ #voiceCaption{bottom:max(2vh,env(safe-area-inset-bottom));font-size:13px}
+}
+@media (pointer:coarse) and (orientation:landscape) {
+ #voiceCaption {max-width:45vw;font-size:12px;padding:3px 8px;bottom:2px}
+}
+
+.pose-controls {flex-wrap:wrap;justify-content:center}
+@media(min-width:1000px) and (max-height:940px){
+  .hero-copy{padding:9px 0}
+  .hero-copy h1{font-size:clamp(54px,min(7.1vw,10.8vh),100px)}
+  .hero-description{margin:16px 0 20px}
+}

@@ -8,6 +8,9 @@ await import('../src/utils.js');
 await import('../src/fusion.js');
 await import('../src/signatures.js');
 await import('../src/story.js');
+await import('../src/weather.js');
+await import('../src/arena.js');
+await import('../src/expansion.js');
 const { ORIGINS, REALMS, LEGACY_UPGRADES, SYNERGIES, SIGNATURES, fusion } = window.LF;
 const mixed = new Set();
 const families = new Set();
@@ -20,7 +23,11 @@ for (const name of Object.keys(SYNERGIES)) assert(mixed.has(name), name);
 for (const name of Object.keys(SIGNATURES)) assert(Object.hasOwn(SYNERGIES, name), name);
 
 const education = fusion.getMentors(ORIGINS[0], ORIGINS[1]).length * LF.DISCIPLINES.length * LF.EVENTS.length;
-const slots = { forge: 1, origins: 12, heirs: 12, sprites: 9, bosses: 9, realms: 3, upgrades: 16, endings: 2, motion: 16, stride: 12, strike: 12, chroniques: 4, ascended: 12 };
+const slots = { forge: 1, origins: 12, heirs: 12, sprites: 9, bosses: 9, realms: 3, upgrades: 16, endings: 2, motion: 16, stride: 12, strike: 12, chroniques: 4, ascended: 12,
+  lost: 3, 'lost-bosses': 25, epilogues: 3, plant: 12, pass: 12, windup: 12, release: 12,
+  dash: 12, awaken: 12, rise: 12 };
+const tracks = ['cradle','depths','siege','embers'];
+const bytes = tracks.reduce((n,key)=>n+statSync(new URL('../assets/'+key+'.mp3',import.meta.url)).size,0);
 const art = Object.keys(slots).reduce((sum, name) =>
   sum + statSync(new URL('../assets/' + name + '.webp', import.meta.url)).size, 0);
 const measures = {
@@ -32,8 +39,15 @@ const measures = {
   'Éducations': education,
   'Combinaisons ordonnées': ORIGINS.length ** 2 * education,
   'Mutations': fusion.mutations.length,
-  'Vagues': REALMS.reduce((n, r) => n + r.waves, 0),
-  'Boss': new Set(REALMS.map(r => r.boss.type)).size,
+  'Royaumes': REALMS.length + LF.expansion.realms.length,
+  'Vagues': [...REALMS,...LF.expansion.realms].reduce((n,r)=>n+r.waves,0),
+  'Boss': new Set([...REALMS.map(r=>r.boss.type),...Object.keys(LF.expansion.bosses)]).size,
+  'Boss secrets': LF.expansion.realms.filter(r=>r.secret).length,
+  'Fins des Royaumes perdus': Object.keys(LF.expansion.endings).length,
+  'Climats et reliques': LF.weather.themes.length,
+  'Thèmes musicaux': tracks.length,
+  'Octets MP3': bytes,
+  'Planches WebP': Object.keys(slots).length,
   'Ennemis ordinaires': Object.keys(LF.ENEMY_ARCHETYPES).length,
   'Améliorations de mission': LF.UPGRADES.length,
   'Rangs permanents': LEGACY_UPGRADES.reduce((n, u) => n + u.maxRank, 0),
