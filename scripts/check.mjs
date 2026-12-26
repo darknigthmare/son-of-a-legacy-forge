@@ -42,8 +42,8 @@ if (testMode) {
 
 const scripts = [
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js',
-  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js',
+  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/progress.mjs'
 ];
 
 for (const relative of scripts) {
@@ -58,9 +58,14 @@ const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
 const required = [
   'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js'
 ];
 
+for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses']) {
+  const path = 'assets/' + name + '.webp';
+  required.push(path);
+  if (!sw.includes('./' + path)) throw new Error('Cache incomplet ' + path);
+}
 for (const relative of required) {
   if (!existsSync(join(root, relative))) throw new Error('Référence manquante : ' + relative);
 }

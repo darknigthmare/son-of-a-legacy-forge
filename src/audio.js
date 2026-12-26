@@ -81,7 +81,13 @@
 
     play(name) {
       if (!this.enabled) return;
+      if (name==='hit'||name==='crit'||name==='kill') {
+        const now=performance.now();
+        if (now < (this.nextImpact || 0)) return;
+        this.nextImpact=now+45;
+      }
       switch (name) {
+        case 'pulse': this.tone(185,.16,'triangle',.15,-100); break;
         case 'hover': this.tone(520, .035, 'sine', .08, 90); break;
         case 'select': this.tone(330, .07, 'triangle', .14, 190); this.tone(660, .08, 'sine', .08, 80, .03); break;
         case 'back': this.tone(300, .09, 'triangle', .1, -100); break;

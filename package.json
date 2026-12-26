@@ -1,6 +1,6 @@
 {
   "name": "son-of-a-legacy-forge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Playable standalone browser action roguelite about creating hybrid heirs.",
   "scripts": {
@@ -9,7 +9,8 @@
     "test": "node scripts/check.mjs --tests",
     "build": "node scripts/build.mjs",
     "sync:standalone": "node scripts/build.mjs --sync-standalone",
-    "qa": "npm run lint && npm test && npm run build"
+    "progression": "node scripts/progress.mjs",
+    "qa": "npm run lint && npm test && node scripts/progress.mjs --check && npm run build"
   },
   "license": "UNLICENSED"
 }

@@ -20,6 +20,8 @@
     { id:'ancestral-return', name:'Retour ancestral', desc:'Un trait d’une génération antérieure domine la lignée.', color:'#ffe78f', chance:.55, stat:{vitality:1,power:1,speed:1,control:1}, effect:'ancestor' }
   ];
 
+  F.mutations = mutations;
+
   function pairKey(a,b){ return [a,b].sort().join('+'); }
   F.pairKey = pairKey;
 
@@ -99,9 +101,9 @@
 
   function dynamicMentors(parentA,parentB) {
     return [
-      { id:'parentA', name:`Élevé par ${parentA.name}`, desc:`L’influence de ${parentA.name} devient dominante.`, effect:`+2 ${LF.ELEMENTS[parentA.element].name} · Héritage A renforcé`, mods: parentA.stats, source:'A', icon:'A' },
-      { id:'parentB', name:`Élevé par ${parentB.name}`, desc:`L’influence de ${parentB.name} devient dominante.`, effect:`+2 ${LF.ELEMENTS[parentB.element].name} · Héritage B renforcé`, mods: parentB.stats, source:'B', icon:'B' },
-      { id:'zero', name:'Élevé par le Berceau Zéro', desc:'Les deux patrimoines sont maintenus en équilibre.', effect:'+1 Contrôle · Fusion mieux stabilisée', mods:{control:2}, source:'Z', icon:'0' }
+      { id:'parentA', name:`Élevé par ${parentA.name}`, desc:`L’influence de ${parentA.name} devient dominante.`, effect:`${LF.ELEMENTS[parentA.element].name} dominant · +1 aux deux meilleures stats de A`, mods: parentA.stats, source:'A', icon:'A' },
+      { id:'parentB', name:`Élevé par ${parentB.name}`, desc:`L’influence de ${parentB.name} devient dominante.`, effect:`${LF.ELEMENTS[parentB.element].name} dominant · +1 aux deux meilleures stats de B`, mods: parentB.stats, source:'B', icon:'B' },
+      { id:'zero', name:'Élevé par le Berceau Zéro', desc:'Les deux patrimoines sont maintenus en équilibre.', effect:'+2 Contrôle · Éléments à chances égales', mods:{control:2}, source:'Z', icon:'0' }
     ];
   }
   F.getMentors = dynamicMentors;

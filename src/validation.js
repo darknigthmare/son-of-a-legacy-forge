@@ -9,10 +9,7 @@
     maxActiveRunBytes: 750_000,
     maxDynasty: 300,
     maxRunHistory: 30,
-    maxQuarantine: 50,
-    maxGenericArray: 500,
-    maxGenericKeys: 100,
-    maxGenericDepth: 8
+    maxQuarantine: 50
   });
 
   const ELEMENTS = Object.freeze([
@@ -37,7 +34,6 @@
     aura: new Set(['none', 'sparks', 'shadow', 'dust', 'electric', 'snow', 'pollen', 'bubbles', 'rings', 'souls', 'clock', 'claws', 'spores'])
   });
   const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
-  const SAFE_KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
   const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
   const GENETIC_CODE = /^SOA1-[A-Za-z0-9+/_=-]+$/;
 
@@ -395,25 +391,6 @@
     };
   }
 
-  function sanitizeGeneric(value, path = 'value', depth = 0) {
-    if (depth > LIMITS.maxGenericDepth) fail(path, 'profondeur maximale dépassée');
-    if (value == null || typeof value === 'boolean') return value;
-    if (typeof value === 'number') return finiteNumber(value, { path, min: -1e12, max: 1e12 });
-    if (typeof value === 'string') return cleanString(value, { path, max: 512 });
-    if (Array.isArray(value)) {
-      if (value.length > LIMITS.maxGenericArray) fail(path, 'tableau trop long');
-      return value.map((entry, index) => sanitizeGeneric(entry, `${path}[${index}]`, depth + 1));
-    }
-    requireObject(value, path);
-    const keys = Object.keys(value);
-    if (keys.length > LIMITS.maxGenericKeys) fail(path, 'trop de propriétés');
-    const output = {};
-    for (const key of keys) {
-      if (!SAFE_KEY.test(key) || ['__proto__', 'prototype', 'constructor'].includes(key)) fail(`${path}.${key}`, 'clé interdite');
-      output[key] = sanitizeGeneric(value[key], `${path}.${key}`, depth + 1);
-    }
-    return output;
-  }
   function sanitizeActiveRun(value, options = {}) {
     const path = options.path || 'activeRun';
     if (value == null) return null;
@@ -437,7 +414,7 @@
       damageMult: number(playerSource, 'damageMult', .01, 1_000),
       fireRate: number(playerSource, 'fireRate', .03, 60),
       projectileSpeed: number(playerSource, 'projectileSpeed', 1, 100_000),
-      projectileCount: number(playerSource, 'projectileCount', 1, 10, true),
+      projectileCount: number(playerSource, 'projectileCount', 1, 5, true),
       pierce: number(playerSource, 'pierce', 0, 100, true),
       critChance: number(playerSource, 'critChance', 0, 1),
       critMult: number(playerSource, 'critMult', 1, 100),
@@ -478,12 +455,16 @@
       shots: number(statsSource, 'shots', 0, 1e9, true),
       hits: number(statsSource, 'hits', 0, 1e9, true)
     };
+    const realmIndex = value.realmIndex ?? 0;
+    const wave = value.wave ?? 0;
+    if (!Number.isInteger(realmIndex) || !LF.REALMS[realmIndex]) fail(`${path}.realmIndex`, 'royaume inconnu');
+    if (!Number.isInteger(wave) || wave < 0 || wave > LF.REALMS[realmIndex].waves) fail(`${path}.wave`, 'vague inconnue');
     const output = {
       version: finiteNumber(value.version ?? 1, { path: `${path}.version`, min: 1, max: 1, integer: true }),
       reason: enumValue(value.reason ?? 'manual', new Set(['realm-entry', 'wave-start', 'manual']), `${path}.reason`),
       childId: safeId(value.childId, `${path}.childId`),
-      realmIndex: finiteNumber(value.realmIndex ?? 0, { path: `${path}.realmIndex`, min: 0, max: 99, integer: true }),
-      wave: finiteNumber(value.wave ?? 0, { path: `${path}.wave`, min: 0, max: 999, integer: true }),
+      realmIndex,
+      wave,
       player,
       stats,
       runTime: finiteNumber(value.runTime ?? 0, { path: `${path}.runTime`, min: 0, max: 31_536_000 }),
@@ -494,6 +475,9 @@
     output.status = enumValue(value.status ?? 'active', new Set(['active', 'paused', 'checkpoint']), `${path}.status`);
     if (value.child != null) output.child = sanitizeHeir(value.child, { path: `${path}.child` });
     if (value.draft != null) output.draft = sanitizeDraft(value.draft, { path: `${path}.draft` });
+    if ((output.child && output.child.id !== output.childId) || (output.draft && output.draft.child?.id !== output.childId)) {
+      fail(`${path}.childId`, 'héritier incohérent avec le point de reprise');
+    }
     output.startedAt = isoDate(value.startedAt, `${path}.startedAt`, new Date().toISOString());
     output.updatedAt = isoDate(value.updatedAt, `${path}.updatedAt`, new Date().toISOString());
     return output;
@@ -544,7 +528,8 @@
     const legacy = {};
     for (const [id, rank] of Object.entries(rawLegacy).slice(0, 100)) {
       if (!SAFE_ID.test(id)) continue;
-      try { legacy[id] = finiteNumber(rank, { path: `progression.legacy.${id}`, min: 0, max: 100, integer: true }); }
+      const maxRank = LF.LEGACY_UPGRADES.find(entry => entry.id === id)?.maxRank ?? 100;
+      try { legacy[id] = finiteNumber(rank, { path: `progression.legacy.${id}`, min: 0, max: maxRank, integer: true }); }
       catch (error) { issues.push({ path: `progression.legacy.${id}`, reason: `${error.message} Entrée écartée.` }); }
     }
     const tutorialSeen = booleanValue(value.tutorialSeen, booleanValue(value.onboardingComplete, false));
@@ -580,7 +565,8 @@
     const source = options.source || 'load';
     requireObject(value, 'save');
     if (value.schemaVersion !== undefined) {
-      const incomingSchema = finiteNumber(value.schemaVersion, { path: 'save.schemaVersion', min: 1, max: Number.MAX_SAFE_INTEGER, integer: true });
+      if (!Number.isSafeInteger(value.schemaVersion) || value.schemaVersion < 1) fail('save.schemaVersion', 'numéro de version invalide');
+      const incomingSchema = value.schemaVersion;
       if (incomingSchema > LIMITS.schemaVersion) {
         fail('save.schemaVersion', `version ${incomingSchema} plus récente que la version prise en charge (${LIMITS.schemaVersion})`);
       }
@@ -606,12 +592,17 @@
         issues.push({ path: `dynasty[${index}]`, reason: error.message, ref: isPlainObject(candidates[index]) && typeof candidates[index].id === 'string' ? candidates[index].id.slice(0, 96) : '' });
       }
     }
+    if (options.requireDynasty && rawDynasty.length && !dynasty.length) fail('save.dynasty', 'aucun héritier valide dans cette archive');
     let activeDraft = null;
     try { activeDraft = sanitizeDraft(value.activeDraft, { path: 'activeDraft' }); }
     catch (error) { issues.push({ path: 'activeDraft', reason: error.message }); }
     let activeRun = null;
     try { activeRun = sanitizeActiveRun(value.activeRun, { path: 'activeRun' }); }
     catch (error) { issues.push({ path: 'activeRun', reason: error.message }); }
+    if (activeRun && activeDraft && activeDraft.child?.id !== activeRun.childId) {
+      issues.push({ path: 'activeRun.childId', reason: 'Point de reprise et brouillon incompatibles.' });
+      activeRun = null;
+    }
     const now = new Date().toISOString();
     const statistics = sanitizeStatistics(value.statistics, issues);
     for (const heir of dynasty) {

@@ -1,7 +1,7 @@
 (function () {
   const LF = window.LF = window.LF || {};
 
-  LF.VERSION = '1.1.0';
+  LF.VERSION = '1.2.0';
 
   LF.ELEMENTS = {
     fire:     { name: 'Feu',       color: '#ff6b4a', dark: '#7d2637', symbol: '▲', verb: 'embrase' },
@@ -36,7 +36,7 @@
       stats: { vitality: 4, power: 7, speed: 10, control: 8 },
       colors: ['#8557f7', '#29154e', '#e6d9ff'],
       visual: { body: 'slim', head: 'human', hair: 'long', horns: 2, wings: 'veil', tail: 'none', armor: 'light', aura: 'shadow' },
-      ability: { name: 'Pas du néant', icon: '◐', desc: 'Traverse les ennemis et laisse un double obscur.' },
+      ability: { name: 'Pas du néant', icon: '◐', desc: 'Traverse les ennemis, blesse sur la trajectoire et protège brièvement.' },
       passive: { name: 'Prédateur invisible', desc: 'La première attaque après une esquive inflige un coup critique.' },
       weakness: { name: 'Corps fragile', desc: 'Moins de points de vie que la moyenne.' },
       lore: 'Nyx dérobe les souvenirs autant que les trésors et ne laisse derrière elle qu’une silhouette impossible.'
@@ -102,7 +102,7 @@
       stats: { vitality: 5, power: 9, speed: 7, control: 7 },
       colors: ['#ff66c4', '#56234f', '#72fff0'],
       visual: { body: 'performer', head: 'human', hair: 'wave', horns: 0, wings: 'speaker', tail: 'cable', armor: 'stage', aura: 'rings' },
-      ability: { name: 'Refrain de rupture', icon: '◉', desc: 'Une onde circulaire blesse et renvoie les projectiles.' },
+      ability: { name: 'Refrain de rupture', icon: '◉', desc: 'Une onde circulaire blesse les ennemis et dissipe leurs projectiles.' },
       passive: { name: 'Tempo meurtrier', desc: 'Attaquer au bon rythme augmente la cadence.' },
       weakness: { name: 'Silence forcé', desc: 'Les dégâts interrompant une incantation allongent son délai.' },
       lore: 'Echo transforma une arme de propagande sonore en instrument de libération interdimensionnelle.'
@@ -153,6 +153,12 @@
     }
   ];
 
+  LF.SIGNATURES = {
+    'fire+shadow':'Attire les ennemis ordinaires au point visé, puis brûle et repousse les cibles après 0,65 s.',
+    'earth+sound':'Trois ondes. La deuxième dissipe les tirs et la troisième étourdit les ennemis.',
+    'ice+nature':'Trois bourgeons interceptent les tirs pendant 5,5 s et ripostent avec des épines de glace.'
+  };
+
   LF.SYNERGIES = {
     'fire+shadow': { name: 'Braise du Voile', title: 'L’Enfant de l’Éclipse Incandescente', ability: 'Porte des Braises', desc: 'Ouvre un portail sombre qui aspire puis recrache les ennemis enflammés.', phrase: 'NIGHTMARE' },
     'fire+ice': { name: 'Cendre Polaire', title: 'L’Héritier de la Vapeur Blanche', ability: 'Cataclysme de vapeur', desc: 'Une détonation thermique aveugle, brûle et gèle les survivants.', phrase: 'PARADOX' },
@@ -186,9 +192,9 @@
   ];
 
   LF.EVENTS = [
-    { id: 'rescue', name: 'Le Sauvetage impossible', desc: 'L’enfant risqua tout pour sauver un inconnu.', effect: 'Régénération · Orbes de soin améliorés', mods: { vitality: 1 }, trait: 'Altruiste', healBonus: 1.35, icon: '✚' },
-    { id: 'betrayal', name: 'La Trahison fondatrice', desc: 'Un mentor vendit sa lignée au Progéniteur.', effect: 'Critique accru · Moins de soin', mods: { power: 1, control: 1 }, trait: 'Méfiant', crit: 0.1, healPenalty: 0.85, icon: '†' },
-    { id: 'exile', name: 'Les Années d’exil', desc: 'Seul dans les Fractures, l’enfant apprit à survivre.', effect: '+2 Vitalité · Résistance aux altérations', mods: { vitality: 2 }, trait: 'Endurant', statusResist: 0.35, icon: '⌂' },
+    { id: 'rescue', name: 'Le Sauvetage impossible', desc: 'L’enfant risqua tout pour sauver un inconnu.', effect: '+1 Vitalité · Soins reçus +35 %', mods: { vitality: 1 }, trait: 'Altruiste', healBonus: 1.35, icon: '✚' },
+    { id: 'betrayal', name: 'La Trahison fondatrice', desc: 'Un mentor vendit sa lignée au Progéniteur.', effect: '+1 Puissance et Contrôle · Critique +10 pts · Soins −15 %', mods: { power: 1, control: 1 }, trait: 'Méfiant', crit: 0.1, healPenalty: 0.85, icon: '†' },
+    { id: 'exile', name: 'Les Années d’exil', desc: 'Seul dans les Fractures, l’enfant apprit à survivre.', effect: '+2 Vitalité · Drain des Sangsues réduit de 35 %', mods: { vitality: 2 }, trait: 'Endurant', statusResist: 0.35, icon: '⌂' },
     { id: 'triumph', name: 'La Victoire trop précoce', desc: 'Acclamé dès l’enfance, l’héritier n’accepta plus la défaite.', effect: '+2 Puissance · Combo conservé plus longtemps', mods: { power: 2 }, trait: 'Ambitieux', comboWindow: 1.7, icon: '♛' }
   ];
 
@@ -216,15 +222,15 @@
   LF.UPGRADES = [
     { id: 'power', icon: '▲', name: 'Gène dominant', desc: '+18 % de dégâts.', apply: g => { g.player.damageMult *= 1.18; } },
     { id: 'vitality', icon: '♥', name: 'Double membrane', desc: '+24 points de vie maximum et soin immédiat.', apply: g => { g.player.maxHp += 24; g.player.hp = Math.min(g.player.maxHp, g.player.hp + 24); } },
-    { id: 'speed', icon: '»', name: 'Fibres véloces', desc: '+12 % de vitesse et esquive plus rapide.', apply: g => { g.player.speed *= 1.12; g.player.dashCooldownBase *= .88; } },
-    { id: 'cadence', icon: '•••', name: 'Nerfs accélérés', desc: '+20 % de cadence de tir.', apply: g => { g.player.fireRate *= .82; } },
+    { id: 'speed', icon: '»', name: 'Fibres véloces', desc: '+12 % de vitesse et esquive plus rapide.', apply: g => { g.player.speed *= 1.12; g.player.dashCooldownBase = Math.max(.1, g.player.dashCooldownBase * .88); } },
+    { id: 'cadence', icon: '•••', name: 'Nerfs accélérés', desc: 'Délai entre deux tirs réduit de 18 %.', apply: g => { g.player.fireRate = Math.max(.03, g.player.fireRate * .82); } },
     { id: 'projectiles', icon: '✣', name: 'Division cellulaire', desc: '+1 projectile, légère dispersion.', apply: g => { g.player.projectileCount = Math.min(5, g.player.projectileCount + 1); } },
     { id: 'pierce', icon: '⇥', name: 'Munitions fantômes', desc: 'Les tirs traversent une cible supplémentaire.', apply: g => { g.player.pierce += 1; } },
-    { id: 'crit', icon: '✦', name: 'Instinct létal', desc: '+12 % de chance critique.', apply: g => { g.player.critChance += .12; } },
-    { id: 'magnet', icon: '◎', name: 'Sang magnétique', desc: 'Rayon de collecte doublé.', apply: g => { g.player.magnet *= 1.85; } },
+    { id: 'crit', icon: '✦', name: 'Instinct létal', desc: '+12 points de chance critique, jusqu’à 100 %.', apply: g => { g.player.critChance = Math.min(1, g.player.critChance + .12); } },
+    { id: 'magnet', icon: '◎', name: 'Sang magnétique', desc: '+85 % de rayon de collecte.', apply: g => { g.player.magnet = Math.min(100000, g.player.magnet * 1.85); } },
     { id: 'regen', icon: '✚', name: 'Sève ancestrale', desc: 'Régénère 1,2 PV par seconde.', apply: g => { g.player.regen += 1.2; } },
-    { id: 'ability', icon: '⌁', name: 'Synapses croisées', desc: 'Recharge des pouvoirs parentaux -18 %.', apply: g => { g.player.abilityCooldownMult *= .82; } },
-    { id: 'fusion', icon: '◈', name: 'Berceau intérieur', desc: 'Recharge de fusion -22 %.', apply: g => { g.player.fusionCooldownMult *= .78; } },
+    { id: 'ability', icon: '⌁', name: 'Synapses croisées', desc: 'Recharge des pouvoirs parentaux -18 %.', apply: g => { g.player.abilityCooldownMult = Math.max(.05, g.player.abilityCooldownMult * .82); } },
+    { id: 'fusion', icon: '◈', name: 'Berceau intérieur', desc: 'Recharge de fusion -22 %.', apply: g => { g.player.fusionCooldownMult = Math.max(.05, g.player.fusionCooldownMult * .78); } },
     { id: 'aura', icon: '○', name: 'Aura agressive', desc: 'Inflige des dégâts aux ennemis proches.', apply: g => { g.player.auraDamage += 8; } },
     { id: 'shield', icon: '⬡', name: 'Peau de Fracture', desc: 'Absorbe un coup toutes les 14 secondes.', apply: g => { g.player.shieldEnabled = true; g.player.shieldTimer = 0; } },
     { id: 'lifesteal', icon: '☽', name: 'Dîme vitale', desc: 'Récupère 3 % des dégâts infligés.', apply: g => { g.player.lifeSteal += .03; } },

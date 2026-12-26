@@ -15,16 +15,23 @@
       this.modalCleanup = null;
       this.previousFocus = null;
       this.currentScreen = 'menu';
+      this.storageChanged = false;
       this.resultHandled = false;
       this.draft = { mode:'campaign', parentA:null, parentB:null, education:{mentor:null,discipline:null,event:null}, seed:'GENESIS', child:null };
       LF.storage.load();
-      this.applySettings();
+      LF.art.emblem(document.querySelector('.resource-gem'),'essence');
       LF.audio.init(LF.storage.data.settings.sound);
+      this.applySettings();
       this.bindGlobal();
       this.refreshMeta();
       this.showMenu();
       this.registerServiceWorker();
-      if(!LF.storage.data.progression?.tutorialSeen && !LF.storage.data.statistics?.runs)setTimeout(()=>this.showOnboarding(),180);
+      if(LF.storage.readOnly || LF.storage.lastError) this.saveError('Sauvegarde locale indisponible.');
+      else if(LF.storage.lastWarnings.length) this.toast('Certaines données invalides ont été écartées à la lecture. Vérifie les archives.','error',6500);
+      else if(!LF.storage.data.progression?.tutorialSeen && !LF.storage.data.statistics?.runs){
+        const timer=setTimeout(()=>this.showOnboarding(),180);
+        this.onCleanup(()=>clearTimeout(timer));
+      }
     }
 
     bindGlobal() {
@@ -35,30 +42,19 @@
             this.toast('Choisis d’abord une mutation pour sécuriser la vague.', 'error');
             return;
           }
-          this.activeGame.setPaused(true,'menu');
-          this.confirm('Retourner au Berceau ?', 'La mission reprendra au début de la vague actuelle. Aucun résultat ne sera perdu.', 'Sauvegarder et quitter', () => {
-            const game=this.activeGame;
-            this.closeModal();
-            game?.stop();
-            this.activeGame=null;
-            this.showMenu();
-          }, false, ()=>this.activeGame?.setPaused(false));
+          this.confirmReturn(this.activeGame);
         } else if(this.activeGame?.ended && !this.resultHandled) {
           this.toast('Archivage de la mission en cours…');
         } else this.showMenu();
       });
-      document.getElementById('soundBtn').addEventListener('click', event => {
+      document.getElementById('soundBtn').addEventListener('click', () => {
         const value = !LF.storage.data.settings.sound;
         LF.storage.data.settings.sound = value;
         const saved=LF.storage.save();
-        const actual=Boolean(LF.storage.data.settings.sound);
-        LF.audio.setEnabled(actual);
-        event.currentTarget.textContent = actual ? '♪' : '×';
-        event.currentTarget.setAttribute('aria-pressed',String(actual));
-        this.toast(saved?(actual?'Son activé':'Son coupé'):'Le réglage n’a pas pu être enregistré.',saved?'success':'error');
+        this.applySettings();
+        if(saved)this.toast(value?'Son activé':'Son coupé');
+        else this.saveError('Le réglage n’a pas pu être enregistré.');
       });
-      document.getElementById('soundBtn').textContent = LF.storage.data.settings.sound ? '♪' : '×';
-      document.getElementById('soundBtn').setAttribute('aria-pressed',String(LF.storage.data.settings.sound));
       document.getElementById('fullscreenBtn').addEventListener('click', async () => {
         try {
           if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
@@ -75,9 +71,13 @@
       });
       window.addEventListener('beforeunload', () => this.activeGame?.stop());
       window.addEventListener('storage', event=>{
-        if(event.key!==LF.storage.key||this.activeGame)return;
-        LF.storage.load();this.applySettings();this.refreshMeta();this.toast('Sauvegarde synchronisée depuis un autre onglet.');
-        if(this.currentScreen==='menu')this.showMenu();
+        if(event.key!==LF.storage.key && event.key!==null)return;
+        // Never attach an old forge or combat to another tab's newer revision.
+        this.storageChanged=true;
+        if(this.currentScreen==='menu'){
+          this.showMenu();
+          if(!LF.storage.readOnly)this.toast('Sauvegarde synchronisée depuis un autre onglet.');
+        }else this.toast('Sauvegarde modifiée ailleurs. Retourne au menu pour la recharger.','error',6500);
       });
       window.addEventListener('error',event=>{console.error(event.error||event.message);this.toast('Une erreur inattendue a été contenue. La sauvegarde reste intacte.','error');});
       window.addEventListener('unhandledrejection',event=>{console.error(event.reason);this.toast('Une opération a échoué sans endommager la dynastie.','error');});
@@ -99,8 +99,28 @@
 
     applySettings() {
       const settings=LF.storage.data.settings||{};
+      const sound=Boolean(settings.sound);
+      if(LF.audio.enabled!==sound){
+        LF.audio.setEnabled(sound);
+        if(sound && this.activeGame && !this.activeGame.ended) LF.audio.startMusic(this.activeGame.realmIndex);
+      }
+      const soundBtn=document.getElementById('soundBtn');
+      soundBtn.textContent=sound?'♪':'×';
+      soundBtn.setAttribute('aria-pressed',String(sound));
       document.documentElement.classList.toggle('reduced-motion',Boolean(settings.reducedMotion));
       document.documentElement.classList.toggle('high-contrast',Boolean(settings.highContrast));
+    }
+
+    saveError(message) {
+      if(this.storageChanged||LF.storage.lastError?.code==='STALE_SAVE'){
+        this.storageChanged=true;
+        message='Sauvegarde modifiée ailleurs. Retourne au menu pour la recharger.';
+      }else if(LF.storage.lastError?.code==='DYNASTY_FULL'){
+        message=LF.storage.fullMessage;
+      }else if(LF.storage.readOnly){
+        message='Sauvegarde en lecture seule. Exporte les données depuis l’arbre généalogique avant tout remplacement.';
+      }
+      this.toast(message,'error',6500);
     }
 
     template(id) {
@@ -115,6 +135,8 @@
       this.root.appendChild(node);
       this.statusText.textContent = status || 'BERCEAU ZÉRO — ACTIF';
       this.refreshMeta();
+      this.root.scrollTop=0;
+      this.root.focus({preventScroll:true});
       window.scrollTo(0,0);
       return node;
     }
@@ -171,7 +193,9 @@
       };
       document.addEventListener('keydown',keyHandler);
       this.modalCleanup=()=>document.removeEventListener('keydown',keyHandler);
-      requestAnimationFrame(()=>{(content.querySelector('[autofocus],button:not([disabled]),input:not([disabled]),textarea:not([disabled])')||content).focus();});
+      requestAnimationFrame(()=>{
+        if(content.isConnected)(content.querySelector('[autofocus]')||content.querySelector('button:not([disabled]),input:not([disabled]),textarea:not([disabled])')||content).focus();
+      });
     }
 
     closeModal(restoreFocus=true) {
@@ -200,34 +224,46 @@
       return out;
     }
 
-    persistDraft() {
+    persistDraft(step=this.currentScreen) {
       if(this.draft.mode==='lab')return true;
+      this.draft.step=step;
       const saved=LF.storage.setDraft(this.draft);
-      if(saved===false)this.toast('La forge n’a pas pu être sauvegardée. Exporte la dynastie avant de quitter.','error');
+      if(!saved)this.saveError('La forge n’a pas pu être sauvegardée. Libère de l’espace et réessaie.');
       return saved;
     }
 
     showMenu() {
+      if(this.storageChanged){
+        this.storageChanged=false;
+        LF.storage.load();
+        this.applySettings();
+        if(LF.storage.readOnly||LF.storage.lastError)this.saveError('Impossible de relire la sauvegarde.');
+      }
       const node = this.mount(this.template('menuTemplate'), 'menu', 'BERCEAU ZÉRO — EN ATTENTE');
       const dynasty = LF.storage.data.dynasty;
       const latest = dynasty[dynasty.length-1];
       const activeRun=LF.storage.data.activeRun;
-      const saved=LF.storage.data.activeDraft;
+      const saved=LF.storage.data.activeDraft || activeRun?.draft;
+      const canResume=activeRun && saved?.mode==='campaign' && saved.child?.id===activeRun.childId;
+      const hasDraft=saved?.mode==='campaign' && (saved.parentA || saved.parentB || saved.child);
       node.querySelector('#menuDynastyCount').textContent = `${dynasty.length} héritier${dynasty.length>1?'s':''}`;
-      node.querySelector('.menu-new').addEventListener('click', () => {
-        const start=()=>{if(!LF.storage.clearRunAndDraft()){this.toast('Impossible de remplacer la mission sauvegardée. Exporte la dynastie puis libère de l’espace.','error',5200);return;}this.closeModal();this.beginFusion('campaign');};
-        if(activeRun)this.confirm('Abandonner la mission sauvegardée ?','Le point de reprise actuel sera supprimé. La dynastie déjà archivée restera intacte.','Nouvelle lignée',start,true);
-        else start();
-      });
+      node.querySelector('.menu-new').addEventListener('click',()=>this.beginFusion('campaign'));
       node.querySelector('.menu-continue').addEventListener('click', () => {
-        if(activeRun&&saved?.child){this.draft=U.deepClone(saved);this.showGame(activeRun);}
-        else if(saved?.child){this.draft=U.deepClone(saved);this.showReveal();}
-        else if(latest){this.beginFusion('campaign',LF.fusion.childAsOrigin(latest));}
+        if(activeRun&&!canResume)return;
+        if(!hasDraft)return this.beginFusion('campaign',LF.fusion.childAsOrigin(latest));
+        this.draft=U.deepClone(saved);
+        if(canResume)this.showGame(activeRun);
+        else if(saved.child)this.showReveal();
+        else if(saved.step==='education')this.showEducation();
+        else this.showFusion();
       });
       const continueButton=node.querySelector('.menu-continue');
-      if(activeRun&&saved?.child){
-        continueButton.textContent='Reprendre la mission — vague '+Math.max(1,Number(activeRun.wave)||1);
-      }else if(saved?.child)continueButton.textContent='Reprendre la forge';
+      if(canResume){
+        continueButton.textContent='Reprendre la mission — royaume '+(activeRun.realmIndex+1)+', vague '+Math.max(1,activeRun.wave);
+      }else if(activeRun){
+        continueButton.textContent='Reprise indisponible — héritier manquant';
+        continueButton.disabled=true;
+      }else if(hasDraft)continueButton.textContent='Reprendre la forge';
       else if(latest)continueButton.textContent='Continuer avec '+latest.name;
       else{
         continueButton.textContent='Aucune lignée à continuer';
@@ -240,10 +276,8 @@
       node.querySelector('.menu-settings').addEventListener('click',()=>this.showSettings());
       node.querySelector('.menu-reset').addEventListener('click', () => {
         this.confirm('Effacer toute la dynastie ?', 'Les héritiers, l’Essence, les statistiques et la progression seront définitivement supprimés.', 'Tout effacer', () => {
-          if(!LF.storage.reset()){this.toast('La réinitialisation a échoué : les données existantes ont été conservées.','error',5200);return;}
-          this.applySettings();LF.audio.setEnabled(LF.storage.data.settings.sound);
-          document.getElementById('soundBtn').textContent=LF.storage.data.settings.sound?'♪':'×';
-          document.getElementById('soundBtn').setAttribute('aria-pressed',String(LF.storage.data.settings.sound));
+          if(!LF.storage.reset()){this.saveError('La réinitialisation a échoué. Les données existantes ont été conservées.');return;}
+          this.applySettings();
           this.refreshMeta();this.closeModal();this.toast('Nouvelle sauvegarde créée.');this.showMenu();
         }, true);
       });
@@ -254,22 +288,52 @@
         models.push(origins.find(x=>x.id===latest.parents?.b?.id)||LF.ORIGINS[1]);
         models.push(LF.fusion.childAsOrigin(latest));
       }
-      const stop=LF.render.startForgeAnimation(node.querySelector('.forge-canvas'),models);
-      this.onCleanup(stop);
+      node.querySelector('.menu-codex').addEventListener('click',()=>this.showCodex());
+      const cover=node.querySelector('.forge-cover');
+      const fallback=()=>{
+        if(!cover.isConnected || cover.hidden)return;
+        cover.hidden=true;
+        const canvas=node.querySelector('.forge-canvas');
+        canvas.hidden=false;
+        this.onCleanup(LF.render.startForgeAnimation(canvas,models));
+      };
+      cover.addEventListener('error',fallback,{once:true});
+      if (cover.complete && !cover.naturalWidth) fallback();
+      if(latest){
+        const portrait=document.createElement('canvas');
+        portrait.width=portrait.height=96;
+        node.querySelector('.forge-caption').prepend(portrait);
+        LF.render.drawPortrait(portrait,latest);
+      }
     }
 
     beginFusion(mode='campaign', presetA=null, presetB=null) {
-      this.draft = {
-        mode, parentA:presetA?U.deepClone(presetA):null, parentB:presetB?U.deepClone(presetB):null,
-        education:{mentor:null,discipline:null,event:null}, seed:this.randomSeed(), child:null
+      const {activeRun,activeDraft}=LF.storage.data;
+      const start=()=>{
+        const draft={
+          mode, step:'fusion', parentA:presetA?U.deepClone(presetA):null, parentB:presetB?U.deepClone(presetB):null,
+          education:{mentor:null,discipline:null,event:null}, seed:this.randomSeed(), child:null
+        };
+        if(mode==='campaign'&&!LF.storage.setDraft(draft,{replaceRun:true})){
+          this.saveError('Impossible de démarrer la campagne. Libère de l’espace ou essaie le laboratoire libre.');
+          return;
+        }
+        this.draft=draft;
+        this.labParents=[];
+        this.showFusion();
       };
-      this.persistDraft();
-      this.showFusion();
+      if(mode==='campaign'&&activeRun){
+        this.confirm('Abandonner la mission sauvegardée ?','Le point de reprise actuel sera supprimé. Les héritiers archivés resteront disponibles.','Nouvelle lignée',start,true);
+      }else if(mode==='campaign'&&(activeDraft?.parentA||activeDraft?.parentB||activeDraft?.child)){
+        this.confirm('Remplacer la forge en cours ?','Les parents et les choix de ce brouillon seront remplacés. Les archives resteront intactes.','Nouvelle lignée',start,true);
+      }else start();
     }
 
     showFusion() {
       const node=this.mount(this.template('fusionTemplate'),'fusion',this.draft.mode==='lab'?'LABORATOIRE LIBRE — SÉLECTION':'PROTOCOLE DE LIGNÉE — SÉLECTION');
-      const origins=LF.fusion.getAvailableOrigins(LF.storage.data.dynasty);
+      const dynasty=LF.storage.data.dynasty;
+      const roster=this.draft.mode==='lab'?[...dynasty,...this.labParents]:dynasty;
+      const origins=LF.fusion.getAvailableOrigins(roster);
       let filter='all',search='',activeSlot=this.draft.parentA&&!this.draft.parentB?'B':'A';
       const grid=node.querySelector('.roster-grid');
       const slotA=node.querySelector('.parent-slot-a'),slotB=node.querySelector('.parent-slot-b');
@@ -284,8 +348,14 @@
         if(parent){
           LF.render.drawCard(canvas,parent,{ring:true,scale:1.03});
           info.innerHTML=`<button class="slot-remove" aria-label="Retirer">×</button><h3>${U.escapeHtml(parent.name)}</h3><div class="slot-role">${U.escapeHtml(parent.title)}</div><div class="slot-traits"><span class="mini-tag">${U.escapeHtml(LF.ELEMENTS[parent.element]?.name||parent.element)}</span><span class="mini-tag">G${parent.generation||0}</span><span class="mini-tag">${U.escapeHtml(parent.role||'Origine')}</span></div>`;
+          const description=document.createElement('p');
+          description.className='slot-story';
+          description.textContent=parent.lore||parent.ability.desc;
+          const power=document.createElement('strong');
+          power.textContent=parent.ability.name;
+          info.append(description,power);
           info.querySelector('.slot-remove').addEventListener('click',event=>{event.stopPropagation();if(label==='A')this.draft.parentA=null;else this.draft.parentB=null;activeSlot=label;update();});
-        } else { const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);info.innerHTML=''; }
+        } else { LF.art.cancel(canvas);const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);info.innerHTML=''; }
         slot.onclick=()=>{activeSlot=label;slotA.style.outline=label==='A'?'2px solid var(--accent-2)':'';slotB.style.outline=label==='B'?'2px solid var(--accent)':'';};
       };
 
@@ -306,15 +376,21 @@
           card.innerHTML=`<canvas width="220" height="185"></canvas>${origin.generation?`<span class="card-generation">G${origin.generation}</span>`:''}<div class="origin-card-info"><strong>${U.escapeHtml(origin.name)}</strong><span>${U.escapeHtml(LF.ELEMENTS[origin.element]?.name||'Anomalie')} · ${U.escapeHtml(origin.role||'Origine')}</span></div>`;
           card.setAttribute('aria-pressed',String(this.draft.parentA?.id===origin.id||this.draft.parentB?.id===origin.id));
           const build=document.createElement('span');build.className='origin-card-build';
-          build.textContent='VIT '+origin.stats.vitality+' · PUI '+origin.stats.power+' · VIT. '+origin.stats.speed+' · '+(origin.ability?.name||'Pouvoir hybride');
+          build.textContent='Vie '+origin.stats.vitality+' · Force '+origin.stats.power+' · Vit. '+origin.stats.speed+' · Ctrl '+origin.stats.control;
           card.querySelector('.origin-card-info').appendChild(build);
-          card.addEventListener('click',()=>selectOrigin(origin));grid.appendChild(card);LF.render.drawCard(card.querySelector('canvas'),origin,{ring:false,scale:.82});
+          card.addEventListener('click',event=>{
+            const index=visible.indexOf(origin);
+            selectOrigin(origin);
+            if(event.detail===0)grid.children[index]?.focus({preventScroll:true});
+          });
+          grid.appendChild(card);LF.render.drawCard(card.querySelector('canvas'),origin,{ring:false,scale:.82});
         }
       };
 
-      const update=()=>{
+      const update=(persist=true)=>{
         renderSlot(slotA,this.draft.parentA,'A');renderSlot(slotB,this.draft.parentB,'B');
-        next.disabled=!(this.draft.parentA&&this.draft.parentB);renderGrid();this.persistDraft();
+        next.disabled=!(this.draft.parentA&&this.draft.parentB);renderGrid();
+        if(persist)this.persistDraft();
       };
       node.querySelector('.roster-search').addEventListener('input',event=>{search=event.target.value.trim().toLowerCase();renderGrid();});
       node.querySelectorAll('.tab-button').forEach(button=>{
@@ -324,15 +400,26 @@
       node.querySelector('.fusion-random').addEventListener('click',()=>{this.draft.parentA=U.deepClone(U.pick(origins));this.draft.parentB=U.deepClone(U.pick(origins));activeSlot='A';update();LF.audio.play('select');});
       next.addEventListener('click',()=>this.showEducation());
       importButton.addEventListener('click',()=>this.showImportCodeModal());
-      update();
+      update(this.draft.step!=='fusion');
     }
 
     showImportCodeModal() {
+      const lab=this.draft.mode==='lab';
       const card=document.createElement('div');card.className='modal-card';
       card.innerHTML=`<p class="eyebrow">IMPORT GÉNÉTIQUE</p><h3>Restaurer un héritier</h3><p>Colle un code commençant par <strong>SOA1-</strong>. L’héritier importé sera ajouté à ta dynastie et pourra servir de parent.</p><textarea class="code-area" style="width:100%;min-height:140px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);color:var(--text);padding:12px;resize:vertical" placeholder="SOA1-…"></textarea><div class="modal-actions"><button class="ghost-button cancel">Annuler</button><button class="primary-button import">Importer</button></div>`;
+      if(lab)card.querySelector('h3 + p').textContent='Colle un code SOA1- pour tester un parent pendant cette expérience. Il ne sera pas ajouté à ta dynastie.';
+      card.querySelector('textarea').setAttribute('aria-label','Code génétique SOA1');
       card.querySelector('.cancel').addEventListener('click',()=>this.closeModal());
       card.querySelector('.import').addEventListener('click',()=>{
-        try{const child=LF.fusion.decodeChild(card.querySelector('textarea').value);if(!LF.storage.addOrUpdateHeir(child))throw LF.storage.lastError||new Error('Import impossible.');this.closeModal();this.toast(`${child.name} a rejoint la dynastie.`);this.showFusion();}
+        try{
+          const child=LF.fusion.decodeChild(card.querySelector('textarea').value);
+          if(lab){
+            const exists=[...LF.storage.data.dynasty,...this.labParents].some(parent=>parent.id===child.id);
+            if(!exists)this.labParents.push(child);
+          }else if(!LF.storage.addOrUpdateHeir(child))return this.saveError('L’héritier n’a pas pu être importé.');
+          this.toast(lab?`${child.name} est disponible dans cette expérience.`:`${child.name} a rejoint la dynastie.`);
+          this.showFusion();
+        }
         catch(error){this.toast(error.message,'error');}
       });
       this.showModal(card);card.querySelector('textarea').focus();
@@ -360,7 +447,13 @@
             const button=document.createElement('button');button.className='education-card';if(this.draft.education[group.id]===option.id)button.classList.add('selected');
             button.setAttribute('aria-pressed',String(this.draft.education[group.id]===option.id));
             button.innerHTML=`<strong>${option.icon?`${option.icon} `:''}${U.escapeHtml(option.name)}</strong><p>${U.escapeHtml(option.desc)}</p><span class="education-effect">${U.escapeHtml(option.effect)}</span>`;
-            button.addEventListener('click',()=>{this.draft.education[group.id]=option.id;LF.audio.play('select');render();});options.appendChild(button);
+            button.addEventListener('click',event=>{
+              this.draft.education[group.id]=option.id;
+              LF.audio.play('select');
+              render();
+              if(event.detail===0)columns.children[groups.indexOf(group)].querySelector('.selected')?.focus({preventScroll:true});
+            });
+            options.appendChild(button);
           }
           columns.appendChild(section);
         }
@@ -368,14 +461,25 @@
         this.persistDraft();
       };
       const seedInput=node.querySelector('#seedInput');seedInput.value=this.draft.seed;
-      seedInput.addEventListener('input',()=>{this.draft.seed=seedInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);seedInput.value=this.draft.seed;this.persistDraft();});
+      seedInput.addEventListener('input',()=>{
+        seedInput.value=seedInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
+        this.draft.seed=seedInput.value||'GENESIS';
+        this.persistDraft();
+      });
+      seedInput.addEventListener('blur',()=>{seedInput.value=this.draft.seed;});
       node.querySelector('.seed-random').addEventListener('click',()=>{this.draft.seed=this.randomSeed();seedInput.value=this.draft.seed;LF.audio.play('select');this.persistDraft();});
       node.querySelector('.education-back').addEventListener('click',()=>this.showFusion());
       node.querySelector('.education-forge').addEventListener('click',()=>{
+        if(this.draft.child)return;
         try{
           this.draft.child=LF.fusion.generateChild(this.draft.parentA,this.draft.parentB,this.draft.education,this.draft.seed);
-          this.persistDraft();LF.audio.play('forge');
-          document.body.classList.add('forging');setTimeout(()=>{document.body.classList.remove('forging');this.showReveal();},620);
+          this.persistDraft('reveal');
+          LF.audio.play('forge');
+          if(LF.storage.data.settings.reducedMotion)return this.showReveal();
+          node.inert=true;
+          document.body.classList.add('forging');
+          const timer=setTimeout(()=>this.showReveal(),620);
+          this.onCleanup(()=>{clearTimeout(timer);document.body.classList.remove('forging');});
         }catch(error){this.toast(error.message,'error');}
       });
       render();
@@ -383,25 +487,35 @@
 
     showReveal() {
       const child=this.draft.child;if(!child)return this.showEducation();
-      this.persistDraft();
       const node=this.mount(this.template('revealTemplate'),'reveal',`HÉRITIER ${child.name.toUpperCase()} — STABLE`);
       node.querySelector('.rarity-badge').textContent=child.rarity;node.querySelector('.rarity-badge').style.color=child.rarityColor;
       node.querySelector('.child-name').textContent=child.name;node.querySelector('.child-title').textContent=child.title;
       node.querySelector('.parent-line').textContent=`Génération ${child.generation} · ${child.parents.a.name} × ${child.parents.b.name} · Trait ${child.education.trait}`;
       const statLabels={vitality:'VITALITÉ',power:'PUISSANCE',speed:'VITESSE',control:'CONTRÔLE'};
       node.querySelector('.child-stat-grid').innerHTML=Object.entries(child.stats).map(([key,value])=>`<div class="stat-tile"><small>${statLabels[key]}</small><strong>${value}</strong></div>`).join('');
-      const abilities=[['CLIC',child.abilities.basic],['1',child.abilities.parentA],['2',child.abilities.parentB],['R',child.abilities.fusion]];
+      const touch=window.matchMedia('(pointer:coarse)').matches;
+      const abilities=[[touch?'●':'CLIC',child.abilities.basic],[touch?'A':'1',child.abilities.parentA],[touch?'B':'2',child.abilities.parentB],[touch?'F':'R',child.abilities.fusion]];
+      for(const index of [1,2]){
+        const ability=abilities[index][1];
+        const origin=LF.ORIGINS.find(o=>o.element===ability.element);
+        if(origin)abilities[index][1]={...ability,desc:origin.ability.desc};
+      }
+      const key=LF.fusion.pairKey(child.abilities.parentA.element,child.abilities.parentB.element);
+      const extra=child.thirdElement?' Troisième élément actif · '+LF.ELEMENTS[child.thirdElement].name+'.':'';
+      abilities[3][1]={...child.abilities.fusion,desc:(LF.SIGNATURES[key]||'Onde de choc puis pouvoirs A et B renforcés. Protection pendant 1,25 s.')+extra};
       node.querySelector('.ability-list').innerHTML=abilities.map(([key,a])=>`<div class="ability-row"><span class="ability-key">${key}</span><div><strong>${U.escapeHtml(a.name)}</strong><span>${U.escapeHtml(a.desc)}</span></div><em>${Array.isArray(a.elements)?a.elements.map(e=>LF.ELEMENTS[e]?.name).join(' + '):LF.ELEMENTS[a.element]?.name||'Fusion'}</em></div>`).join('');
-      node.querySelector('.weakness-card').innerHTML=`<strong>FAIBLESSE — ${U.escapeHtml(child.weakness.name)}</strong><br>${U.escapeHtml(child.weakness.desc)}${child.mutation?`<br><br><strong>MUTATION — ${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}`:''}`;
+      node.querySelector('.weakness-card').innerHTML=`<strong>TRAIT DE LIGNÉE — ${U.escapeHtml(child.weakness.name)}</strong><br>${U.escapeHtml(child.weakness.desc)} <em>Récit de famille, sans malus direct.</em>${child.mutation?`<br><br><strong>MUTATION — ${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}`:''}`;
       const stop=LF.render.startRevealAnimation(node.querySelector('.reveal-canvas'),child);this.onCleanup(stop);
       node.querySelector('.start-run').addEventListener('click',()=>this.showGame());
-      node.querySelector('.copy-code').addEventListener('click',async()=>{await U.copyText(child.code);this.toast('Code génétique copié.');});
+      node.querySelector('.copy-code').addEventListener('click',()=>this.copyCode(child));
       node.querySelector('.reveal-back').addEventListener('click',()=>{this.draft.child=null;this.showFusion();});
     }
 
     showGame(resumeState=null) {
       const child=this.draft.child;if(!child)return this.showMenu();
-      this.persistDraft();
+      if(this.draft.mode==='campaign'&&!LF.storage.canArchive(child.id))return this.toast(LF.storage.fullMessage,'error',9000);
+      if(resumeState&&resumeState.childId!==child.id)return this.saveError('Ce point de reprise appartient à un autre héritier.');
+      if(this.draft.mode==='campaign'&&(!resumeState||!LF.storage.data.activeDraft)&&!this.persistDraft('game'))return;
       const node=this.mount(this.template('gameTemplate'),'game',`MISSION ACTIVE — ${child.name.toUpperCase()}`);
       this.resultHandled=false;
       const runToken=U.randomId('run');this.activeRunToken=runToken;
@@ -410,7 +524,10 @@
         onUpgrade:(instance,payload)=>this.showUpgradeModal(instance,payload),
         onPause:instance=>this.showPauseModal(instance),
         onEnd:result=>this.handleRunEnd(result,child,runToken),
-        onCheckpoint:state=>{if(this.draft.mode==='campaign'&&this.activeRunToken===runToken)LF.storage.setActiveRun(state);},
+        onCheckpoint:state=>{
+          if(this.draft.mode!=='campaign'||this.activeRunToken!==runToken||this.activeGame!==game)return;
+          if(!LF.storage.setActiveRun(state))this.saveError('Échec de la sauvegarde de la vague. La reprise se fera au dernier point enregistré.');
+        },
         resumeState,
         quality:LF.storage.data.settings.quality||'auto'
       });
@@ -424,19 +541,38 @@
       card.innerHTML=`<p class="eyebrow">${realmReward?'ADAPTATION DE ROYAUME':'MUTATION DE COMBAT'}</p><h3>${realmReward?'La lignée évolue':'Niveau '+payload.level}</h3><p>${realmReward?'La Fracture vaincue libère assez d’énergie pour stabiliser un nouveau gène.':'Choisis une modification immédiate pour la suite de cette mission.'}</p><div class="upgrade-grid"></div>`;
       const grid=card.querySelector('.upgrade-grid');
       for(const upgrade of payload.options){
-        const button=document.createElement('button');button.className='upgrade-card';button.innerHTML=`<span>${upgrade.icon}</span><strong>${U.escapeHtml(upgrade.name)}</strong><small>${U.escapeHtml(upgrade.desc)}</small>`;
+        const button=document.createElement('button');button.className='upgrade-card';button.innerHTML=`<canvas width="112" height="112" aria-hidden="true"></canvas><strong>${U.escapeHtml(upgrade.name)}</strong><small>${U.escapeHtml(upgrade.desc)}</small>`;
+        LF.art.icon(button.querySelector('canvas'),upgrade.id);
         button.addEventListener('click',()=>{LF.audio.play('select');this.closeModal();game.chooseUpgrade(upgrade.id);});grid.appendChild(button);
       }
       this.showModal(card,{locked:true});
     }
 
+    confirmReturn(game,fromPause=false) {
+      game.setPaused(true,'menu');
+      const current=LF.storage.data.activeRun;
+      const lab=this.draft.mode==='lab';
+      let text='Aucun point de reprise disponible. Quitter maintenant effacera la progression de ce combat.';
+      if(lab)text='La simulation sera fermée sans modifier la campagne.';
+      else if(this.storageChanged)text='Une autre fenêtre a modifié la sauvegarde. Quitter rechargera sa version.';
+      else if(current?.childId===this.draft.child.id)text='Reprise au début de la vague '+Math.max(1,current.wave)+' du royaume '+(current.realmIndex+1)+'. Les actions suivantes ne seront pas conservées.';
+      this.confirm('Retourner au Berceau ?',text,'Quitter la mission',()=>this.showMenu(),false,()=>{
+        if(fromPause)this.showPauseModal(game);
+        else game.setPaused(false);
+      });
+    }
+
     showPauseModal(game) {
-      if(game.paused&&game.pauseReason==='upgrade')return;
+      if(game.ended||game.pauseReason==='upgrade')return;
       game.setPaused(true,'manual');
+      const lab=this.draft.mode==='lab';
       const card=document.createElement('div');card.className='modal-card';
-      card.innerHTML=`<p class="eyebrow">MISSION SUSPENDUE</p><h3>Pause</h3><p>ZQSD/WASD pour bouger · clic pour tirer · 1 et 2 pour les héritages · R pour la fusion · Espace pour l’esquive.</p><div class="modal-actions"><button class="ghost-button abandon">Abandonner</button><button class="primary-button resume">Reprendre</button></div>`;
+      card.innerHTML=`<p class="eyebrow">${lab?'LABORATOIRE LIBRE':'MISSION SUSPENDUE'}</p><h3>Pause</h3><p>ZQSD/WASD pour bouger · clic pour tirer · 1 et 2 pour les héritages · R pour la fusion · Espace pour l’esquive.</p><div class="modal-actions"><button class="ghost-button abandon">${lab?'Terminer le test':'Abandonner'}</button><button class="secondary-button return-menu">Retour au Berceau</button><button class="primary-button resume">Reprendre</button></div>`;
+      if(window.matchMedia('(pointer:coarse)').matches)card.querySelector('h3 + p').textContent='Stick à gauche pour bouger. Maintiens ● pour viser et tirer. A et B activent les pouvoirs, F la fusion et ↯ l’esquive.';
+      card.querySelector('.resume').setAttribute('autofocus','');
       card.querySelector('.resume').addEventListener('click',()=>{this.closeModal();game.setPaused(false);});
-      card.querySelector('.abandon').addEventListener('click',()=>this.confirm('Abandonner la mission ?', 'L’héritier sera archivé, mais cette tentative comptera comme une défaite.', 'Abandonner', ()=>{this.closeModal();game.end(false);}, true, ()=>this.showPauseModal(game)));
+      card.querySelector('.return-menu').addEventListener('click',()=>this.confirmReturn(game,true));
+      card.querySelector('.abandon').addEventListener('click',()=>this.confirm(lab?'Terminer le test ?':'Abandonner la mission ?', lab?'Aucun résultat ne sera ajouté à ta dynastie.':'L’héritier sera archivé et cette tentative comptera comme une défaite.',lab?'Terminer':'Abandonner',()=>{this.closeModal();game.end(false);},true,()=>this.showPauseModal(game)));
       this.showModal(card,{onEscape:()=>{this.closeModal();game.setPaused(false);}});
     }
 
@@ -444,7 +580,7 @@
       if(this.resultHandled||runToken!==this.activeRunToken)return;this.resultHandled=true;
       const lab=this.draft.mode==='lab';
       const saved=lab?true:Boolean(LF.storage.completeRun(child,result));
-      if(!saved)this.toast('La mission est terminée, mais l’archivage local a échoué. Exporte la sauvegarde avant de quitter.','error',5200);
+      if(!saved)this.saveError('L’archivage de cette mission a échoué. Libère de l’espace et réessaie.');
       this.refreshMeta();
       this.showResults(result,child,{lab,saved});
     }
@@ -466,18 +602,38 @@
         node.querySelector('.result-copy').textContent=child.name+' a été testé sans modifier la dynastie ni la mission de campagne sauvegardée.';
         node.querySelector('.result-rewards').textContent='Laboratoire libre : aucun archivage et aucune Essence attribuée.';
       }else if(!saved){
-        node.querySelector('.result-copy').textContent='Le combat est terminé, mais le navigateur a refusé l’écriture. Le point de reprise est conservé pour éviter toute perte.';
-        node.querySelector('.result-rewards').textContent='Archivage non confirmé : libère de l’espace ou exporte la sauvegarde avant de réessayer.';
+        node.querySelector('.result-copy').textContent='Le combat est terminé. Ce résultat n’a pas pu être enregistré.';
+        node.querySelector('.result-rewards').textContent='Libère de l’espace et réessaie avant de quitter cet écran. Tu peux aussi copier le code génétique de cet héritier.';
       }
       const actions=node.querySelector('.result-actions');
       actions.innerHTML=`<button class="primary-button next-gen">Nouvelle génération <span>→</span></button><button class="secondary-button replay">Rejouer cet héritier</button><button class="ghost-button tree">Voir la dynastie</button><button class="ghost-button menu">Menu principal</button>`;
       const persisted=LF.storage.data.dynasty.find(entry=>entry.id===child.id)||child;
       if(lab)actions.querySelector('.next-gen').textContent='Nouvelle expérience';
-      actions.querySelector('.next-gen').addEventListener('click',()=>lab?this.beginFusion('lab'):this.beginFusion('campaign',LF.fusion.childAsOrigin(persisted)));
-      actions.querySelector('.replay').addEventListener('click',()=>{this.draft.child=U.deepClone(persisted);if(!lab)this.persistDraft();this.showGame();});
+      const next=actions.querySelector('.next-gen'),replay=actions.querySelector('.replay');
+      if(!saved){
+        next.textContent='Réessayer l’archivage';
+        next.addEventListener('click',()=>{
+          if(!LF.storage.completeRun(child,result))return this.saveError('Échec de l’archivage. Vérifie l’espace disponible.');
+          this.showResults(result,child,{saved:true});
+        });
+        replay.textContent='Copier le code génétique';
+        replay.addEventListener('click',()=>this.copyCode(child));
+      }else{
+        next.addEventListener('click',()=>lab?this.beginFusion('lab'):this.beginFusion('campaign',LF.fusion.childAsOrigin(persisted)));
+        replay.addEventListener('click',()=>{this.draft.child=U.deepClone(persisted);this.showGame();});
+      }
       actions.querySelector('.tree').addEventListener('click',()=>this.showDynasty(child.id));
       actions.querySelector('.menu').addEventListener('click',()=>this.showMenu());
-      const stop=LF.render.startRevealAnimation(node.querySelector('.results-visual canvas'),child,'result');this.onCleanup(stop);
+      const outcome=node.querySelector('.results-visual');
+      outcome.classList.add(result.victory?'victory':'defeat');
+      const stop=LF.render.startRevealAnimation(outcome.querySelector('canvas'),child,lab?'lab':saved?'result':'unsaved');this.onCleanup(stop);
+    }
+
+    async copyCode(child) {
+      try{
+        await U.copyText(LF.fusion.encodeChild(child));
+        this.toast('Code génétique copié.');
+      }catch{this.toast('Impossible de copier le code génétique dans ce navigateur.','error');}
     }
 
     showDynasty(preselectId=null) {
@@ -502,27 +658,67 @@
         lanes.querySelectorAll('.heir-node').forEach(card=>card.classList.toggle('selected',card.dataset.id===child.id));
         details.innerHTML=`<div class="detail-portrait"><canvas width="400" height="350"></canvas>${child.legend?'<span class="legend-stamp">LÉGENDE</span>':''}</div><div class="detail-body"><p class="eyebrow">GÉNÉRATION ${child.generation}</p><h3>${U.escapeHtml(child.name)}</h3><div class="detail-title">${U.escapeHtml(child.title)}</div><div class="detail-parents">${U.escapeHtml(child.parents?.a?.name||'?')} × ${U.escapeHtml(child.parents?.b?.name||'?')}<br>${U.escapeHtml(child.education?.disciplineName||'Éducation inconnue')} · ${U.escapeHtml(child.education?.trait||'Trait inconnu')}</div><div class="child-stat-grid">${Object.entries(child.stats||{}).map(([k,v])=>`<div class="stat-tile"><small>${({vitality:'VITALITÉ',power:'PUISSANCE',speed:'VITESSE',control:'CONTRÔLE'})[k]||k.toUpperCase()}</small><strong>${v}</strong></div>`).join('')}</div>${child.mutation?`<div class="weakness-card"><strong>${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}</div>`:''}<div class="detail-actions"><button class="primary-button use-parent">Utiliser comme parent A</button><button class="secondary-button copy">Copier le code génétique</button><button class="ghost-button delete">Supprimer des archives</button></div></div>`;
         LF.render.drawCard(details.querySelector('canvas'),child,{ring:true,scale:.95});
+        const memory=document.createElement('div');
+        memory.className='branch-memory';
+        const last=child.runHistory.at(-1);
+        const summary=last ? (last.victory?'Victoire':'Défaite')+' · '+(LF.REALMS[last.realm]?.name||'Fracture')+' · Vague '+last.wave+' · '+last.kills+' éliminations.' : 'Aucune mission dans cette archive.';
+        memory.textContent=child.education.mentorName+' · '+child.education.eventName+'. '+summary+' Record '+U.formatNumber(child.bestScore)+' · '+child.victories+' V / '+child.defeats+' D.';
+        details.querySelector('.detail-actions').before(memory);
         details.querySelector('.use-parent').addEventListener('click',()=>this.beginFusion('campaign',LF.fusion.childAsOrigin(child)));
-        details.querySelector('.copy').addEventListener('click',async()=>{await U.copyText(child.code||LF.fusion.encodeChild(child));this.toast('Code génétique copié.');});
-        details.querySelector('.delete').addEventListener('click',()=>this.confirm(`Supprimer ${child.name} ?`,'Cette branche disparaîtra des choix de parents. Les descendants déjà créés resteront archivés.','Supprimer',()=>{LF.storage.removeHeir(child.id);this.closeModal();this.showDynasty();},true));
+        details.querySelector('.copy').addEventListener('click',()=>this.copyCode(child));
+        details.querySelector('.delete').addEventListener('click',()=>this.confirm(`Supprimer ${child.name} ?`,'Cette branche disparaîtra des choix de parents. Les descendants déjà créés resteront archivés.','Supprimer',()=>{
+          if(!LF.storage.removeHeir(child.id))return this.saveError('Impossible de retirer cet héritier.');
+          this.showDynasty();
+        },true));
       };
       node.querySelector('.dynasty-new').addEventListener('click',()=>this.beginFusion('campaign'));
-      node.querySelector('.dynasty-export').addEventListener('click',()=>U.download(`legacy-forge-save-${new Date().toISOString().slice(0,10)}.json`,LF.storage.export(),'application/json'));
+      node.querySelector('.dynasty-export').addEventListener('click',()=>{
+        try{U.download(`legacy-forge-save-${new Date().toISOString().slice(0,10)}.json`,LF.storage.export(),'application/json');}
+        catch(error){this.toast(error.message,'error');}
+      });
       node.querySelector('.dynasty-import').addEventListener('change',async event=>{
-        const file=event.target.files?.[0];if(!file)return;
-        try{LF.storage.import(await file.text());this.toast('Sauvegarde importée.');this.showDynasty();}catch(error){this.toast(error.message,'error');}
+        const file=event.target.files?.[0];
+        event.target.value='';
+        if(!file)return;
+        if(file.size>LF.validation.LIMITS.maxImportBytes)return this.toast('Fichier trop volumineux pour une sauvegarde du Berceau.','error');
+        try{
+          const text=await file.text();
+          if(!node.isConnected||this.modalCleanup)return;
+          const {data,issues}=LF.storage.previewImport(text);
+          const warning=issues.length?' Certaines données invalides ou excédentaires seront écartées.':'';
+          this.confirm('Remplacer la sauvegarde ?',`Ce fichier contient ${data.dynasty.length} héritier(s) et ${U.formatNumber(data.essence)} Essence. Il remplacera la dynastie, les réglages et toute mission en cours.${warning}`,'Importer',()=>{
+            try{
+              LF.storage.import(text);
+              this.applySettings();
+              this.showDynasty();
+              this.toast('Sauvegarde importée.');
+            }catch(error){this.saveError(error.message);}
+          },true);
+        }catch(error){this.toast(error.message,'error');}
       });
       if(dynasty.length)showDetails(dynasty.find(c=>c.id===preselectId)||dynasty[dynasty.length-1]);
     }
 
     showOnboarding() {
-      if(this.currentScreen!=='menu'||!LF.storage.data.progression||LF.storage.data.progression.tutorialSeen)return;
+      const {activeDraft,activeRun,progression}=LF.storage.data;
+      if(this.currentScreen!=='menu'||this.modalCleanup||activeDraft||activeRun||!progression||progression.tutorialSeen)return;
       const card=document.createElement('div');card.className='modal-card';card.tabIndex=-1;
-      card.innerHTML='<p class="eyebrow">BIENVENUE AU BERCEAU ZÉRO</p><h3>Ta première lignée en trois gestes</h3><p>Forge un héritier, apprends son build puis sécurise chaque vague. La mission pourra reprendre au dernier point sûr.</p><div class="onboarding-steps"><div class="onboarding-step"><strong>1 · Fusionne</strong><span>Choisis deux origines. Leurs statistiques, éléments et pouvoirs se transmettent.</span></div><div class="onboarding-step"><strong>2 · Façonne</strong><span>Mentor, discipline et événement rendent chaque enfant réellement différent.</span></div><div class="onboarding-step"><strong>3 · Survis</strong><span>Déplace-toi, tire, esquive et combine 1, 2 puis R contre douze vagues.</span></div></div><div class="modal-actions"><button class="ghost-button guide">Guide complet</button><button class="primary-button start">Forger ma première lignée</button></div>';
-      const markSeen=()=>{LF.storage.data.progression.tutorialSeen=true;LF.storage.save();};
-      card.querySelector('.guide').addEventListener('click',()=>{markSeen();this.closeModal();this.showHelp();});
-      card.querySelector('.start').addEventListener('click',()=>{markSeen();this.closeModal();this.beginFusion('campaign');});
-      this.showModal(card);
+      card.innerHTML='<p class="eyebrow">BIENVENUE AU BERCEAU ZÉRO</p><h3>Ta première lignée en trois gestes</h3><p>Les mondes se brisent. Le Progéniteur veut garder une seule lignée. Forge celle qui lui résistera.</p><div class="onboarding-steps"><div class="onboarding-step"><strong>1 · Fusionne</strong><span>Choisis deux origines. Leurs statistiques, éléments et pouvoirs se transmettent.</span></div><div class="onboarding-step"><strong>2 · Façonne</strong><span>Mentor, discipline et événement rendent chaque enfant réellement différent.</span></div><div class="onboarding-step"><strong>3 · Survis</strong><span>Déplace-toi, tire, esquive et combine 1, 2 puis R contre douze vagues.</span></div></div><div class="modal-actions"><button class="ghost-button guide">Guide complet</button><button class="primary-button start">Forger ma première lignée</button></div>';
+      const skip=document.createElement('button');
+      skip.className='text-button skip-tour';
+      skip.textContent='Voir le menu';
+      skip.onclick=()=>{this.markTutorialSeen();this.closeModal();};
+      card.querySelector('.modal-actions').prepend(skip);
+      if(window.matchMedia('(pointer:coarse)').matches)card.querySelector('.onboarding-step:last-child span').textContent='Maintiens ● pour tirer. Touche A et B pour les pouvoirs, F pour la fusion, ↯ pour esquiver.';
+      card.querySelector('.guide').addEventListener('click',()=>this.showHelp());
+      card.querySelector('.start').addEventListener('click',()=>{this.markTutorialSeen();this.closeModal();this.beginFusion('campaign');});
+      this.showModal(card,{onEscape:()=>{this.markTutorialSeen();this.closeModal();}});
+    }
+
+    markTutorialSeen() {
+      if(LF.storage.data.progression.tutorialSeen||LF.storage.readOnly)return;
+      LF.storage.data.progression.tutorialSeen=true;
+      if(!LF.storage.save())this.saveError('Le tutoriel pourra réapparaître au prochain démarrage.');
     }
 
     showSettings() {
@@ -531,15 +727,15 @@
       const bindToggle=(selector,key,label)=>{
         const button=card.querySelector(selector);
         const render=()=>{const value=Boolean(LF.storage.data.settings[key]);button.textContent=value?label+' : activé':label+' : désactivé';button.setAttribute('aria-pressed',String(value));};
-        button.addEventListener('click',()=>{LF.storage.data.settings[key]=!LF.storage.data.settings[key];const saved=LF.storage.save();if(!saved)this.toast('Le réglage n’a pas pu être enregistré.','error');if(key==='sound')LF.audio.setEnabled(LF.storage.data.settings.sound);this.applySettings();render();});
+        button.addEventListener('click',()=>{LF.storage.data.settings[key]=!LF.storage.data.settings[key];if(!LF.storage.save())this.saveError('Le réglage n’a pas pu être enregistré.');this.applySettings();render();});
         render();
       };
       bindToggle('.sound-setting','sound','Son');
       bindToggle('.motion-setting','reducedMotion','Mouvements réduits');
       bindToggle('.contrast-setting','highContrast','Contraste');
       const quality=card.querySelector('.quality-setting');quality.value=LF.storage.data.settings.quality||'auto';
-      quality.addEventListener('change',()=>{LF.storage.data.settings.quality=quality.value;if(!LF.storage.save()){quality.value=LF.storage.data.settings.quality||'auto';this.toast('Le réglage n’a pas pu être enregistré.','error');}});
-      card.querySelector('.close-settings').addEventListener('click',()=>{const sound=Boolean(LF.storage.data.settings.sound);document.getElementById('soundBtn').textContent=sound?'♪':'×';document.getElementById('soundBtn').setAttribute('aria-pressed',String(sound));this.closeModal();});
+      quality.addEventListener('change',()=>{LF.storage.data.settings.quality=quality.value;if(!LF.storage.save()){quality.value=LF.storage.data.settings.quality||'auto';this.saveError('Le réglage n’a pas pu être enregistré.');}});
+      card.querySelector('.close-settings').addEventListener('click',()=>this.closeModal());
       this.showModal(card);
     }
 
@@ -555,9 +751,11 @@
           const cost=upgrade.baseCost*(rank+1);
           const card=document.createElement('article');card.className='legacy-card';
           const ranks=Array.from({length:upgrade.maxRank},(_,index)=>'<span class="'+(index<rank?'active':'')+'"></span>').join('');
-          card.innerHTML='<div class="legacy-icon">'+U.escapeHtml(upgrade.icon)+'</div><h3>'+U.escapeHtml(upgrade.name)+'</h3><p>'+U.escapeHtml(upgrade.desc)+'</p><div class="legacy-ranks" aria-label="Rang '+rank+' sur '+upgrade.maxRank+'">'+ranks+'</div><button class="secondary-button" '+(rank>=upgrade.maxRank?'disabled':'')+'>'+(rank>=upgrade.maxRank?'Rang maximum':'Investir ◆ '+U.formatNumber(cost))+'</button>';
+          card.innerHTML='<canvas class="legacy-art" width="160" height="160" aria-hidden="true"></canvas><h3>'+U.escapeHtml(upgrade.name)+'</h3><p>'+U.escapeHtml(upgrade.desc)+'</p><div class="legacy-ranks" aria-label="Rang '+rank+' sur '+upgrade.maxRank+'">'+ranks+'</div><button class="secondary-button" '+(rank>=upgrade.maxRank?'disabled':'')+'>'+(rank>=upgrade.maxRank?'Rang maximum':'Investir ◆ '+U.formatNumber(cost))+'</button>';
+          LF.art.icon(card.querySelector('canvas'),upgrade.id);
           card.querySelector('button').addEventListener('click',()=>{
             if(LF.storage.purchaseLegacy(upgrade.id,cost,upgrade.maxRank)){LF.audio.play('level');this.refreshMeta();render();this.toast(upgrade.name+' atteint le rang '+(rank+1)+'.');}
+            else if(LF.storage.lastError)this.saveError('L’investissement n’a pas pu être enregistré.');
             else this.toast('Essence insuffisante ou rang maximum atteint.','error');
           });
           grid.appendChild(card);
@@ -566,8 +764,69 @@
       render();
     }
 
+    showCodex() {
+      const node=this.mount(this.template('codexTemplate'),'codex','ARCHIVES — CODEX DES LIGNÉES');
+      const {dynasty,statistics,progression}=LF.storage.data;
+      const {pairKey,mutations}=LF.fusion;
+      const ids=new Set(LF.ORIGINS.map(o=>o.id));
+      const pairs=new Set();
+      for(const heir of dynasty){
+        const a=heir.parents.a.id,b=heir.parents.b.id;
+        if(ids.has(a)&&ids.has(b))pairs.add(pairKey(a,b));
+      }
+      const wins=LF.REALMS.filter(r=>statistics.bossesDefeated.includes(r.boss.name));
+      const found=mutations.filter(m=>statistics.mutationsFound.includes(m.id));
+      const ranks=LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+(progression.legacy[u.id]||0),0);
+      const n=ids.size;
+      const goals=[['Paires archivées',pairs.size,n*(n+1)/2],['Mutations découvertes',found.length,mutations.length],
+        ['Boss vaincus',wins.length,LF.REALMS.length],['Rangs d’héritage',ranks,LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+u.maxRank,0)]];
+      node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>
+        '<article><strong>'+value+' / '+max+'</strong>'+name+'<progress aria-label="'+name+'" max="'+max+'" value="'+value+'"></progress></article>').join('');
+      node.querySelector('.codex-back').onclick=()=>this.showMenu();
+      const portraits=node.querySelector('.codex-origins');
+      const detail=node.querySelector('.codex-detail');
+      const list=node.querySelector('.codex-pairs');
+      const inspect=origin=>{
+        for(const button of portraits.children)button.setAttribute('aria-pressed',String(origin.id===button.dataset.id));
+        detail.innerHTML='<canvas width="320" height="320"></canvas><div><p class="eyebrow">'+origin.role+'</p><h3>'+origin.name+'</h3><p>'+origin.lore+'</p><strong>'+origin.ability.name+'</strong><p>'+origin.ability.desc+'</p></div>';
+        LF.render.drawPortrait(detail.querySelector('canvas'),origin);
+        list.replaceChildren();
+        for(const other of LF.ORIGINS){
+          const seen=pairs.has(pairKey(origin.id,other.id));
+          const button=document.createElement('button');
+          const signature=LF.SIGNATURES[pairKey(origin.element,other.element)];
+          button.className='ghost-button codex-pair'+(signature?' signature':'');
+          button.innerHTML='<strong>'+other.name+'</strong><span>'+LF.fusion.getSynergy(origin,other).name+'</span><small>'+(seen?'✓ Archivée':'À forger')+'</small>';
+          button.title=signature||('Forger '+origin.name+' et '+other.name);
+          if(signature)button.querySelector('span').append(' · Effet unique');
+          button.onclick=()=>this.beginFusion('campaign',origin,other);
+          list.appendChild(button);
+        }
+      };
+      for(const origin of LF.ORIGINS){
+        const button=document.createElement('button');
+        button.dataset.id=origin.id;
+        button.innerHTML='<canvas width="160" height="160"></canvas><span>'+origin.name+'</span>';
+        button.onclick=()=>inspect(origin);
+        portraits.appendChild(button);
+        LF.render.drawPortrait(button.querySelector('canvas'),origin);
+      }
+      inspect(LF.ORIGINS[0]);
+      const tactics=['Passe entre les quatorze tirs du cercle. Garde une esquive pour la deuxième salve.',
+        'Sors du grand cercle avant sa fermeture. Élimine les renforts avant d’être encerclé.',
+        'Change de direction entre les salves. Retrouve la cible après chaque téléportation.'];
+      for(const realm of LF.REALMS){
+        const article=document.createElement('article');
+        article.innerHTML='<canvas width="200" height="200"></canvas><small>'+realm.name+'</small><h3>'+realm.boss.name+'</h3><strong>'+(wins.includes(realm)?'Vaincu':'À affronter')+'</strong><p>'+tactics[realm.index]+'</p>';
+        node.querySelector('.codex-realms').appendChild(article);
+        LF.art.emblem(article.querySelector('canvas'),realm.boss.type);
+      }
+      const hints=['Une troisième couleur rompt l’équilibre.','Les portes de la forge semblent soudain plus basses.','Le corps hésite entre deux plans.','Un second battement répond au premier.','La couronne concentre une puissance dangereuse.','Les quatre caractéristiques portent la même empreinte.'];
+      node.querySelector('.codex-mutations').innerHTML=mutations.map((m,i)=>'<li><strong>'+(found.includes(m)?'✓ '+m.name:'Anomalie 0'+(i+1)+' · Inconnue')+'</strong>'+(found.includes(m)?m.desc:hints[i])+'</li>').join('');
+    }
+
     showHelp() {
-      if(LF.storage.data.progression&&!LF.storage.data.progression.tutorialSeen){LF.storage.data.progression.tutorialSeen=true;LF.storage.save();}
+      this.markTutorialSeen();
       const node=this.mount(this.template('helpTemplate'),'help','MANUEL DU BERCEAU — OUVERT');
       node.querySelector('.help-play').addEventListener('click',()=>this.beginFusion('campaign'));
     }

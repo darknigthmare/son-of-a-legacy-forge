@@ -90,7 +90,10 @@
       defeats: Math.max(previous?.defeats || 0, incoming.defeats || 0) + (resultAdded && runResult && !runResult.victory ? 1 : 0),
       legend: Boolean(previous?.legend || incoming.legend || (resultAdded && runResult?.victory))
     };
-    return { heir: V.sanitizeHeir(merged), resultAdded };
+    const heir = V.sanitizeHeir(merged);
+    // Le code de naissance ne contient pas encore le palmarès de la mission.
+    heir.code = LF.fusion.encodeChild(heir);
+    return { heir, resultAdded };
   }
 
   function recordHeirProgress(data, heir) {
@@ -118,11 +121,7 @@
     if (index >= 0) data.dynasty[index] = heir;
     else {
       if (data.dynasty.length >= V.LIMITS.maxDynasty) {
-        const removed = data.dynasty.shift();
-        data.quarantine.push(V.quarantineEntry({
-          source: 'storage', path: 'dynasty', ref: removed?.id || '',
-          reason: `Entrée la plus ancienne écartée par la limite de ${V.LIMITS.maxDynasty}.`
-        }));
+        throw Object.assign(new Error(Storage.fullMessage), { code: 'DYNASTY_FULL' });
       }
       data.dynasty.push(heir);
     }
@@ -131,11 +130,17 @@
 
   const Storage = LF.storage = {
     key: KEY,
+    fullMessage: `Dynastie pleine (${V.LIMITS.maxDynasty}). Exporte une copie depuis l’arbre puis retire un héritier avant d’en ajouter un autre.`,
+    canArchive(id) {
+      return this.data.dynasty.length < V.LIMITS.maxDynasty || this.data.dynasty.some(entry => entry.id === id);
+    },
     data: makeDefault(),
     lastError: null,
     lastLoadError: null,
     lastWarnings: [],
     _lastPersisted: null,
+    _raw: undefined,
+    get readOnly() { return Boolean(this.lastLoadError); },
 
     _setError(error, warning = 'Impossible d’enregistrer la sauvegarde.') {
       this.lastError = normalizeError(error);
@@ -146,7 +151,12 @@
     _commit(candidate, options = {}) {
       const rollback = clone(this._lastPersisted || this.data || makeDefault());
       try {
-        const validation = V.sanitizeSave(candidate, { source: options.source || 'save' });
+        const replace = options.source === 'reset' || options.source === 'import';
+        if (this._raw === undefined) throw this.lastLoadError || new Error('Charge la sauvegarde avant de la modifier.');
+        if (this.readOnly && (!replace || this.lastLoadError.code === 'STALE_SAVE')) throw this.lastLoadError;
+        const validation = V.sanitizeSave(candidate, { source: options.source || 'save', requireDynasty: true });
+        // Seuls le chargement et l'import peuvent réparer des entrées en quarantaine.
+        if (validation.issues.length) throw new Error(validation.issues[0].reason);
         const next = validation.data;
         const priorRevision = Math.max(
           Number.isSafeInteger(rollback?.revision) ? rollback.revision : 0,
@@ -157,9 +167,17 @@
         next.revision = Math.min(MAX_SAFE_REVISION, priorRevision + 1);
         const serialized = JSON.stringify(next);
         V.assertTextSize(serialized, V.LIMITS.maxSaveBytes, 'save');
+        // Une autre fenêtre peut avoir importé ou remplacé la même révision.
+        if (localStorage.getItem(KEY) !== this._raw) {
+          this.lastLoadError = new Error('Une autre fenêtre a modifié la sauvegarde. Recharge la page avant de continuer.');
+          this.lastLoadError.code = 'STALE_SAVE';
+          throw this.lastLoadError;
+        }
         localStorage.setItem(KEY, serialized);
+        this._raw = serialized;
         this.data = next;
         this._lastPersisted = clone(next);
+        this.lastLoadError = null;
         this.lastError = null;
         this.lastWarnings = validation.issues;
         return true;
@@ -182,8 +200,9 @@
       this.lastError = null;
       this.lastLoadError = null;
       this.lastWarnings = [];
+      this._raw = undefined;
       let raw;
-      try { raw = localStorage.getItem(KEY); }
+      try { raw = this._raw = localStorage.getItem(KEY); }
       catch (error) {
         this.data = makeDefault();
         this._lastPersisted = clone(this.data);
@@ -192,7 +211,7 @@
         return this.data;
       }
 
-      if (!raw) {
+      if (raw === null) {
         this.data = makeDefault();
         this._lastPersisted = clone(this.data);
         this._commit(this.data, { source: 'initial' });
@@ -202,31 +221,20 @@
       try {
         V.assertTextSize(raw, V.LIMITS.maxImportBytes, 'save');
         const parsed = JSON.parse(raw);
-        const validation = V.sanitizeSave(parsed, { source: 'load' });
+        const validation = V.sanitizeSave(parsed, { source: 'load', requireDynasty: true });
         const clean = validation.data;
         clean.version = LF.VERSION || clean.version;
         this.data = clean;
         this._lastPersisted = clone(clean);
         this.lastWarnings = validation.issues;
-        if (raw !== JSON.stringify(clean)) {
-          const warnings = [...validation.issues];
-          const migrated = this._commit(clean, { source: 'migration' });
-          this.lastWarnings = warnings;
-          if (!migrated) {
-            this.data = clean;
-            this._lastPersisted = clone(clean);
-          }
+        if (!validation.issues.length && raw !== JSON.stringify(clean)) {
+          this._commit(clean, { source: 'migration' });
         }
       } catch (error) {
         this.lastLoadError = normalizeError(error);
-        const replacement = makeDefault();
-        replacement.quarantine.push(V.quarantineEntry({
-          source: 'load', path: 'save', ref: KEY,
-          reason: `Sauvegarde racine illisible : ${this.lastLoadError.message}`
-        }));
-        this.data = replacement;
-        this._lastPersisted = clone(replacement);
-        this._commit(replacement, { source: 'recovery' });
+        this.data = makeDefault();
+        this._lastPersisted = clone(this.data);
+        this._setError(this.lastLoadError, 'Sauvegarde illisible ou incompatible conservée en lecture seule.');
       }
       return this.data;
     },
@@ -239,12 +247,18 @@
       return this._commit(makeDefault(), { source: 'reset' });
     },
 
-    setDraft(draft) {
-      if (draft == null) return this.clearDraft();
+    setDraft(draft, { replaceRun = false } = {}) {
+      if (draft == null) return replaceRun ? this.clearRunAndDraft() : this.clearDraft();
       let sanitized;
       try { sanitized = V.sanitizeDraft(draft); sanitized.updatedAt = now(); }
       catch (error) { return this._setError(error, 'Draft invalide refusé.'); }
-      return this._transaction(data => { data.activeDraft = sanitized; }, 'setDraft').ok;
+      return this._transaction(data => {
+        if (replaceRun) data.activeRun = null;
+        if (data.activeRun && data.activeRun.childId !== sanitized.child?.id) {
+          throw new V.ValidationError('une autre mission est en cours', 'activeDraft.child');
+        }
+        data.activeDraft = sanitized;
+      }, 'setDraft').ok;
     },
 
     clearDraft() {
@@ -257,10 +271,14 @@
       try {
         const candidate = { ...activeRun };
         const previous = this.data.activeRun;
+        if (this.data.activeDraft && this.data.activeDraft.child?.id !== candidate.childId) {
+          throw new V.ValidationError('le brouillon ne correspond pas à la mission', 'activeRun.childId');
+        }
         if (previous && previous.childId === candidate.childId) {
           candidate.id = candidate.id || previous.id;
           candidate.startedAt = candidate.startedAt || previous.startedAt;
         }
+        candidate.id = candidate.id || makeRunId();
         candidate.updatedAt = now();
         sanitized = V.sanitizeActiveRun(candidate);
       }
@@ -368,21 +386,28 @@
 
     export() {
       try {
+        if (this.readOnly) {
+          if (typeof this._raw !== 'string') throw this.lastLoadError;
+          return this._raw;
+        }
         const clean = V.sanitizeSave(this.data, { source: 'export' }).data;
         this.lastError = null;
-        return JSON.stringify(clean, null, 2);
+        return JSON.stringify(clean);
       } catch (error) {
         this._setError(error, 'Export de sauvegarde impossible.');
         throw this.lastError;
       }
     },
 
+    previewImport(text) {
+      V.assertTextSize(text, V.LIMITS.maxImportBytes, 'import');
+      return V.sanitizeSave(JSON.parse(text), { source: 'import', requireDynasty: true });
+    },
+
     import(text) {
       const previousWarnings = [...this.lastWarnings];
       try {
-        V.assertTextSize(text, V.LIMITS.maxImportBytes, 'import');
-        const parsed = JSON.parse(text);
-        const validation = V.sanitizeSave(parsed, { source: 'import', requireDynasty: true });
+        const validation = this.previewImport(text);
         if (!this._commit(validation.data, { source: 'import' })) throw this.lastError;
         this.lastWarnings = validation.issues;
         return this.data;

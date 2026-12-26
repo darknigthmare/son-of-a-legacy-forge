@@ -25,7 +25,7 @@
       </button>
       <div class="topbar-actions">
         <div class="resource-pill" title="Essence dynastique">
-          <span class="resource-gem">◆</span>
+          <canvas class="resource-gem" aria-hidden="true" width="72" height="72"></canvas>
           <span id="essenceCount">0</span>
         </div>
         <button id="soundBtn" class="icon-button" aria-label="Activer ou couper le son" title="Son">♪</button>
@@ -33,11 +33,11 @@
       </div>
     </header>
 
-    <main id="screenRoot" class="screen-root" aria-live="polite"></main>
+    <main id="screenRoot" class="screen-root" tabindex="-1"></main>
 
     <footer class="footer-bar">
       <span id="statusText">BERCEAU ZÉRO — EN ATTENTE</span>
-      <span class="footer-version">ÉDITION NAVIGATEUR 1.1</span>
+      <span class="footer-version">ÉDITION NAVIGATEUR 1.2</span>
     </footer>
   </div>
 
@@ -47,15 +47,16 @@
   <template id="menuTemplate">
     <section class="menu-screen screen-enter">
       <div class="hero-copy">
-        <p class="eyebrow">DEUX ORIGINES. UNE DESCENDANCE. DES POSSIBILITÉS INTERDITES.</p>
-        <h1>Forge l’enfant<br /><span>qu’aucun monde n’attend.</span></h1>
-        <p class="hero-description">Sélectionne deux combattants, combine leurs pouvoirs, façonne leur héritier puis traverse les Fractures pour bâtir une dynastie jouable sur plusieurs générations.</p>
+        <p class="eyebrow">BERCEAU ZÉRO &nbsp; / &nbsp; FORGE DES LIGNÉES</p>
+        <h1>Forge ton<br /><span>héritier.</span></h1>
+        <p class="hero-description">Unis deux origines. Choisis l’éducation de leur enfant et traverse les trois Fractures. Même vaincu, ton héritier transmet ses pouvoirs à la génération suivante.</p>
         <div class="menu-actions">
           <button class="primary-button menu-new">Nouvelle lignée <span>→</span></button>
           <button class="secondary-button menu-continue">Continuer la dynastie</button>
           <button class="ghost-button menu-lab">Laboratoire libre</button>
           <button class="ghost-button menu-dynasty">Arbre généalogique</button>
           <button class="ghost-button menu-legacy">Héritage du Berceau</button>
+          <button class="ghost-button menu-codex">Codex des lignées</button>
         </div>
         <div class="menu-meta">
           <button class="text-button menu-help">Comment jouer</button>
@@ -66,12 +67,33 @@
         </div>
       </div>
       <div class="hero-forge" aria-hidden="true">
-        <canvas class="forge-canvas" width="720" height="720"></canvas>
+        <img class="forge-cover" src="assets/forge.webp" width="1254" height="1254" fetchpriority="high" alt="" />
+        <canvas class="forge-canvas" width="720" height="720" hidden></canvas>
         <div class="forge-caption">
-          <span>BERCEAU ZÉRO</span>
+          <span>DYNASTIE</span>
           <strong id="menuDynastyCount">0 héritier</strong>
         </div>
       </div>
+    </section>
+  </template>
+
+  <template id="codexTemplate">
+    <section class="codex screen-enter">
+      <div class="section-heading">
+        <div><p class="eyebrow">MÉMOIRE DU BERCEAU</p><h2>Codex des lignées</h2></div>
+        <button class="ghost-button codex-back">Retour au menu</button>
+      </div>
+      <div class="codex-goals"></div>
+      <h3>Les douze origines</h3>
+      <div class="codex-origins"></div>
+      <div class="codex-detail" aria-live="polite"></div>
+      <h3>Choisis un second parent pour ouvrir la forge</h3>
+      <p>Chaque paire compte une fois, quel que soit l’ordre. Le compteur reflète les héritiers de deux origines présents dans tes archives. Les étoiles indiquent les fusions à effet unique.</p>
+      <div class="codex-pairs"></div>
+      <h3>Les gardiens des Fractures</h3>
+      <div class="codex-realms"></div>
+      <h3>Mutations</h3>
+      <ul class="codex-mutations"></ul>
     </section>
   </template>
 
@@ -98,7 +120,7 @@
 
         <div class="roster-panel">
           <div class="roster-toolbar">
-            <div class="search-wrap"><span>⌕</span><input class="roster-search" type="search" placeholder="Rechercher une origine…" /></div>
+            <div class="search-wrap"><span>⌕</span><input class="roster-search" aria-label="Rechercher une origine" type="search" placeholder="Rechercher une origine…" /></div>
             <div class="roster-tabs">
               <button class="tab-button active" data-filter="all">Toutes</button>
               <button class="tab-button" data-filter="origin">Origines</button>
@@ -125,7 +147,7 @@
         <div>
           <p class="eyebrow">PROTOCOLE 02 — ÉDUCATION ACCÉLÉRÉE</p>
           <h2>Décide qui cet enfant deviendra</h2>
-          <p>Chaque décision modifie ses statistiques, son passif et parfois sa mutation.</p>
+          <p>Le mentor oriente ses statistiques. La discipline et l’événement définissent son passif.</p>
         </div>
         <div class="parent-miniatures"></div>
       </div>
@@ -187,7 +209,7 @@
           <div class="hud-top-right">
             <div class="score-box"><small>SCORE</small><strong class="score-value">0</strong></div>
             <div class="combo-box"><small>COMBO</small><strong class="combo-value">x1</strong></div>
-            <button class="icon-button pause-button" title="Pause">Ⅱ</button>
+            <button class="icon-button pause-button" aria-label="Pause" title="Pause">Ⅱ</button>
           </div>
           <div class="boss-hud hidden">
             <span class="boss-name"></span>
@@ -195,16 +217,16 @@
           </div>
           <div class="ability-dock"></div>
           <div class="controls-hint">ZQSD/WASD : bouger · Souris : viser · Clic : attaquer · 1, 2, R : pouvoirs · Espace : esquive</div>
-          <div class="announcement hidden"></div>
+          <div class="announcement hidden" role="status"></div>
           <div class="damage-vignette"></div>
           <div class="mobile-controls hidden">
             <div class="touch-stick"><div></div></div>
             <div class="touch-actions">
-              <button data-action="basic">●</button>
-              <button data-action="a">A</button>
-              <button data-action="b">B</button>
-              <button data-action="fusion">F</button>
-              <button data-action="dash">↯</button>
+              <button data-action="basic" aria-label="Tir continu">●</button>
+              <button data-action="a" aria-label="Pouvoir A">A</button>
+              <button data-action="b" aria-label="Pouvoir B">B</button>
+              <button data-action="fusion" aria-label="Fusion">F</button>
+              <button data-action="dash" aria-label="Esquive">↯</button>
             </div>
           </div>
           <div class="rotate-device-hint" aria-hidden="true">Tourne l’écran pour une arène plus lisible</div>
@@ -261,7 +283,7 @@
       <div class="help-grid">
         <article><span>01</span><h3>Choisis deux origines</h3><p>Combine n’importe quels personnages, y compris des héritiers de ta propre dynastie. Les statistiques, éléments, silhouettes et faiblesses sont transmis.</p></article>
         <article><span>02</span><h3>Façonne l’éducation</h3><p>Choisis un mentor, une discipline et un événement fondateur. Une même paire peut ainsi produire plusieurs enfants très différents.</p></article>
-        <article><span>03</span><h3>Maîtrise la fusion</h3><p>Déplace-toi avec ZQSD ou WASD, vise à la souris, attaque au clic et utilise les pouvoirs parentaux avec 1 et 2. R déclenche la capacité fusionnée.</p></article>
+        <article><span>03</span><h3>Maîtrise la fusion</h3><p>Sur mobile, utilise le stick à gauche. Maintiens ● pour viser et tirer, touche A, B ou F pour les pouvoirs et ↯ pour esquiver. Sur ordinateur, déplace-toi avec ZQSD ou WASD, vise à la souris, attaque au clic et utilise les pouvoirs parentaux avec 1 et 2. R déclenche la capacité fusionnée.</p></article>
         <article><span>04</span><h3>Survis aux Fractures</h3><p>Traverse trois royaumes, élimine les vagues, choisis des améliorations en montant de niveau et bats le Progéniteur.</p></article>
         <article><span>05</span><h3>Bâtis une dynastie</h3><p>Victoire ou défaite, l’héritier est archivé. Une victoire lui confère le statut de Légende et davantage d’Essence dynastique.</p></article>
         <article><span>06</span><h3>Reprends sans perdre ta lignée</h3><p>La mission est sécurisée au début de chaque vague. Après une fermeture ou une perte de connexion, Continuer reprend au dernier point sûr.</p></article>
@@ -292,6 +314,7 @@
   <script defer src="src/validation.js"></script>
   <script defer src="src/storage.js"></script>
   <script defer src="src/audio.js"></script>
+  <script defer src="src/art.js"></script>
   <script defer src="src/render.js"></script>
   <script defer src="src/fusion.js"></script>
   <script defer src="src/arena.js"></script>

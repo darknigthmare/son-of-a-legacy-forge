@@ -1,7 +1,13 @@
 SON OF A…! — Legacy Forge
-Version 1.1
+Version 1.2.0
 
-Concept, code, personnages, interface, effets visuels et univers créés pour ce projet.
-Les personnages et décors sont dessinés procéduralement en Canvas 2D.
-Les effets sonores sont synthétisés en temps réel avec Web Audio.
-Aucune image, musique ou ressource sous licence tierce n’est requise.
+Univers, personnages, jeu, interface et effets créés pour Legacy Forge.
+La version 1.2 ajoute huit fichiers WebP originaux créés avec OpenAI ImageGen.
+Ils couvrent la forge, les portraits des Origines, les héritiers modulaires,
+le bestiaire, les poses de boss, les sols, les améliorations et les deux fins.
+Encodage WebP avec Sharp. Assemblage des héritiers et effets en Canvas 2D.
+Musique et effets sonores synthétisés en temps réel avec Web Audio.
+Aucun service d’image ou de son externe n’est nécessaire pendant une partie.
+
+L’inventaire et les limites des animations figurent dans docs/PROGRESSION.md.
+La provenance du projet initial est décrite dans SOURCE_PROVENANCE.md.

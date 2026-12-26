@@ -13,12 +13,15 @@ const scriptSources = [
   'src/validation.js',
   'src/storage.js',
   'src/audio.js',
+  'src/art.js',
   'src/render.js',
   'src/fusion.js',
   'src/arena.js',
   'src/main.js'
 ];
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses'].map(name => 'assets/' + name + '.webp');
 const copiedFiles = [
+  ...images,
   'index.html',
   'styles.css',
   'manifest.webmanifest',
@@ -51,7 +54,13 @@ for (const relative of scriptSources) {
   );
 }
 
-if (/\ssrc="src\//.test(standalone) || /href="styles\.css"/.test(standalone)) {
+for (const path of images) {
+  const data = await readFile(join(root, path));
+  if (!standalone.includes(path)) throw new Error('Image non intégrée : ' + path);
+  standalone = standalone.replaceAll(path, 'data:image/webp;base64,' + data.toString('base64'));
+}
+
+if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="styles\.css"/.test(standalone)) {
   throw new Error('La génération autonome contient encore des dépendances externes.');
 }
 
