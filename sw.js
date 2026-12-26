@@ -1,10 +1,12 @@
-const CACHE = 'legacy-forge-v1.2.0';
+const CACHE = 'legacy-forge-v1.3.0';
 const CACHE_PREFIX = 'legacy-forge-';
 const APP_SHELL = './index.html';
 const CORE_ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './icon.svg',
   './src/main.js', './src/data.js', './src/utils.js', './src/validation.js',
   './src/storage.js', './src/render.js', './src/fusion.js', './src/audio.js',
+  './src/signatures.js', './src/story.js', './src/reverse.js', './src/journal.js',
+  './assets/stride.webp', './assets/strike.webp', './assets/motion.webp', './assets/chroniques.webp', './assets/ascended.webp',
   './src/arena.js', './src/art.js', './assets/forge.webp', './assets/heirs.webp',
   './assets/origins.webp', './assets/realms.webp', './assets/sprites.webp', './assets/upgrades.webp', './assets/endings.webp', './assets/bosses.webp'
 ];

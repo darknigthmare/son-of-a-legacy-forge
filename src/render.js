@@ -211,7 +211,7 @@
 
     const bob = Math.sin(time*2.2 + seed%13)*2.5*s;
     ctx.translate(0,bob);
-    if (model.kind==='heir' && LF.art.heir(ctx,model,0,7*s,(visual.body==='massive'?252:222)*s)) {
+    if (model.kind==='heir' && LF.art.heir(ctx,model,0,7*s,(visual.body==='massive'?252:222)*s,options.pose)) {
       if (model.mutation) {
         ctx.strokeStyle=model.mutation.color;
         ctx.lineWidth=2*s;
@@ -316,7 +316,8 @@
       for(let i=0;i<12;i++){const a=i/12*Math.PI*2-time*.17;const r=w*.37;ctx.fillStyle=U.alphaColor(colors[2],.55);ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,3+i%3,0,Math.PI*2);ctx.fill();}
       ctx.restore();
       const scale=w/900*2.15;
-      R.drawCharacter(ctx,child,{x:w/2,y:h*.48,scale,time,shadow:true,aura:true});
+      R.drawCharacter(ctx,child,{x:w/2,y:h*.48,scale,time,shadow:true,aura:true,
+        pose:canvas.dataset.pose||(child.legend?'ascended':'heirs')});
       ctx.save();ctx.fillStyle=U.alphaColor(colors[2],.8);ctx.font=`600 ${Math.round(w*.021)}px Bahnschrift, sans-serif`;ctx.textAlign='center';ctx.letterSpacing='4px';ctx.fillText(({result:'ARCHIVE DYNASTIQUE',lab:'LABORATOIRE',unsaved:'EN ATTENTE',reveal:'HÉRITIER STABILISÉ'})[mode],w/2,h*.91);ctx.restore();
     });
   };
@@ -358,7 +359,10 @@
       if (!reduced) frame=requestAnimationFrame(draw);
       R.drawReveal(canvas,child,reduced?0:performance.now()/1000,mode);
     };
-    if (LF.art.reduced()) LF.art.whenReady(canvas,draw);
+    if (LF.art.reduced()) {
+      LF.art.whenReady(canvas,draw);
+      if(child.legend)LF.art.poseReady('ascended',draw);
+    }
     draw();return()=>{active=false;if(frame)cancelAnimationFrame(frame);};
   };
 
@@ -375,7 +379,21 @@
       polygon(ctx,[[radius*2.1,0],[radius*1.48,-6],[radius*1.48,6]]);ctx.fill();
       ctx.restore();
       if (Math.cos(angle)<0) ctx.scale(-1,1);
-      const painted=LF.art.heir(ctx,model,0,0,radius*2.8);
+      const phase=Math.floor(time*10)%4;
+      const pose=options.fusing?'ascended':options.striking?'strike':options.moving&&phase%2===0?'stride':'heirs';
+      if(pose==='stride'&&phase===2)ctx.scale(-1,1);
+      if(options.fusing){
+        ctx.save();
+        ctx.strokeStyle=colors[2];
+        ctx.lineWidth=2;
+        for(let i=0;i<6;i++){
+          ctx.rotate(Math.PI/3);
+          ctx.beginPath();ctx.moveTo(0,-radius*1.52);ctx.lineTo(3,-radius*1.73);ctx.lineTo(0,-radius*2.1);
+          ctx.lineTo(-3,-radius*1.73);ctx.closePath();ctx.stroke();
+        }
+        ctx.restore();
+      }
+      const painted=LF.art.heir(ctx,model,0,0,radius*(pose==='heirs'?3.02:3.18),pose);
       if (model.mutation) {
         ctx.strokeStyle=model.mutation.color;ctx.setLineDash([3,5]);
         ctx.beginPath();ctx.arc(0,0,radius*1.65,0,Math.PI*2);ctx.stroke();

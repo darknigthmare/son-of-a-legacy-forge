@@ -1,4 +1,50 @@
-# Rapport de validation — Legacy Forge 1.2.0
+# Rapport de validation — Legacy Forge 1.3.0
+
+26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Critères de la bible](docs/BIBLE_JEU.md#validation)
+
+## Risques traités depuis la 1.2.0
+
+| Priorité | Risque | Contrôle effectué |
+|---|---|---|
+| P0 | Perdre la vague d’une lignée pendant le défi des Archives ou recharger une décision en double | Comparaison du point de reprise avant et après le miroir, nouvelle ouverture de la campagne et rechargement après un choix. Le défi conserve son record, sans créer de point de reprise concurrent. |
+| P0 | Accepter un souvenir inventé, le cumuler ou le transmettre après abandon | Validation des identifiants, des parents et des déclencheurs. Vérification du tir de Null, du seuil de vie de la Gueule avant soin et de la fusion à la Couronne. |
+| P0 | Supprimer les mauvais tirs quand Dernier souffle se déclenche au milieu d’une salve | Dissipation marquée pendant la collision, puis filtrage des projectiles. Vérification des tirs proches et lointains. |
+| P1 | Perdre les données de la 1.2.0 ou altérer le profil avec un ancien client | Lecture d’une partie 1.2 issue du moteur de `db80ba5`, migration au schéma 3 et contrôle du refus d’écriture par le client précédent. |
+| P1 | Inverser les parents et perdre une signature, saturer les effets en arène | 22 signatures dans les deux ordres. Pour les 19 nouvelles, simulation avec un boss, 25 ennemis et 100 projectiles sur 180 pas à 30 Hz. Cette simulation ne mesure pas le débit graphique. |
+| P1 | Scènes inaccessibles sur un écran court | Interaction avec les cartes, le choix du souvenir, la pause et les chapitres dans Chrome. Inspection des écrans de forge, du journal et du miroir. |
+
+## Moteur et compatibilité
+
+- `npm run qa` contrôle la syntaxe, les tests, les comptes de la bible, le cache et la génération des deux éditions. Les 21 scripts sont valides et les 93 tests des cinq fichiers sont passés. La distribution compte 33 fichiers vérifiés. Les deux copies du HTML autonome ont la même empreinte SHA-256. Le parcours des codes couvre 6 912 combinaisons ordonnées de parents et d’éducation avec une graine de test par cas.
+- Le test de migration complémentaire utilise l’ancien moteur en contexte Node isolé. Une défaite par le moteur et une victoire déclenchée par `end(true)` ont produit un profil de 17 129 octets. La lecture en 1.3 a conservé deux héros, 120 Essence, un rang acheté et la première vague de G2. Ce contrôle porte sur les données, indépendamment de la difficulté des combats.
+- Les 13 planches WebP contiennent 120 dessins inventoriés, dont 56 nouveaux. Le build vérifie la présence des ressources et la synchronisation du fichier autonome. Le compte des dessins repose sur l’inspection des planches.
+
+## Parcours Chrome 159.0.8154.113
+
+Tests locaux avec Playwright Core, Chrome sans interface graphique et profils éphémères. Le dossier `dist` a été servi sur la boucle locale par Node après des délais d’attente intermittents lors des premiers essais avec le serveur Python. Les commandes suivantes supposent ce dossier déjà servi sur le port indiqué et Playwright Core disponible pour Node.
+
+```sh
+node scripts/lineage-qa.cjs http://127.0.0.1:48763/
+node scripts/browser-qa.cjs http://127.0.0.1:48763/
+node scripts/browser-qa.cjs PLAY_SON_OF_A_LEGACY_FORGE.html
+node scripts/mobile-qa.cjs http://127.0.0.1:48763/
+```
+
+| Parcours | Résultat et conditions |
+|---|---|
+| Campagne web et autonome | Pyra × Nyx, douze vagues, trois boss, choix des chapitres I et III, 188 éliminations, 477 Essence, achat laissant 407 Essence et forge en G2. Reprise autour de la première adaptation. Aucune erreur rapportée. Héros de test renforcé à 100 000 PV et 5 000 dégâts, simulation accélérée. |
+| Mémoire génétique | Une Légende de test sert de parent à un descendant. Le passage de niveau est déclenché pour vérifier la sélection de Main tendue, le retour au menu et la persistance de la mission. |
+| Archives inversées | Pyra × Volt-9, trois épreuves franchies avec une Légende préparée, sans augmenter ses PV ni ses dégâts. Commandes automatisées et simulation par pas. Défense du Clone, transmission de la fusion, victoire, rechargement du record et abandon contrôlé. La campagne suspendue reste disponible. |
+| Chroniques tactiles | Mise en situation des chapitres I et II avec un descendant de test. Sélection en portrait 390 × 664 et paysage 844 × 390, puis contrôle des décisions après rechargement. |
+| Commandes mobiles | Sept commandes accessibles dans chaque orientation. Pouvoir, fusion, pause, retour, rechargement, reprise, abandon et inscription de la paire au Codex. |
+
+## Limites de cette recette
+
+Les contrôles tactiles utilisent l’émulation de Chrome. Safari, les téléphones physiques, les longues sessions sur matériel modeste et le ressenti de joueurs débutants restent à évaluer. Les victoires automatisées ne permettent pas de conclure sur l’équilibrage. Le rendu repose sur des poses dessinées, des assemblages animés et des effets Canvas 2D. Le défi des Archives se termine en une session. Un rechargement pendant ce défi rend la main au menu et conserve la sauvegarde de campagne.
+
+---
+
+# Archive du rapport de validation — Legacy Forge 1.2.0
 
 26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Critères de la bible](docs/BIBLE_JEU.md#validation)
 

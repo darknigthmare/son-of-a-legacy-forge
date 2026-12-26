@@ -16,10 +16,14 @@ const scriptSources = [
   'src/art.js',
   'src/render.js',
   'src/fusion.js',
+  'src/signatures.js',
+  'src/story.js',
   'src/arena.js',
+  'src/reverse.js',
+  'src/journal.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended'].map(name => 'assets/' + name + '.webp');
 const copiedFiles = [
   ...images,
   'index.html',

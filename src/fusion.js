@@ -167,14 +167,18 @@
     const name=makeName(parentA,parentB,rng);
     const idHash=U.hashString(`${parentA.id}|${parentB.id}|${seed}|${eduKey}`).toString(36);
     const id=`heir_${generation}_${idHash}`;
-    const originAName=parentA.name, originBName=parentB.name;
+    const parentRef = parent => ({
+      id: parent.id, name: parent.name, generation: parent.generation || 0,
+      ...LF.validation.sanitizeTraces(parent)
+    });
     const weakness=rng()<.5?U.deepClone(parentA.weakness):U.deepClone(parentB.weakness);
     const child={
       id, kind:'heir', generation, seed, createdAt:new Date().toISOString(),
       name, title:synergy.title, lineageName:synergy.name, phrase:synergy.phrase,
       element, secondaryElement, thirdElement:mutation?.thirdElement||null,
       stats, colors, visual, mutation,
-      parents:{ a:{id:parentA.id,name:originAName,generation:parentA.generation||0}, b:{id:parentB.id,name:originBName,generation:parentB.generation||0} },
+      parents:{ a:parentRef(parentA), b:parentRef(parentB) },
+      memories:[], chronicles:[],
       education:{ mentor:mentor.id, mentorName:mentor.name, discipline:discipline.id, disciplineName:discipline.name, event:event.id, eventName:event.name, trait:event.trait },
       abilities:{
         basic:{name:`Trait de ${LF.ELEMENTS[element].name}`,element,desc:`Projectile hérité qui ${LF.ELEMENTS[element].verb} les cibles.`},
@@ -221,6 +225,7 @@
 
   F.childAsOrigin = function(child){
     return {
+      ...LF.validation.sanitizeTraces(child),
       id:child.id, kind:'heir', generation:child.generation||1, name:child.name, title:child.title,
       role:child.education?.disciplineName||'Héritier du Berceau',
       element:child.element, secondaryElement:child.secondaryElement,
@@ -233,7 +238,7 @@
   };
 
   F.getAvailableOrigins = function(dynasty=[]){
-    const base=LF.ORIGINS.map(origin=>U.deepClone(origin));
+    const base=LF.ORIGINS.map(origin=>({...U.deepClone(origin), ...LF.validation.sanitizeTraces(origin)}));
     const heirs=(dynasty||[]).map(F.childAsOrigin);
     return [...base,...heirs];
   };

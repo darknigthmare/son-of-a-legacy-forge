@@ -42,8 +42,8 @@ if (testMode) {
 
 const scripts = [
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js',
-  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/progress.mjs'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/main.js',
+  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/lineage-qa.cjs', 'scripts/progress.mjs'
 ];
 
 for (const relative of scripts) {
@@ -58,10 +58,10 @@ const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
 const required = [
   'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/arena.js', 'src/main.js'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/arena.js', 'src/reverse.js', 'src/journal.js', 'src/main.js'
 ];
 
-for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses']) {
+for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses','motion','stride','strike','chroniques','ascended']) {
   const path = 'assets/' + name + '.webp';
   required.push(path);
   if (!sw.includes('./' + path)) throw new Error('Cache incomplet ' + path);

@@ -1,12 +1,12 @@
 # SON OF A…! — Legacy Forge
 
-## Bible du jeu · édition de conception 1.2.0
+## Bible du jeu · édition de conception 1.3.0
 
 > **Que transmettrait un héros qui n’a jamais gagné ?**
 >
 > Une défaite peut devenir le premier souvenir d’une dynastie.
 
-Ce document prolonge la bible du 13 décembre 2026. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test. L’inventaire part du moteur 1.1.0 conservé dans `58ea280`. Les sections marquées **En jeu** intègrent les changements de la version 1.2.0.
+Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. En 1.3.0, les vingt-deux familles nommées ont leur propre geste. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
 
 | Repère | Ce que le lecteur peut en déduire |
 |---|---|
@@ -32,7 +32,9 @@ Ce document prolonge la bible du 13 décembre 2026. Le [bilan de progression](PR
 | Une mission | Quelle faiblesse de mon héritier vais-je compenser ? | À chaque choix d’amélioration, un avantage immédiat concurrence une spécialisation future. |
 | Plusieurs générations | Qui mérite de devenir l’ancêtre de ma prochaine branche ? | Un personnage vaincu reste un parent viable. Une Légende est une possibilité supplémentaire. |
 
-**En jeu.** La campagne enchaîne deux parents, trois décisions d’éducation, une graine, une révélation, douze vagues, un bilan et l’archive. La défaite peut écourter la mission. Dans les deux cas, le joueur peut rejouer l’héritier ou l’utiliser comme parent. Le Laboratoire libre sert à essayer une combinaison. Son résultat ne verse pas d’Essence et n’archive pas la mission.
+**En jeu.** La campagne enchaîne deux parents, trois décisions d’éducation, une graine, une révélation, douze vagues, un bilan et l’archive. La défaite peut écourter la mission. Dans les deux cas, le joueur peut rejouer l’héritier ou l’utiliser comme parent. Certains gestes observés au combat deviennent des souvenirs transmissibles. Entre deux royaumes, une décision peut inspirer la réponse d’un enfant à naître.
+
+Le **Laboratoire libre** permet d’essayer un couple, un code et les souvenirs hérités, sans toucher au bilan de campagne. Les **Archives inversées** demandent une Légende. Ce défi séparé pose une dernière question au joueur. Si son héros pouvait ne transmettre qu’un geste, lequel choisirait-il ?
 
 **Direction.** Le laboratoire doit permettre une expérience réversible. L’archive doit répondre en un regard à trois questions. De qui cet héritier tient-il sa silhouette ? Quel choix a changé sa manière de jouer ? Qu’a-t-il accompli ? Un futur système qui occulte une de ces réponses doit être simplifié.
 
@@ -151,9 +153,11 @@ Une Légende parmi les parents accorde +1 en Contrôle. Deux Légendes ajoutent 
 
 ## 5. Les 78 familles de fusion
 
-**En jeu.** Douze familles absolues associent deux fois le même élément. Quarante-quatre paires mixtes obtiennent un titre et un nom de confluence générés. Les vingt-deux autres paires mixtes ont des noms, titres et descriptions écrits individuellement. Les 78 familles partagent une activation commune. Trois des 22 paires nommées y ajoutent un comportement distinct en 1.2.0.
+**En jeu.** Douze familles absolues associent deux fois le même élément. Quarante-quatre paires mixtes obtiennent un titre et un nom de confluence générés. Les vingt-deux autres paires mixtes ont des noms, titres et descriptions écrits individuellement, avec leur propre effet de combat. Cette répartition s’applique aussi aux descendants par la paire d’éléments de leurs deux pouvoirs parentaux.
 
-Au déclenchement, l’héritier bénéficie de 1,25 seconde d’invulnérabilité, frappe dans un rayon de 360 unités et déclenche son pouvoir A. Le pouvoir B suit après 0,22 seconde, le troisième élément éventuel après 0,48 seconde. L’aura dure 5,5 secondes. La recharge de base de la fusion est de 23 secondes avant les modificateurs. La fiche de révélation décrit le comportement actif. Les textes de conception des autres familles restent dans le catalogue. Le facteur de l’impact initial passe de 4,1 à 3,2 sur les trois familles suivantes pour réserver une part de la puissance à leur effet propre.
+Les 78 familles partagent une activation commune. L’héritier bénéficie de 1,25 seconde d’invulnérabilité, frappe dans un rayon de 360 unités et déclenche son pouvoir A. Le pouvoir B suit après 0,22 seconde, le troisième élément éventuel après 0,48 seconde. L’aura dure 5,5 secondes. La recharge de base de la fusion est de 23 secondes avant les modificateurs. Sur les vingt-deux familles nommées, l’impact initial utilise un facteur de 3,2 au lieu de 4,1 pour réserver une part de la puissance au geste propre de la paire.
+
+### Les trois premières signatures du Berceau
 
 | Fusion jouable | Quand la lancer | Effet mesurable |
 |---|---|---|
@@ -161,38 +165,33 @@ Au déclenchement, l’héritier bénéficie de 1,25 seconde d’invulnérabilit
 | Bront × Echo · Lithophone | Anticiper une salve et sortir de la zone. | Le deuxième anneau à 0,45 s dissipe les tirs dans un rayon de 340. Le troisième à 0,9 s frappe jusqu’à 390 et étourdit pendant 1,55 s avant résistance. Le centre reste fixe. |
 | Glacia × Verdance · Hiver Vivant | Couvrir un ramassage d’orbes sous le feu. | Trois bourgeons protègent pendant 5,5 s ou jusqu’à épuisement. Chaque interception lance une épine de glace vers l’émetteur vivant ou une cible proche. |
 
-Les trois effets acceptent les deux ordres parentaux. Les délais de déplacement et de lancement des pouvoirs A et B gardent leur ordre. Le codex indique ces trois fusions par une étoile.
+### Les dix-neuf autres signatures
 
-### Donner un geste distinct à chaque synergie écrite
+**En jeu.** Changer l’ordre des parents conserve la signature et inverse l’ordre des deux pouvoirs. L’ordre compte si un déplacement, une poussée ou une première attaque change les cibles disponibles. Dans le codex, « Effet unique » signale les familles à signature. La fiche de révélation en donne la règle. Une signature lancée en cours de vague s’éteint au changement de vague. La préparation juste avant la vague suivante permet de l’anticiper.
 
-**Proposition.** Les noms et les couples viennent de `LF.SYNERGIES`. Les deux dernières colonnes présentent les intentions de conception des 22 paires. Pour les trois premières réalisations, le tableau précédent fait foi. Les autres 19 restent à produire. Remplacer une partie du budget de dégâts commun par l’effet propre de la paire avant de comparer sa puissance. Ne jamais retirer l’esquive au joueur durant ces effets.
-
-| Parents de départ | Lignée | Comportement distinct à essayer | Limite ou lecture à respecter |
+| Parents de départ | Lignée | Geste à essayer | Limite et repère visuel |
 |---|---|---|---|
-| Pyra × Nyx | Braise du Voile | Une porte attire les ennemis brûlés vers le point de départ du Pas, puis expulse leurs braises vers la sortie. | Montrer les deux bords avant l’aspiration. Les boss résistent à l’attraction. |
-| Pyra × Glacia | Cendre Polaire | Le premier ennemi à la fois brûlé et ralenti libère un front de vapeur qui brise les tirs. | Un seul front par cible. Le centre de l’écran reste transparent. |
-| Pyra × Abyss | Marée Magmatique | La crête de la vague dépose trois geysers qui jaillissent dans l’ordre de traversée. | Marquer au sol les trois points sans fermer un couloir entier. |
-| Pyra × Verdance | Floraison Cendrée | Les racines consument la brûlure pour rendre un soin partagé entre les cibles liées. | Plafonner le soin par activation pour éviter une guérison totale sur les essaims. |
-| Volt-9 × Pyra | Plasma Royal | Une couronne de charges tourne autour du porteur. Chaque arc allume la suivante. | La couronne doit montrer combien de charges restent. |
-| Pyra × Aion | Dernière Étincelle | Une marque mémorise le premier impact et le rejoue au même endroit après deux secondes. | Afficher un cadran sur le sol. Les explosions secondaires ne posent aucune marque. |
-| Volt-9 × Nyx | Éclair Noir | La trajectoire du Pas relie les ennemis traversés dans une chaîne électrique. | Un seul déplacement contrôlé, même si plusieurs ennemis reçoivent l’arc. |
-| Nyx × Vesper | Veillée Sombre | Deux ombres reprennent les derniers tirs de base depuis la position de départ. | Dissoudre les ombres après une volée. Aucun vol de vie récursif. |
-| Nyx × Aion | Minuit Inversé | Pendant une seconde, le passage à travers les ennemis prépare un impact cumulé. | Montrer les cibles touchées et garantir une sortie hors du danger signalé. |
-| Bront × Volt-9 | Magnétar | Un noyau de basalte absorbe les projectiles voisins et charge un dernier arc. | Limiter la réserve de tirs absorbés. Ne jamais attirer un tir vers l’héritier. |
-| Bront × Verdance | Monde-Racine | Deux talus vivants interceptent les tirs et rendent de la vie à leur rupture. | Les talus laissent passer l’héritier et disparaissent avant la prochaine vague. |
-| Bront × Echo | Lithophone | Trois anneaux sismiques se succèdent. Le deuxième efface les tirs et le dernier étourdit. | Compter les pulsations par cercles et par sons, sans exiger d’entendre. |
-| Volt-9 × Echo | Amplificateur | Chaque impulsion marque les ennemis que l’arc suivant va relier. | Limiter à une liaison par paire de cibles et par impulsion. |
-| Volt-9 × Aion | Overclock | L’héritier tire plus vite pendant le ralentissement du monde. | Le rythme de l’interface et la sensibilité du joystick restent inchangés. |
-| Glacia × Verdance | Hiver Vivant | Des bourgeons de glace absorbent un trait puis libèrent des épines en direction du tireur. | Leur silhouette creuse les distingue des ennemis. |
-| Glacia × Echo | Verre Chantant | Les impacts laissent trois cristaux. L’onde les fait éclater simultanément. | Dessiner une ligne de résonance claire avant la rupture. |
-| Mantis-9 × Verdance | Évolution Sauvage | Les ennemis empoisonnés libèrent des spores qui cherchent une nouvelle cible ou reviennent soigner. | Une seule transmission autorisée par spore. |
-| Echo × Abyss | Sirène de Choc | La pression resserre la vague à chaque projectile dissipé et renforce son centre. | Préserver la largeur minimale indiquée à l’activation. |
-| Aion × Abyss | Marée des Âges | Après le reflux, les ennemis ordinaires et tirs reviennent à leur position enregistrée. | Signaler les positions fantômes et interdire toute réapparition sur le joueur. |
-| Vesper × Aion | Ancêtre Futur | Deux versions du porteur rejouent un tir depuis ses positions des secondes précédentes. | Si l’historique manque à la reprise, utiliser deux positions latérales sûres. |
-| Fang × Mantis-9 | Apex-9 | Le bond ouvre une mue. Les déplacements suivants laissent des lames empoisonnées. | Conserver la maîtrise du déplacement et un rayon de collision constant. |
-| Fang × Echo | Hurlement Royal | Le cri marque les proies. Un deuxième appui bondit sur la proie visée. | Sans second appui, le marquage se dissipe en onde défensive. |
+| Pyra × Glacia | Cendre Polaire | Chercher les tireurs du fond. Une cible brûlée et ralentie libère un front de vapeur qui dissipe les tirs voisins. | Une fois par ennemi, quatre fronts maximum. Des cercles creux dessinent la vapeur. |
+| Pyra × Abyss | Marée Magmatique | Viser le long d’une colonne. Trois geysers brûlent et étourdissent à 110, 255 puis 400 unités dans cette direction, dans les limites du terrain. | Les triangles s’allument à 0,35, 0,70 puis 1,05 s. La poussée de la vague peut déplacer les cibles. |
+| Pyra × Verdance | Floraison Cendrée | Enraciner les ennemis brûlés. Chaque lien consomme la brûlure et soigne le porteur. | Jusqu’à 3 PV par cible, 15 PV par activation en supplément du soin de Nature. Un trait vert indique la cible liée. |
+| Volt-9 × Pyra | Plasma Royal | Rester à portée d’une cible pour décharger cinq arcs incendiaires successifs. | Les cinq pointes de la couronne indiquent les charges disponibles. Portée de 430 unités, expiration après 4 s. |
+| Pyra × Aion | Dernière Étincelle | Attirer un groupe sur le cadran du premier impact. Le point marqué explose 2 s plus tard. | Un seul cadran fixe, explosion de rayon 152. La répétition des dégâts est plafonnée. |
+| Volt-9 × Nyx | Éclair Noir | Traverser la file avec le Pas du néant. Les cibles sur la trajectoire sont reliées et étourdies. | Jusqu’à huit ennemis. Les triangles désignent la chaîne et le joueur garde le contrôle à la sortie du Pas. |
+| Nyx × Vesper | Veillée Sombre | Orienter les deux derniers tirs avant la fusion. Deux ombres à l’origine du Pas reprennent ces directions. | Une volée par ombre. À défaut de tir antérieur, elles utilisent la direction visée. |
+| Nyx × Aion | Minuit Inversé | Traverser plusieurs ennemis pendant une seconde. L’impact commun gagne en puissance avec le nombre de cibles marquées. | Huit marques maximum. Le cadran expire, puis 0,45 s de protection couvrent la sortie. |
+| Bront × Volt-9 | Magnétar | Placer le noyau sur une trajectoire de tirs. Après 2 s il décharge son énergie sur un ennemi proche. | Huit absorptions dans un rayon de 142. Les charges apparaissent autour du noyau, sans dévier les projectiles vers le porteur. |
+| Bront × Verdance | Monde-Racine | Orienter deux talus sur l’axe d’une salve et les traverser pour attaquer. Chacun rend 7 PV de base à sa rupture. | Trois tirs par talus. Les segments disparaissent au fil des impacts, après 5 s ou à la fin de la vague. |
+| Volt-9 × Echo | Amplificateur | Se rapprocher des groupes avant chaque impulsion. Les cibles marquées sont reliées par l’éclair suivant. | Trois impulsions, six cibles par chaîne. Un trait annonce les liaisons. |
+| Volt-9 × Aion | Overclock | Maintenir le tir pendant le ralentissement du monde. La recharge des tirs de base s’écoule 60 % plus vite. | Pendant 5,5 s maximum. Les pointes du cadran entourent le héros. La vitesse de déplacement et le stick restent inchangés. |
+| Glacia × Echo | Verre Chantant | Faire porter les premiers impacts sur un groupe. Les cristaux posés résonnent puis éclatent ensemble après 1,1 s. | Trois cristaux. Les manquants se placent devant le héros. Une ligne rose les relie. |
+| Mantis-9 × Verdance | Évolution Sauvage | Les ennemis empoisonnés libèrent des spores. Chacune cherche un voisin ou revient soigner le joueur de 2 PV de base. | Six spores au plus. Une spore ne déclenche pas une nouvelle chaîne à son arrivée. |
+| Echo × Abyss | Sirène de Choc | Intercepter une salve, puis viser le centre d’un groupe. Chaque tir dissipé resserre la vague et renforce son centre. | Huit charges maximum. Les filets latéraux indiquent une demi-largeur minimale de 75 unités. |
+| Aion × Abyss | Marée des Âges | Observer les traces et quitter les anciennes positions. Le reflux y ramène ennemis ordinaires et tirs survivants après 1,4 s. | Jusqu’à seize ennemis et vingt-quatre tirs. Les boss et les traces trop proches du joueur échappent au rappel. |
+| Vesper × Aion | Ancêtre Futur | Se déplacer de flanc avant la fusion. Deux échos tirent depuis les positions du joueur une et deux secondes plus tôt. | En l’absence d’historique, notamment à la reprise, les deux silhouettes se placent sur les côtés. |
+| Fang × Mantis-9 | Apex-9 | Après le bond, se déplacer pour laisser des lames empoisonnées sur le chemin des poursuivants. | Huit lames au plus, actives une seconde ou jusqu’au contact. Le rayon du personnage ne change pas. |
+| Fang × Echo | Hurlement Royal | Après le premier bond, relancer la fusion en visant une proie marquée pour bondir sur elle. Sans second appui, une onde défensive dissipe les tirs et repousse les adversaires. | Les triangles désignent les proies. La relance est disponible de 0,24 à 2 s, avec R ou le bouton tactile de fusion. Elle ne relance pas le temps de recharge. |
 
-**Comparaison conseillée.** Braise du Voile, Lithophone et Hiver Vivant couvrent déplacement, contrôle des tirs et protection. Pour chaque famille, faire essayer les deux ordres parentaux, un boss, un groupe dense et une arène vide. Un joueur doit pouvoir expliquer la différence avec les pouvoirs A et B lancés séparément. Si seule la couleur change à ses yeux, retravailler le geste.
+**Direction.** Braise du Voile, Lithophone et Hiver Vivant restent les références de déplacement, de contrôle des tirs et de protection. Pour chaque famille, faire essayer les deux ordres parentaux, un boss, un groupe dense et une arène vide. Un joueur doit pouvoir expliquer la différence avec les pouvoirs A et B lancés séparément. Si seule la couleur change à ses yeux, retravailler le geste.
 
 **Proposition pour les autres familles.** Les doubles utilisent un premier lancement pour marquer, un second pour amplifier. Par exemple, deux Glace créent une zone sûre en brisant les projectiles ralentis. Les paires mixtes génériques utilisent un verbe par élément. Avec Ombre puis Nature, le déplacement sème des racines sur son trajet. Avec Nature puis Ombre, la première racine sert de point de départ à une seconde ligne d’impact. Conserver la même clé de collection dans les deux ordres.
 
@@ -241,11 +240,11 @@ Les neuf vagues ordinaires totalisent 153 entrées. Les trois boss et leurs douz
 
 **Gueule Composite · ce que le Berceau a rejeté.** La Gueule suit l’héritier, frappe autour d’elle dans un rayon de 150 unités et invoque trois petites créatures. L’attaque de zone revient toutes les 2,45 secondes, l’invocation toutes les 5,8 secondes après la première. Sa base de santé est de 1 450 PV.
 
-**Proposition.** Ouvrir trois mandibules 0,8 seconde avant l’impact et tracer le rayon exact sur le sol. Après l’invocation, la Gueule laisse une empreinte de pas des formes qu’elle abrite. Verdance peut y reconnaître une feuille de son monde disparu.
+**Proposition.** Donner aux trois mandibules une ouverture en deux temps qui épouse le cercle d’anticipation existant. Après l’invocation, la Gueule laisse une empreinte de pas des formes qu’elle abrite. Verdance peut y reconnaître une feuille de son monde disparu.
 
 **Progéniteur · ce que la Couronne refuse de partager.** Le boss final se décale en orbite, tire trois salves de cinq traits dirigés, se téléporte et invoque une Sangsue et deux Cellules. Ses traits reprennent la couleur de l’élément principal du joueur. Sa base de santé est de 2 250 PV.
 
-**Proposition.** Donner à tous ses tirs un bord sombre et une pointe tranchée. Un reflet au sol avertit de son arrivée. À un tiers de vie, il copie le dernier pouvoir parental utilisé. Le signal de copie montre le symbole A ou B. Le joueur peut préparer volontairement le sort qu’il préfère affronter.
+**Proposition.** Compléter la pointe des projectiles par un reflet au sol qui avertit de l’arrivée du Progéniteur. À un tiers de vie, il pourrait copier le dernier pouvoir parental utilisé. Le signal de copie montrerait le symbole A ou B. Le joueur pourrait préparer volontairement le sort qu’il préfère affronter. Cette idée prolonge la mécanique du Reflet des Archives inversées.
 
 **Équilibrage de référence.** Les PV de base des boss sont multipliés par `1 + 0,035 × génération`. Les boss reçoivent 88 % des dégâts calculés et la durée des altérations est réduite à 55 %. Leurs PV continuent d’augmenter quand les caractéristiques de naissance atteignent 13. Comparer les temps d’élimination en G1, G4 et G10 avant d’accélérer cette progression.
 
@@ -255,7 +254,7 @@ Les neuf vagues ordinaires totalisent 153 entrées. Les trois boss et leurs douz
 
 ### Une mission
 
-**En jeu.** L’élimination rapporte directement de l’expérience. L’orbe laissé au sol en vaut 45 % supplémentaires et disparaît au bout de 12 secondes s’il reste sur place. Le passage au niveau 2 demande 56 XP. Ensuite, le prochain seuil vaut `58 + 39 × niveau atteint`. Chaque niveau donne 8 PV maximaux, jusqu’à 18 PV de soin et multiplie les dégâts de base par 1,045. Chaque niveau pair ouvre un choix entre trois cartes, comme les deux passages de royaume.
+**En jeu.** L’élimination rapporte directement de l’expérience. L’orbe laissé au sol en vaut 45 % supplémentaires et disparaît au bout de 12 secondes s’il reste sur place. Le passage au niveau 2 demande 56 XP. Ensuite, le prochain seuil vaut `58 + 39 × niveau atteint`. Chaque niveau donne 8 PV maximaux, jusqu’à 18 PV de soin et multiplie les dégâts de base par 1,045. Chaque niveau pair ouvre un choix entre trois cartes, comme les deux passages de royaume. Les améliorations déjà saturées, par exemple un cinquième projectile déjà obtenu, quittent le tirage. Au premier choix de niveau, la troisième carte peut accueillir un souvenir parental.
 
 | Plan de jeu | Améliorations de mission à rapprocher | Contrepartie tactique |
 |---|---|---|
@@ -281,37 +280,61 @@ Le combo dure initialement 2,55 secondes après chaque élimination. Tous les hu
 | Résonance dynastique | 100, 200, 300, 400, 500 | 1 500 | +25 % d’Essence |
 | **Ensemble** | **15 achats** | **3 825** | Les rangs sont communs aux descendants. |
 
+### Lire le codex
+
+**En jeu.** Le codex affiche sept objectifs distincts. Il recense les 78 paires d’Origines, les six mutations, les trois boss vaincus, les quinze rangs d’héritage, les trois souvenirs, les six décisions de branche et les trois épreuves du miroir. Choisir deux portraits y prépare directement une forge. Les paires comptent les deux parents d’origine d’une fiche archivée et ignorent l’ordre. Une combinaison avec un ancien héritier peut produire une lignée nommée sans cocher la paire d’Origines correspondante.
+
+Les décisions, les souvenirs et les paires restent liés aux héritiers présents. Supprimer le dernier témoin d’une décision peut donc refermer sa page dans les Chroniques. Les records des épreuves, les rangs achetés et les statistiques générales suivent leur propre historique.
+
 **Proposition.** Après le dernier rang, consacrer l’Essence à des variations de présentation des archives, par exemple un sceau de branche ou un écrin pour une carte. Préserver la viabilité d’une dynastie neuve. Pour savoir si l’économie fonctionne, relever le premier achat, le nombre de missions avant la première victoire et le solde au rang maximal. Distinguer les joueurs qui explorent les Origines de ceux qui enchaînent immédiatement les générations.
 
 <a id="chroniques"></a>
 
 ## 8. Chroniques de la Rupture
 
-**Proposition.** Le premier arc ajoute trois décisions à la campagne existante. Chaque scène tient dans une fenêtre de fin de royaume ou de résultat. Elle peut être passée et reste consultable depuis la fiche. Une défaite conserve les chapitres déjà conclus. Une nouvelle génération débloque la réponse de l’enfant à la décision du parent.
+### Les trois choix d’une branche
 
-| Chapitre | Déclencheur envisagé | Dilemme | Conséquence visible plus tard |
+**En jeu.** Une fois la vague du gardien terminée, le combat s’interrompt avant la prochaine adaptation ou le bilan final. Le joueur peut choisir l’une des deux réponses ou passer. Passer laisse la question ouverte pour une autre mission de cet héritier. La première décision prise pour chaque chapitre reste attachée à sa fiche lors des revanches. Découvrir les deux réponses demande des branches différentes.
+
+| Chapitre | Déclencheur en campagne | Décision | Trace chez l’enfant |
 |---|---|---|---|
-| Les noms sous le verre | Vaincre Gardien Null pour la première fois avec cette branche. | Graver les noms des prototypes sur son armure ou les laisser dans les capsules. | Le descendant lit la gravure sur sa manche ou retrouve une capsule allumée lors de son retour. |
-| Le terrain des oubliés | Franchir les Déchets génétiques avec un parent déjà archivé. | Offrir la mémoire d’une victoire à la Gueule ou lui apprendre le geste d’une défaite. | La prochaine invocation porte un sceau de Légende ou reproduit une esquive du parent. Aucune statistique historique n’est retirée. |
-| La place de l’Unique | Remporter une première victoire face au Progéniteur. | Conserver la couronne pour une branche ou la briser et partager les éclats. | La forge prend la forme d’un trône fissuré ou de plusieurs pupitres. Toutes les Origines restent disponibles. |
+| Les noms sous le verre | Vaincre Null et ses renforts dans la Nurserie. | Graver les noms ou rallumer les capsules. | Le descendant lit le dernier nom encore chaud sur sa manche ou reconnaît une capsule qui répond à sa voix. |
+| Le terrain des oubliés | Franchir les Déchets génétiques avec un héritier de génération 2 ou plus. | Offrir un triomphe à la Gueule ou lui montrer une esquive. | L’enfant évoque le sceau de son parent ou les Clones qui savent déjà éviter le premier coup. Les statistiques de la branche restent intactes. |
+| La place de l’Unique | Éliminer le Progéniteur et ses derniers renforts. | Garder la couronne ou partager les éclats. | L’enfant réserve une place aux générations à venir ou choisit sa forge. Une couronne ou trois éclats apparaissent au menu. |
+
+Les conséquences sont narratives. La réplique sur les Clones exprime ce que voit le descendant. Leur comportement de combat reste celui du bestiaire. Si les deux issues de la Couronne coexistent, les éclats priment dans le décor du menu. Les Chroniques relient chaque issue découverte à un héritier témoin. En ouvrant une fiche et en forgeant un descendant, on peut lire sa réponse à chacun de ses parents. Deux exemplaires du même parent donnent une seule prise de parole.
 
 ### Une mémoire qui agit sans enfermer le joueur
 
-**Proposition.** Commencer par une seule trace par parent. La trace enregistre le royaume, le geste et la conséquence. Une fiche dit par exemple « À la Nurserie, Ignnoctyn a traversé l’anneau de Null pour gagner le dernier orbe. » Seuls des faits réellement détectés peuvent produire une telle phrase. Si la partie précède l’ajout de ces données, montrer le dernier résultat connu.
+**En jeu.** Un souvenir naît d’un événement précis en arène. Deux de ces événements exigent une défaite réelle. Abandonner la mission ne les déclenche pas. Les souvenirs déjà éveillés restent sur l’héritier au fil des revanches. Les références aux parents, copiées lors de la forge, conservent leurs décisions et leurs souvenirs même après le retrait d’une ancienne fiche.
 
-Au premier choix de niveau pair, le descendant peut sélectionner un souvenir à la place de l’une des trois cartes. Le souvenir remplace une amélioration de puissance comparable et ne se cumule pas avec elle. Le laboratoire doit permettre de comparer les deux options.
-
-| Trace du parent | Souvenir proposé | Garde-fou |
+| Trace du parent | Souvenir proposé à son enfant | Garde-fou |
 |---|---|---|
-| Défaite contre Null après avoir franchi un anneau | **Sous le verre** réduit la recharge de la prochaine esquive après avoir traversé une salve. | Une seule réduction par salve, aucun déclenchement dans une arène vide. |
-| Victoire contre la Gueule avec moins d’un quart des PV | **Dernier souffle** libère une onde de recul au passage sous le quart des PV. | Une seule fois par vague, même si les soins franchissent le seuil plusieurs fois. |
-| Défaite à la Couronne après une fusion | **Main tendue** fait apparaître un écho du pouvoir B à la première fusion du descendant. | Une fois par mission, sans activer Cœur jumeau en cascade. |
+| Traverser un projectile de Null pendant une esquive puis mourir alors que Null est encore présent. | **Sous le verre** retire 45 % de la recharge de base de l’esquive lorsqu’elle traverse un tir hostile. | Une seule réduction par esquive, quel que soit le nombre de tirs traversés. |
+| Vaincre la Gueule en vie avec moins du quart de ses PV au moment du coup fatal. | **Dernier souffle** libère une onde au passage sous le quart des PV. Elle chasse les ennemis ordinaires et dissipe les tirs à moins de 235 unités. | Une seule fois par vague. Elle ne ranime pas un joueur qui vient de perdre son dernier PV. |
+| Activer la fusion pendant une vague de la Couronne puis mourir dans ce royaume. | **Main tendue** fait résonner le pouvoir B 0,85 s après la première fusion suivant l’équipement du souvenir, avec un facteur de puissance de 0,85. | Une seule fois dans la mission, sans activer Cœur jumeau en cascade. |
 
-**Proposition pour les branches croisées.** Lorsque deux parents portent la même trace, le descendant choisit le souvenir de l’un et conserve la variante visuelle de l’autre. Si un ancêtre a été supprimé ou provient d’un code sans historique, la filiation reste lisible par son nom. Aucune invention rétroactive des exploits manquants.
+La troisième carte du premier choix de niveau présente les souvenirs des deux parents, sans doublons. « Autre souvenir » fait défiler les possibilités. Prendre l’une des deux cartes ordinaires laisse passer cette occasion. On ne peut équiper qu’un souvenir par mission. La pause rappelle son nom et son effet. Le choix reste acquis au prochain point de reprise.
 
-### Après la première victoire
+**Exemple en jeu.** Un héritier qui meurt face à Null après avoir traversé l’un de ses projectiles peut léguer Sous le verre. Son enfant peut alors récupérer une partie de son esquive dès les tirs de la première Cellule, bien avant le retour de Null. Pour le transmettre à son tour, cet enfant devra lui-même éveiller ce souvenir.
 
-**Proposition.** Ouvrir les **Archives inversées**, une variante facultative en trois rencontres. Le joueur part d’une copie de sa Légende et traverse les royaumes en sens inverse. À la Couronne, il affronte une imitation qui connaît son pouvoir le plus utilisé. Dans les Déchets, il protège un Clone jusqu’à sa division. Dans la Nurserie, il transmet un seul de ses gestes à un prototype sans nom. Le bilan montre quel descendant a repris ce geste. La récompense est une illustration de branche et un épilogue. La Légende d’origine reste intacte.
+### Les Archives inversées
+
+**En jeu.** Choisir une Légende archivée, gagnée en campagne ou importée, et un seul geste à transmettre au dernier prototype. Le pouvoir A, le pouvoir B et la fusion sont disponibles. La traversée part de la Couronne avec une copie de la Légende. Elle se joue d’une traite. Entre les épreuves, les recharges repartent à zéro et un soin de base peut rendre jusqu’au quart des PV maximaux. Les gains de niveau demeurent, les cartes de campagne et les choix de chapitre restent hors de ce défi.
+
+1. **Le Reflet · Couronne de l’Unique.** Le double imite le geste le plus fréquent de la dernière mission où l’usage des pouvoirs a été enregistré. Si l’historique manque, il observe les gestes du duel. Un trait annonce la direction de l’attaque et le bandeau donne le geste copié. La copie reproduit le motif des éléments concernés, avec un cercle, une salve, une poursuite ou un déplacement selon l’élément. Copier la fusion combine deux motifs.
+2. **La Division · Déchets génétiques.** Protéger un Clone de 100 PV pendant 18 secondes face à six groupes. Une Masse qui atteint le Clone lui retire 22 PV, un Rejet lui en retire 13. Rester dans le cercle de 126 unités rend 3 PV par seconde au Clone. Il suffit que le Clone survive pour se diviser.
+3. **Le Premier Geste · Nurserie brisée.** Entrer dans le cercle et déclencher le geste promis. Le Berceau vérifie la position de départ, même pour un bond. À l’extérieur, il rappelle la consigne et conserve la disponibilité du geste. Le prototype prend les couleurs reçues et aide à vaincre Null. Un pouvoir parental lui donne un tir guidé toutes les 1,25 s. La fusion lui donne deux tirs toutes les 3,2 s et dissipe les projectiles hostiles autour de lui.
+
+Le bilan raconte le sort du prototype. Le meilleur nombre d’épreuves franchies, les victoires et le dernier geste transmis lors d’une réussite alimentent un registre séparé. Il n’y a ni point de reprise dans le défi, ni versement d’Essence. La Légende d’origine et la mission de campagne suspendue restent intactes.
+
+### Pistes de récit pour la suite
+
+**Proposition · les deux registres.** Si un parent a gravé les noms de Null et l’autre rallumé les capsules, faire entendre les deux témoignages dans une même scène. Le descendant lit un nom. Une capsule lui répond avec sa propre voix. Le joueur choisit de porter le nom sur son armure ou de le confier au prototype. La scène ne doit effacer aucune des deux décisions d’origine.
+
+**Proposition · l’empreinte des oubliés.** Donner une conséquence visible aux deux réponses de la Gueule. Au premier retour dans les Déchets, le sceau d’or pourrait marquer un Clone à protéger. Une esquive transmise pourrait lui permettre de franchir une salve. Les deux variantes mèneraient à une illustration de branche consultable dans les Chroniques. Montrer clairement la différence entre le figurant allié et les Clones hostiles.
+
+**Proposition · le partage de l’Unique.** Après une victoire inversée, laisser le joueur dédier un pupitre de la forge à son prototype. Une couronne gardée formerait un trône fissuré. Les éclats partagés éclaireraient plusieurs pupitres. La variation resterait cosmétique et n’enlèverait l’accès à aucune Origine. Dans une branche où les deux parents portent le même souvenir, l’un pourrait transmettre le geste et l’autre son emblème.
 
 <a id="art"></a>
 
@@ -328,7 +351,13 @@ Au premier choix de niveau pair, le descendant peut sélectionner un souvenir à
 
 ### Ce qu’une planche de sprites doit démontrer
 
-**En jeu en 1.2.0.** Les portraits des douze Origines servent à comparer les parents. Sur l’héritier, le casque vient de l’élément dominant et l’armure de l’élément secondaire. Les doubles peuvent reprendre un élément secondaire du parent. Les ailes, queues et auras entourent le personnage sur la fiche. Le masque et l’armure priment sur les détails procéduraux de cheveux et de cornes, conservés dans le génome et le rendu de secours. Les gardiens ont chacun quatre poses. Un cercle anticipe leur attaque pendant les 0,9 dernières secondes du compteur. Pour la Gueule, il délimite aussi la zone de frappe. Le joueur reconnaît un tir hostile à sa pointe. Deux illustrations distinctes montrent la couronne brisée et la pousse des archives.
+**En jeu.** Les douze portraits d’Origines permettent de comparer les parents. Sur l’héritier, le casque vient de l’élément dominant et l’armure de l’élément secondaire. Les doubles peuvent reprendre un élément secondaire du parent. Les ailes, queues et auras entourent le personnage sur la fiche. Le masque et l’armure priment sur les détails procéduraux de cheveux et de cornes, conservés dans le génome et le rendu de secours.
+
+En arène, chaque affinité possède des dessins de repos, de marche, de frappe et de transformation. Les douze armures de la planche [Ascension](../assets/ascended.webp) habillent les héritiers pendant l’aura de fusion. Six éclats autour du héros rendent cet état reconnaissable sans dépendre de sa palette. La transformation conserve le rayon de collision de l’héritier. La pointe claire du héros indique où il vise.
+
+Les cinq adversaires courants alternent des poses de marche, de contact, de division ou de tir selon leur rôle. Chacun des trois gardiens de campagne dispose de cinq poses, de la veille à la chute en passant par l’anticipation, la frappe et la récupération. Le cercle d’anticipation apparaît durant les 0,9 dernières secondes du compteur. Pour la Gueule, il délimite aussi la zone de frappe. Le joueur reconnaît un tir hostile à sa pointe. Les signatures sont dessinées pendant le combat avec des contours et des marques distinctes qui laissent les menaces visibles.
+
+La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à chaque royaume et une quatrième aux Archives inversées. Les [illustrations de bilan](../assets/endings.webp) montrent la couronne brisée et la pousse des archives. Le masque du dernier prototype emprunte une couleur à chaque élément du geste transmis. Il reste reconnaissable par son masque blanc fendu en deux.
 
 **Critères de production.** Distinguer une illustration de référence, un fichier réellement utilisé à l’écran et une animation terminée. Tenir un inventaire de ces états dans le [bilan](PROGRESSION.md). Un même dessin affiché dans deux menus ne compte qu’une fois.
 
@@ -341,7 +370,7 @@ Au premier choix de niveau pair, le descendant peut sélectionner un souvenir à
 
 ### Son et accessibilité
 
-**En jeu.** Web Audio synthétise musique et effets. Les réglages exposent le son, les mouvements réduits, le contraste renforcé et la qualité des effets.
+**En jeu.** Web Audio synthétise musique et effets. Les réglages exposent le son, les mouvements réduits, le contraste renforcé et la qualité des effets. Les mouvements réduits limitent notamment les secousses, les éclairs plein écran et les changements de pose pendant les déplacements. La qualité économique restreint les particules, les nombres de dégâts et les lumières d’ambiance tout en conservant les indications de combat.
 
 **Direction.** La Nurserie a un bruit de verrou sec, les Déchets un froissement humide et la Couronne un impact métallique vite étouffé. Le signal de danger doit traverser une rafale de tirs. Espacer les sons d’impact répétés avant de monter le volume. Une mutation mérite une signature brève qui laisse lire son nom. À la pause, éviter qu’une attaque imminente soit annoncée plusieurs fois.
 
@@ -356,9 +385,13 @@ Au premier choix de niveau pair, le descendant peut sélectionner un souvenir à
 
 ## 10. Vérifier une dynastie de bout en bout
 
-**En jeu.** Le stockage local conserve les archives, le brouillon de campagne et le dernier point de reprise enregistré. La reprise recommence la vague sécurisée avec les caractéristiques et améliorations mémorisées. Elle ne restitue pas la position exacte des adversaires au moment de la fermeture. Le code individuel `SOA1-` ne contient pas le journal des missions. L’export JSON de la dynastie est le moyen de transfert à privilégier entre deux navigateurs.
+**En jeu.** Le stockage local conserve les archives, le brouillon de campagne et le dernier point de reprise enregistré. La reprise recommence la vague sécurisée avec les caractéristiques, les améliorations, le choix du souvenir et les usages de pouvoirs comptabilisés au dernier point. Elle ne restitue pas la position exacte des adversaires au moment de la fermeture. Une décision de chapitre est aussi enregistrée sur le point de reprise existant dès le choix. Si l’écriture échoue, elle reste en mémoire en attendant une nouvelle tentative.
 
-Le schéma 2 fixe des plafonds de 300 héritiers, 30 résultats par héritier et 4 000 000 d’octets pour une sauvegarde. Au plafond, le jeu empêche l’ajout d’un nouvel héritier et laisse la revanche disponible. Exporter une copie avant de retirer une fiche. Le quota réel du navigateur peut être inférieur. Un plafond constitue une limite technique, jamais une promesse de conservation illimitée.
+Le code individuel `SOA1-` transmet la fiche, le statut de Légende, les souvenirs et les décisions. Il exclut le journal des missions. Une Légende importée par ce moyen peut donc affronter un Reflet qui devra d’abord l’observer. L’export JSON de la dynastie est le moyen de transfert à privilégier entre deux navigateurs.
+
+Le **schéma 3** accueille les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
+
+Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d’octets pour une sauvegarde. Au plafond, le jeu empêche l’ajout d’un nouvel héritier et laisse la revanche disponible. Exporter une copie avant de retirer une fiche. Le quota réel du navigateur peut être inférieur. Un plafond constitue une limite technique, jamais une promesse de conservation illimitée.
 
 **Critères de recette.** Ce tableau décrit le travail à vérifier. Les résultats effectivement obtenus appartiennent au [rapport de progression](PROGRESSION.md).
 
@@ -372,16 +405,19 @@ Le schéma 2 fixe des plafonds de 300 héritiers, 30 résultats par héritier et
 | Défaite et transmission | Perdre, utiliser l’héritier comme parent, puis rejouer cette branche. | Un seul portrait par identité. L’Essence, les résultats et le meilleur score restent cohérents. |
 | Victoire | Terminer les douze vagues avec une paire mixte et une spécialisation. | La dernière vague attend les renforts restants. Une nouvelle défaite ne retire pas le statut de Légende. |
 | Laboratoire | Lancer une simulation avec une campagne suspendue, puis revenir à la campagne. | Même brouillon, même point de reprise, mêmes archives et même solde. |
+| Chroniques | Passer un chapitre, le reprendre avec le même héritier et choisir une issue. Forger ensuite son descendant. | La décision se lit dans le journal. Le descendant y répond et la revanche respecte la première décision. |
+| Souvenirs | Éveiller Sous le verre après une traversée réelle, puis le choisir avec un descendant. Recharger à la vague suivante. | La troisième carte se présente une seule fois. La réduction de recharge ne se cumule pas durant une même esquive. |
+| Archives inversées | Entrer avec une Légende locale puis une Légende importée. Perdre le Clone, réussir ensuite la transmission. | L’historique disponible guide le Reflet. Le bilan conserve le meilleur parcours et le dernier geste victorieux sans altérer la campagne. |
 | Sauvegarde en difficulté | Simuler un quota plein, un second onglet et un fichier d’une version future. | Ne jamais promettre une reprise après un échec d’écriture. Préserver une copie récupérable et expliquer la marche à suivre. |
 | Écrans | Jouer au clavier, puis en portrait et paysage tactiles. Couper le son et réduire les mouvements. | Atteindre chaque commande, lire la prochaine attaque et choisir une amélioration sans recouvrement. |
 | Distribution | Comparer la version autonome hors connexion et la version web après actualisation. | Même version des règles et mêmes fiches. Les anciens profils sont relisibles après mise à niveau. |
 
-### Ordre de développement conseillé
+### Ordre de développement conseillé après la 1.3.0
 
-1. **Fiabiliser la transmission.** Vérifier les parcours ci-dessus, afficher les écarts entre texte et effet réel, mesurer la lecture du combat sur petit écran. Écarter toute perte de progression avant de complexifier l’arbre.
-2. **Équilibrer les trois premières fusions distinctes.** Comparer chaque paire à son enchaînement actuel. Relever les erreurs de visée, les dégâts et l’usage volontaire du nouveau geste contre les trois boss.
-3. **Rendre les défaites mémorables.** Livrer une première chronique, un souvenir de Null et un descendant capable de l’utiliser. Vérifier la lisibilité d’une branche après suppression d’un ancêtre.
-4. **Élargir selon les résultats.** Étendre les autres gestes et les rencontres inversées lorsque les trois premiers prototypes sont compris. Toute nouvelle Origine devra définir apparence, rôle, pouvoir, faiblesse, héritage, intersections avec les familles existantes et compatibilité des codes.
+1. **Rendre les signatures comparables dans le laboratoire.** Proposer une même rencontre avec la même disposition des ennemis, puis inverser les parents sans changer la graine ni l’éducation. Afficher les tirs dissipés, les soins réellement reçus et le nombre de cibles distinctes touchées par le geste. Demander ensuite au joueur quel ordre il préfère et dans quelle situation.
+2. **Relier les témoignages sur l’arbre.** Depuis une réponse de l’enfant, ouvrir la fiche du parent qui a pris la décision. Si elle a disparu, garder une carte discrète avec le nom et les seules traces effectivement transmises. Introduire ensuite la scène des deux registres décrite au chapitre 8.
+3. **Donner un rôle à la faiblesse héritée.** Commencer par une épreuve facultative du laboratoire, avec un avertissement lisible, une conséquence réversible et une manière de la contrer. N’appliquer une faiblesse en campagne qu’après avoir vérifié que chaque ordre parental offre une réponse accessible au clavier comme au tactile.
+4. **Préparer les familles absolues.** Essayer d’abord Glacia × Glacia et Pyra × Pyra. Un double de glace pourrait briser les projectiles ralentis. Un double de feu pourrait ouvrir un passage en consommant une brûlure. Conserver les codes et les fiches historiques, puis étendre le principe si le joueur apprend à reconnaître le second geste sans consulter le codex.
 
 ## Sources et continuité
 
@@ -389,6 +425,7 @@ Le schéma 2 fixe des plafonds de 300 héritiers, 30 résultats par héritier et
 - [S1 — README et contrat du jeu](../README.md) et [S2 — provenance de l’archive utilisateur](../SOURCE_PROVENANCE.md).
 - [Données du jeu](../src/data.js) et [générateur d’héritiers](../src/fusion.js) pour les noms, l’éducation et les tirages.
 - [Arène](../src/arena.js) pour les valeurs de combat, les vagues et les récompenses. [Interface](../src/main.js) pour les écrans et le coût des achats.
-- [Rendu](../src/render.js) et [son](../src/audio.js) pour les conventions techniques des personnages et des effets.
+- [Signatures de fusion](../src/signatures.js), [souvenirs et chapitres](../src/story.js), [journal](../src/journal.js) et [Archives inversées](../src/reverse.js) pour les gestes et leur transmission.
+- [Planches de sprites](../src/art.js), [rendu](../src/render.js) et [son](../src/audio.js) pour les conventions techniques des personnages et des effets.
 - [Schéma de validation](../src/validation.js), [stockage](../src/storage.js) et [tests de référence](../tests/core.test.mjs) pour les limites et la reprise.
 

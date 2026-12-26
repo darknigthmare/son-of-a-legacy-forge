@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 1.3.0 — 2026-12-26
+
+- Ajout des 19 autres signatures des familles écrites. Réactivation de Hurlement Royal, fronts de vapeur, spores, pièges, échos temporels et dissipation des tirs.
+- Trois souvenirs liés à des événements de combat et transmis à l’enfant. Une seule carte souvenir peut être équipée. Abandonner ne déclenche aucun souvenir de défaite.
+- Trois chapitres illustrés, six choix de branche, journal des témoins, réponses parentales sur les fiches et nouveaux indicateurs du codex.
+- Archives inversées sur une copie de Légende. Trois épreuves, choix du geste, épilogue et record indépendant. La campagne et son point de reprise restent intacts.
+- Cinq planches supplémentaires, 56 nouveaux dessins, sélecteur de poses, transformation, mouvements du bestiaire et récupération des gardiens.
+- Schéma de sauvegarde 3 avec migration des versions précédentes. Les profils de schéma 3 sont protégés en lecture seule par le client 1.2.
+- Nouveaux tests du moteur, du défi, des signatures, des souvenirs et de la compatibilité. Scénarios Chrome sur les deux éditions.
+
 ## 1.2.0 — 2026-12-26
 
 ### Forge et campagne

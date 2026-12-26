@@ -62,6 +62,7 @@ async function campaign(page) {
   });
   await page.keyboard.down('j');
   console.log('Campagne démarrée', first.name, initial.id);
+  const chapters = [];
   const waves = [];
   const upgrades = [];
   let resumed = false;
@@ -99,6 +100,15 @@ async function campaign(page) {
         waves.push(wave);
         console.log('Vague', wave, '· éliminations', state.kills);
       }
+    }
+    if (state.pause === 'chapter') {
+      const expected = state.realm === 0 ? 'engrave' : 'break';
+      assert.ok([0,2].includes(state.realm));
+      await page.keyboard.up('j');
+      await page.locator('.story-option[data-choice="'+expected+'"]').press('Enter');
+      chapters.push(expected);
+      await page.keyboard.down('j');
+      continue;
     }
     if (!state.prompt) continue;
     const cards = page.locator('#modalLayer .upgrade-card');
@@ -173,6 +183,8 @@ async function campaign(page) {
   const heir = archive.dynasty[0];
   assert.equal(heir.id, first.id);
   assert.equal(heir.legend, true);
+  assert.deepEqual(chapters,['engrave','break']);
+  assert.deepEqual(heir.chronicles,['names:engrave','unique:break']);
   assert.equal(heir.runHistory.length, 1);
   const result = heir.runHistory[0];
   assert.equal(result.runId, initial.id);
@@ -202,8 +214,10 @@ async function campaign(page) {
   assert.equal(second.generation, 2);
   assert.equal(second.parents.a.id, first.id);
   assert.equal(second.parents.b.id, 'glacia');
+  assert.deepEqual(second.parents.a.chronicles,heir.chronicles);
+  assert.match(await page.locator('.trace-list').innerText(),/Sur ma manche/);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ version, assisted: true, waves, upgrades, resumed, bosses: result.bosses,
+  console.log(JSON.stringify({ version, assisted: true, waves, chapters, upgrades, resumed, bosses: result.bosses,
     kills: result.kills, score: result.score, essence: archive.essence, afterPurchase: purchased.essence,
     generation: second.generation, errors }, null, 2));
 }

@@ -2,7 +2,7 @@
   const LF = window.LF = window.LF || {};
 
   const LIMITS = Object.freeze({
-    schemaVersion: 2,
+    schemaVersion: 3,
     maxImportBytes: 4_000_000,
     maxSaveBytes: 4_000_000,
     maxHeirBytes: 256_000,
@@ -22,6 +22,9 @@
   const DISCIPLINES = new Set(['warrior', 'mystic', 'engineer', 'trickster']);
   const EVENTS = new Set(['rescue', 'betrayal', 'exile', 'triumph']);
   const MENTORS = new Set(['parentA', 'parentB', 'zero']);
+  const MEMORIES = new Set(['glass', 'breath', 'hand']);
+  const CHRONICLES = new Set(['names:engrave', 'names:leave', 'forgotten:win', 'forgotten:loss', 'unique:keep', 'unique:break']);
+  const GIFTS = new Set(['a', 'b', 'fusion']);
   const QUALITIES = new Set(['auto', 'low', 'medium', 'high']);
   const RARITIES = new Set(['ANOMALIE', 'HÉRITAGE LÉGENDAIRE', 'HÉRITAGE ANCIEN', 'DYNASTIQUE', 'HYBRIDE STABLE']);
   const VISUAL_ENUMS = Object.freeze({
@@ -211,9 +214,40 @@
     if (value.icon != null) ability.icon = cleanString(value.icon, { path: `${path}.icon`, max: 12 });
     return ability;
   }
+  // La première décision d’un chapitre fait foi, même après un replay ou un import.
+  function sanitizeTraces(...sources) {
+    const memories = new Set();
+    const chapters = new Map();
+    for (const source of sources) {
+      if (Array.isArray(source?.memories)) {
+        for (const memory of source.memories) if (MEMORIES.has(memory)) memories.add(memory);
+      }
+      if (Array.isArray(source?.chronicles)) {
+        for (const choice of source.chronicles) {
+          if (!CHRONICLES.has(choice)) continue;
+          const chapter = choice.split(':')[0];
+          if (!chapters.has(chapter)) chapters.set(chapter, choice);
+        }
+      }
+    }
+    return { memories: [...memories], chronicles: [...chapters.values()] };
+  }
+  function sanitizeMissionTraces(value) {
+    const abilityUses = {};
+    for (const key of GIFTS) {
+      const count = value.abilityUses?.[key];
+      abilityUses[key] = Number.isInteger(count) && count >= 0 && count <= 1e9 ? count : 0;
+    }
+    return {
+      ...sanitizeTraces(value),
+      memoryEquipped: MEMORIES.has(value.memoryEquipped) ? value.memoryEquipped : '',
+      abilityUses
+    };
+  }
   function sanitizeParentRef(value, path) {
     requireObject(value, path);
     return {
+      ...sanitizeTraces(value),
       id: safeId(value.id, `${path}.id`),
       name: cleanString(value.name, { path: `${path}.name`, max: 80, required: true }),
       generation: finiteNumber(value.generation ?? 0, { path: `${path}.generation`, min: 0, max: 10_000, integer: true })
@@ -249,6 +283,7 @@
     requireObject(value, path);
     if (typeof value.victory !== 'boolean') fail(`${path}.victory`, 'booléen attendu');
     const output = {
+      ...sanitizeMissionTraces(value),
       victory: value.victory,
       score: finiteNumber(value.score ?? 0, { path: `${path}.score`, min: 0, max: 1e12, integer: true }),
       kills: finiteNumber(value.kills ?? 0, { path: `${path}.kills`, min: 0, max: 1e7, integer: true }),
@@ -293,6 +328,7 @@
     const passive = sanitizeNamedDescription(value.passive, `${path}.passive`);
     const weakness = sanitizeNamedDescription(value.weakness, `${path}.weakness`);
     const output = {
+      ...sanitizeTraces(value),
       id: safeId(value.id, `${path}.id`),
       kind: enumValue(value.kind, new Set(['heir']), `${path}.kind`),
       generation: finiteNumber(value.generation, { path: `${path}.generation`, min: 1, max: 10_000, integer: true }),
@@ -343,6 +379,7 @@
     if (value == null) return null;
     requireObject(value, path);
     const output = {
+      ...sanitizeTraces(value),
       id: safeId(value.id, `${path}.id`),
       kind: enumValue(value.kind, new Set(['origin', 'heir']), `${path}.kind`),
       generation: finiteNumber(value.generation ?? 0, { path: `${path}.generation`, min: 0, max: 10_000, integer: true }),
@@ -460,6 +497,11 @@
     if (!Number.isInteger(realmIndex) || !LF.REALMS[realmIndex]) fail(`${path}.realmIndex`, 'royaume inconnu');
     if (!Number.isInteger(wave) || wave < 0 || wave > LF.REALMS[realmIndex].waves) fail(`${path}.wave`, 'vague inconnue');
     const output = {
+      ...sanitizeMissionTraces(value),
+      memoryOffered: booleanValue(value.memoryOffered),
+      memoryHandUsed: booleanValue(value.memoryHandUsed),
+      crossedRing: booleanValue(value.crossedRing),
+      crownFusion: booleanValue(value.crownFusion),
       version: finiteNumber(value.version ?? 1, { path: `${path}.version`, min: 1, max: 1, integer: true }),
       reason: enumValue(value.reason ?? 'manual', new Set(['realm-entry', 'wave-start', 'manual']), `${path}.reason`),
       childId: safeId(value.childId, `${path}.childId`),
@@ -519,6 +561,19 @@
       bossesDefeated: stringList(value.bossesDefeated, { path: 'statistics.bossesDefeated', maxItems: 100, maxLength: 120 })
     };
   }
+  function sanitizeReverse(value, issues) {
+    const empty = { best: 0, wins: 0, legendId: '', gift: '' };
+    if (value == null) return empty;
+    if (!isPlainObject(value) || !Number.isInteger(value.best) || value.best < 0 || value.best > 3 ||
+        !Number.isInteger(value.wins) || value.wins < 0 || value.wins > 1e9 ||
+        (value.legendId !== '' && (typeof value.legendId !== 'string' || !SAFE_ID.test(value.legendId))) ||
+        (value.best > 0 && !value.legendId) ||
+        (value.best === 3 ? !value.wins || !GIFTS.has(value.gift) : value.wins !== 0 || value.gift !== '')) {
+      issues.push({ path: 'progression.reverse', reason: 'Record des Archives inversées invalide. Record réinitialisé.' });
+      return empty;
+    }
+    return { best: value.best, wins: value.wins, legendId: value.legendId, gift: value.gift };
+  }
   function sanitizeProgression(value, issues) {
     if (!isPlainObject(value)) {
       if (value != null) issues.push({ path: 'progression', reason: 'Progression invalide remplacée.' });
@@ -535,6 +590,7 @@
     const tutorialSeen = booleanValue(value.tutorialSeen, booleanValue(value.onboardingComplete, false));
     return {
       legacy,
+      reverse: sanitizeReverse(value.reverse, issues),
       totalEssenceSpent: recoverNumber(value.totalEssenceSpent ?? 0, { path: 'progression.totalEssenceSpent', min: 0, max: 1e12, integer: true }, issues),
       tutorialSeen,
       onboardingComplete: tutorialSeen,
@@ -639,6 +695,8 @@
     isPlainObject,
     byteLength,
     assertTextSize,
+    sanitizeTraces,
+    isGift: gift => GIFTS.has(gift),
     sanitizeHeir,
     sanitizeParent,
     sanitizeDraft,

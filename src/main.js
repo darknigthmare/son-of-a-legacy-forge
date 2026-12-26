@@ -38,8 +38,8 @@
       document.getElementById('homeBtn').addEventListener('click', () => {
         LF.audio.play('back');
         if (this.activeGame && !this.activeGame.ended) {
-          if(this.activeGame.pauseReason==='upgrade'){
-            this.toast('Choisis d’abord une mutation pour sécuriser la vague.', 'error');
+          if(['upgrade','chapter'].includes(this.activeGame.pauseReason)){
+            this.toast('Termine le choix en cours avant de quitter.', 'error');
             return;
           }
           this.confirmReturn(this.activeGame);
@@ -289,6 +289,7 @@
         models.push(LF.fusion.childAsOrigin(latest));
       }
       node.querySelector('.menu-codex').addEventListener('click',()=>this.showCodex());
+      LF.journal.menu(this,node);
       const cover=node.querySelector('.forge-cover');
       const fallback=()=>{
         if(!cover.isConnected || cover.hidden)return;
@@ -505,7 +506,32 @@
       abilities[3][1]={...child.abilities.fusion,desc:(LF.SIGNATURES[key]||'Onde de choc puis pouvoirs A et B renforcés. Protection pendant 1,25 s.')+extra};
       node.querySelector('.ability-list').innerHTML=abilities.map(([key,a])=>`<div class="ability-row"><span class="ability-key">${key}</span><div><strong>${U.escapeHtml(a.name)}</strong><span>${U.escapeHtml(a.desc)}</span></div><em>${Array.isArray(a.elements)?a.elements.map(e=>LF.ELEMENTS[e]?.name).join(' + '):LF.ELEMENTS[a.element]?.name||'Fusion'}</em></div>`).join('');
       node.querySelector('.weakness-card').innerHTML=`<strong>TRAIT DE LIGNÉE — ${U.escapeHtml(child.weakness.name)}</strong><br>${U.escapeHtml(child.weakness.desc)} <em>Récit de famille, sans malus direct.</em>${child.mutation?`<br><br><strong>MUTATION — ${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}`:''}`;
-      const stop=LF.render.startRevealAnimation(node.querySelector('.reveal-canvas'),child);this.onCleanup(stop);
+      const traces=LF.journal.traces(child,false);
+      if(traces.childElementCount)node.querySelector('.weakness-card').after(traces);
+      const canvas=node.querySelector('.reveal-canvas');
+      canvas.dataset.pose='heirs';
+      canvas.setAttribute('aria-label','Aperçu de '+child.name);
+      const poses=document.createElement('div');
+      poses.className='pose-controls';
+      poses.setAttribute('role','group');
+      poses.setAttribute('aria-label','Forme de l’héritier');
+      for(const [pose,label] of [['heirs','Repos'],['stride','Course'],['strike','Frappe'],['ascended','Fusion']]){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.dataset.pose=pose;
+        button.setAttribute('aria-pressed',String(pose==='heirs'));
+        button.onclick=()=>{
+          canvas.dataset.pose=pose;
+          for(const btn of poses.children)btn.setAttribute('aria-pressed',String(btn===button));
+          const draw=()=>LF.render.drawReveal(canvas,child,LF.art.reduced()?0:performance.now()/1000);
+          draw();
+          LF.art.poseReady?.(pose,draw);
+          LF.audio.play('select');
+        };
+        poses.appendChild(button);
+      }
+      canvas.after(poses);
+      const stop=LF.render.startRevealAnimation(canvas,child);this.onCleanup(stop);
       node.querySelector('.start-run').addEventListener('click',()=>this.showGame());
       node.querySelector('.copy-code').addEventListener('click',()=>this.copyCode(child));
       node.querySelector('.reveal-back').addEventListener('click',()=>{this.draft.child=null;this.showFusion();});
@@ -521,6 +547,13 @@
       const runToken=U.randomId('run');this.activeRunToken=runToken;
       const canvas=node.querySelector('#gameCanvas');
       const game=new LF.ArenaGame(canvas,child,node,{
+        lab:this.draft.mode==='lab',
+        onChapter:(index,done)=>LF.journal.chapter(this,index,done),
+        onDecision:chronicles=>{
+          const run=LF.storage.data.activeRun;
+          if(this.draft.mode==='campaign'&&run?.childId===child.id&&this.activeRunToken===runToken&&
+            !LF.storage.setActiveRun({...run,chronicles}))this.saveError('Décision en mémoire seulement. Le prochain point tentera de la sauvegarder.');
+        },
         onUpgrade:(instance,payload)=>this.showUpgradeModal(instance,payload),
         onPause:instance=>this.showPauseModal(instance),
         onEnd:result=>this.handleRunEnd(result,child,runToken),
@@ -540,10 +573,32 @@
       const realmReward=payload.reason==='realm';
       card.innerHTML=`<p class="eyebrow">${realmReward?'ADAPTATION DE ROYAUME':'MUTATION DE COMBAT'}</p><h3>${realmReward?'La lignée évolue':'Niveau '+payload.level}</h3><p>${realmReward?'La Fracture vaincue libère assez d’énergie pour stabiliser un nouveau gène.':'Choisis une modification immédiate pour la suite de cette mission.'}</p><div class="upgrade-grid"></div>`;
       const grid=card.querySelector('.upgrade-grid');
-      for(const upgrade of payload.options){
+      const offers=payload.memories||[];
+      const renderChoice=upgrade=>{
+        const isMemory=Boolean(upgrade.memory);
         const button=document.createElement('button');button.className='upgrade-card';button.innerHTML=`<canvas width="112" height="112" aria-hidden="true"></canvas><strong>${U.escapeHtml(upgrade.name)}</strong><small>${U.escapeHtml(upgrade.desc)}</small>`;
-        LF.art.icon(button.querySelector('canvas'),upgrade.id);
+        if(isMemory){
+          button.classList.add('memory-card');
+          button.querySelector('strong').textContent='Souvenir · '+upgrade.name;
+        }
+        LF.art.icon(button.querySelector('canvas'),isMemory?upgrade.icon:upgrade.id);
         button.addEventListener('click',()=>{LF.audio.play('select');this.closeModal();game.chooseUpgrade(upgrade.id);});grid.appendChild(button);
+      };
+      for(const option of payload.options.slice(0,offers.length?2:3))renderChoice(option);
+      if(offers.length){
+        let selected=0;
+        renderChoice(offers[selected]);
+        const line=document.createElement('p');
+        line.className='memory-note';
+        line.textContent='Un souvenir de tes parents remplace la troisième carte pour ce choix uniquement.';
+        card.appendChild(line);
+        if(offers.length>1){
+          const cycle=document.createElement('button');
+          cycle.className='ghost-button cycle-memory';
+          const label=()=>{cycle.textContent='Autre souvenir · '+(selected+1)+' / '+offers.length+' →';};
+          cycle.onclick=()=>{selected=(selected+1)%offers.length;grid.lastChild.remove();renderChoice(offers[selected]);label();};
+          label();card.appendChild(cycle);
+        }
       }
       this.showModal(card,{locked:true});
     }
@@ -553,7 +608,8 @@
       const current=LF.storage.data.activeRun;
       const lab=this.draft.mode==='lab';
       let text='Aucun point de reprise disponible. Quitter maintenant effacera la progression de ce combat.';
-      if(lab)text='La simulation sera fermée sans modifier la campagne.';
+      if(game.callbacks.reverse)text='Le défi en cours sera perdu. Ta Légende et ta campagne resteront intactes.';
+      else if(lab)text='La simulation sera fermée sans modifier la campagne.';
       else if(this.storageChanged)text='Une autre fenêtre a modifié la sauvegarde. Quitter rechargera sa version.';
       else if(current?.childId===this.draft.child.id)text='Reprise au début de la vague '+Math.max(1,current.wave)+' du royaume '+(current.realmIndex+1)+'. Les actions suivantes ne seront pas conservées.';
       this.confirm('Retourner au Berceau ?',text,'Quitter la mission',()=>this.showMenu(),false,()=>{
@@ -563,16 +619,26 @@
     }
 
     showPauseModal(game) {
-      if(game.ended||game.pauseReason==='upgrade')return;
+      if(game.ended||['upgrade','chapter'].includes(game.pauseReason))return;
       game.setPaused(true,'manual');
       const lab=this.draft.mode==='lab';
       const card=document.createElement('div');card.className='modal-card';
       card.innerHTML=`<p class="eyebrow">${lab?'LABORATOIRE LIBRE':'MISSION SUSPENDUE'}</p><h3>Pause</h3><p>ZQSD/WASD pour bouger · clic pour tirer · 1 et 2 pour les héritages · R pour la fusion · Espace pour l’esquive.</p><div class="modal-actions"><button class="ghost-button abandon">${lab?'Terminer le test':'Abandonner'}</button><button class="secondary-button return-menu">Retour au Berceau</button><button class="primary-button resume">Reprendre</button></div>`;
       if(window.matchMedia('(pointer:coarse)').matches)card.querySelector('h3 + p').textContent='Stick à gauche pour bouger. Maintiens ● pour viser et tirer. A et B activent les pouvoirs, F la fusion et ↯ l’esquive.';
+      if(game.callbacks.reverse){
+        card.querySelector('.eyebrow').textContent='ARCHIVES INVERSÉES · '+game.cleared+'/3';
+        card.querySelector('h3 + p').textContent=game.objective+' · Geste choisi '+({a:'A',b:'B',fusion:'Fusion'})[game.gift];
+        card.querySelector('.abandon').textContent='Clore le défi';
+      }else if(game.memoryEquipped){
+        const note=document.createElement('p');
+        const memory=LF.story.memories[game.memoryEquipped];
+        note.textContent=memory.name+' · '+memory.desc;
+        card.querySelector('.modal-actions').before(note);
+      }
       card.querySelector('.resume').setAttribute('autofocus','');
       card.querySelector('.resume').addEventListener('click',()=>{this.closeModal();game.setPaused(false);});
       card.querySelector('.return-menu').addEventListener('click',()=>this.confirmReturn(game,true));
-      card.querySelector('.abandon').addEventListener('click',()=>this.confirm(lab?'Terminer le test ?':'Abandonner la mission ?', lab?'Aucun résultat ne sera ajouté à ta dynastie.':'L’héritier sera archivé et cette tentative comptera comme une défaite.',lab?'Terminer':'Abandonner',()=>{this.closeModal();game.end(false);},true,()=>this.showPauseModal(game)));
+      card.querySelector('.abandon').addEventListener('click',()=>this.confirm(game.callbacks.reverse?'Clore le défi ?':lab?'Terminer le test ?':'Abandonner la mission ?',game.callbacks.reverse?'Ton record sera conservé. La campagne et la Légende resteront intactes.':lab?'Aucun résultat ne sera ajouté à ta dynastie.':'L’héritier sera archivé et cette tentative comptera comme une défaite.',lab?'Terminer':'Abandonner',()=>{this.closeModal();game.end(false);},true,()=>this.showPauseModal(game)));
       this.showModal(card,{onEscape:()=>{this.closeModal();game.setPaused(false);}});
     }
 
@@ -624,9 +690,19 @@
       }
       actions.querySelector('.tree').addEventListener('click',()=>this.showDynasty(child.id));
       actions.querySelector('.menu').addEventListener('click',()=>this.showMenu());
+      if(!lab&&saved){
+        const notes=LF.journal.traces({memories:result.memories,chronicles:result.chronicles});
+        if(notes.childElementCount)actions.before(notes);
+        if(persisted.legend){
+          const mirror=document.createElement('button');mirror.className='ghost-button reverse-link';
+          mirror.textContent='Archives inversées →';
+          mirror.onclick=()=>LF.journal.reverseHub(this,persisted.id);
+          actions.appendChild(mirror);
+        }
+      }
       const outcome=node.querySelector('.results-visual');
       outcome.classList.add(result.victory?'victory':'defeat');
-      const stop=LF.render.startRevealAnimation(outcome.querySelector('canvas'),child,lab?'lab':saved?'result':'unsaved');this.onCleanup(stop);
+      const stop=LF.render.startRevealAnimation(outcome.querySelector('canvas'),lab||!saved?child:persisted,lab?'lab':saved?'result':'unsaved');this.onCleanup(stop);
     }
 
     async copyCode(child) {
@@ -663,7 +739,7 @@
         const last=child.runHistory.at(-1);
         const summary=last ? (last.victory?'Victoire':'Défaite')+' · '+(LF.REALMS[last.realm]?.name||'Fracture')+' · Vague '+last.wave+' · '+last.kills+' éliminations.' : 'Aucune mission dans cette archive.';
         memory.textContent=child.education.mentorName+' · '+child.education.eventName+'. '+summary+' Record '+U.formatNumber(child.bestScore)+' · '+child.victories+' V / '+child.defeats+' D.';
-        details.querySelector('.detail-actions').before(memory);
+        details.querySelector('.detail-actions').before(memory,LF.journal.traces(child));
         details.querySelector('.use-parent').addEventListener('click',()=>this.beginFusion('campaign',LF.fusion.childAsOrigin(child)));
         details.querySelector('.copy').addEventListener('click',()=>this.copyCode(child));
         details.querySelector('.delete').addEventListener('click',()=>this.confirm(`Supprimer ${child.name} ?`,'Cette branche disparaîtra des choix de parents. Les descendants déjà créés resteront archivés.','Supprimer',()=>{
@@ -780,6 +856,8 @@
       const n=ids.size;
       const goals=[['Paires archivées',pairs.size,n*(n+1)/2],['Mutations découvertes',found.length,mutations.length],
         ['Boss vaincus',wins.length,LF.REALMS.length],['Rangs d’héritage',ranks,LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+u.maxRank,0)]];
+      const known=LF.journal.allChoices();
+      goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.size,6],['Épreuves du miroir',progression.reverse.best,3]);
       node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>
         '<article><strong>'+value+' / '+max+'</strong>'+name+'<progress aria-label="'+name+'" max="'+max+'" value="'+value+'"></progress></article>').join('');
       node.querySelector('.codex-back').onclick=()=>this.showMenu();

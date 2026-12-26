@@ -73,6 +73,9 @@
 
   function mergeHeirs(existing, incoming, runResult = null) {
     const previous = existing || null;
+    if (previous && ['a', 'b'].some(slot => previous.parents[slot].id !== incoming.parents[slot].id)) {
+      throw new V.ValidationError('cette identité appartient déjà à une autre filiation', 'heir.parents');
+    }
     let history = mergeHistories(previous?.runHistory, incoming.runHistory);
     let resultAdded = false;
     if (runResult && !history.some(entry => historyKey(entry) === historyKey(runResult))) {
@@ -82,6 +85,11 @@
     const merged = {
       ...(previous || {}),
       ...incoming,
+      ...V.sanitizeTraces(previous, incoming, resultAdded ? runResult : null),
+      parents: {
+        a: { ...incoming.parents.a, ...V.sanitizeTraces(previous?.parents.a, incoming.parents.a) },
+        b: { ...incoming.parents.b, ...V.sanitizeTraces(previous?.parents.b, incoming.parents.b) }
+      },
       createdAt: previous?.createdAt || incoming.createdAt || now(),
       updatedAt: now(),
       runHistory: history,
@@ -353,6 +361,29 @@
         return merged.heir;
       }, 'completeRun');
       return transaction.ok ? transaction.result : null;
+    },
+
+    recordReverse(legendId, cleared, gift = '') {
+      if (!this.data.dynasty.some(heir => heir.id === legendId && heir.legend)) {
+        return this._setError(new V.ValidationError('légende introuvable', 'reverse.legendId'));
+      }
+      if (!Number.isInteger(cleared) || cleared < 0 || cleared > 3) {
+        return this._setError(new V.ValidationError('nombre de rencontres invalide', 'reverse.cleared'));
+      }
+      if (cleared === 3 && !V.isGift(gift)) {
+        return this._setError(new V.ValidationError('geste transmis inconnu', 'reverse.gift'));
+      }
+      return this._transaction(data => {
+        const record = data.progression.reverse;
+        if (cleared > record.best || cleared === 3) {
+          record.best = cleared;
+          record.legendId = legendId;
+        }
+        if (cleared === 3) {
+          record.wins = Math.min(1e9, record.wins + 1);
+          record.gift = gift;
+        }
+      }, 'recordReverse').ok;
     },
 
     spendEssence(amount) {
