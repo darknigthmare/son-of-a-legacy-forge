@@ -1,8 +1,9 @@
-const CACHE = 'legacy-forge-v1.6.0';
+const CACHE = 'legacy-forge-v1.7.0';
 const CACHE_PREFIX = 'legacy-forge-';
 const APP_SHELL = './index.html';
 const CORE_ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './icon.svg',
+  './device.css', './quay.css', './assets/ark.webp', './assets/harbour.webp', './src/device.js', './src/quay.js',
   './academy.css', './inheritance.css', './src/academy.js', './src/inheritance.js',
   './assets/sentinels.webp', './assets/swarm.webp', './assets/watchers.webp', './assets/flight.webp', './assets/crossroads.webp',
   './bench.css', './src/bench.js', './src/legend.js', './src/pure.js', './assets/legend.webp', './assets/dive.webp', './assets/guard.webp',

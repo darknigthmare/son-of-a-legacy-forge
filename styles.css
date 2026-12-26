@@ -189,6 +189,7 @@ h1,h2,h3 { font-family: var(--font-display); }
 #gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; outline: none; }
 .hud-layer { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-display); }
 .hud-layer button { pointer-events: auto; }
+.hud-layer .pause-button { width:44px; height:44px; background:#0b0b1bc9; border-color:#ffffff66; }
 .hud-top-left { position: absolute; left: 16px; top: 16px; display: flex; gap: 11px; align-items: center; }
 .portrait-frame { width: 61px; height: 61px; border-radius: 15px; overflow: hidden; border: 1px solid var(--line-bright); background: rgba(0,0,0,.46); }
 .hud-portrait { width: 100%; }

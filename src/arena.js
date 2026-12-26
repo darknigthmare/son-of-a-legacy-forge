@@ -304,6 +304,13 @@
       if (this.touchKnob) this.touchKnob.style.transform = '';
     }
 
+    // Même base que le laboratoire, sans créer de scène ni attacher les commandes.
+    static previewPlayer(child) {
+      const state={child,width:0,height:0,legacyRanks:{vitality:0,power:0,resonance:0}};
+      ArenaGame.prototype.setupPlayer.call(state);
+      return state.player;
+    }
+
     setupPlayer() {
       const stats = this.child.stats;
       const mutation = this.child.mutation?.effect;
@@ -410,6 +417,7 @@
         if (this.paused || this.ended) return;
         this.keys.add(event.code);
         if (event.repeat) return;
+        if (event.code === 'KeyJ') this.firstShot();
         if (event.code === 'Digit1' || event.code === 'Numpad1') this.castAbility('a');
         if (event.code === 'Digit2' || event.code === 'Numpad2') this.castAbility('b');
         if (event.code === 'KeyR') this.castFusion();
@@ -427,13 +435,14 @@
       this.bind(this.canvas, 'pointercancel',()=>{this.mouse.active=this.mouse.down=false;});
       this.bind(this.canvas, 'pointerdown', event => {
         event.preventDefault();
+        if (this.paused || this.ended) return;
         this.canvas.focus();
         if (event.pointerType !== 'mouse') return;
         const rect = this.canvas.getBoundingClientRect();
         this.mouse.x = (event.clientX - rect.left) * this.width / rect.width;
         this.mouse.y = (event.clientY - rect.top) * this.height / rect.height;
         this.mouse.active = true;
-        if (event.button === 0) this.mouse.down = true;
+        if (event.button === 0) { this.mouse.down = true; this.firstShot(); }
         if (event.button === 2) this.castAbility('a');
       });
       this.bind(window, 'pointerup', event => { if (event.button === 0) this.mouse.down = false; });
@@ -447,6 +456,7 @@
       };
       if(this.resizeSurface)this.bind(window,'resize',this.resizeSurface);
       this.bind(window, 'blur', autoPause);
+      this.bind(document, 'freeze', autoPause);
       this.bind(document, 'visibilitychange', () => { if (document.hidden) autoPause(); });
       this.canvas.style.touchAction = 'none';
       this.setupTouchControls();
@@ -496,7 +506,7 @@
           event.preventDefault();
           if(this.paused||this.ended||action==='basic'&&this.touchShotId!==null)return;
           button.setPointerCapture?.(event.pointerId);
-          if(action==='basic'){this.touchBasic=true;this.touchShotId=event.pointerId;}
+          if(action==='basic'){this.touchBasic=true;this.touchShotId=event.pointerId;this.firstShot();}
           if(action==='a')this.castAbility('a',true);
           if(action==='b')this.castAbility('b',true);
           if(action==='fusion')this.castFusion(true);
@@ -724,6 +734,12 @@
       }else this.auraTickTimer=0;
     }
 
+    // Un appui court peut commencer et finir entre deux images, surtout sur mobile.
+    // Le premier tir et le maintien partagent le même délai de recharge.
+    firstShot() {
+      if(this.running && !this.paused && !this.ended && this.player.fireTimer<=0)this.basicAttack();
+    }
+
     basicAttack() {
       const p=this.player;
       p.fireTimer=p.fireRate;
@@ -943,7 +959,7 @@
           LF.story.crossed(this,p);
           const before=this.player.hp;
           this.processingShots=true;
-          this.damagePlayer(p.damage,p.source);
+          this.damagePlayer(p.damage,p.source,p);
           this.processingShots=false;
           const drained=before-this.player.hp;
           if(p.leech&&drained>0&&p.source&&!p.source.dead){

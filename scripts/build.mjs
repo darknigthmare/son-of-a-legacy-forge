@@ -28,9 +28,10 @@ const scriptSources = [
   'src/inheritance.js',
   'src/bench.js',
   'src/academy.js',
+  'src/device.js', 'src/quay.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm','ark','harbour'].map(name => 'assets/' + name + '.webp');
 const tracks = ['cradle','embers','depths','siege'].map(name=>'assets/'+name+'.mp3');
 const copiedFiles = [
   ...tracks,
@@ -40,7 +41,7 @@ const copiedFiles = [
   'expansion.css',
   'bench.css',
   'inheritance.css',
-  'academy.css',
+  'academy.css', 'device.css', 'quay.css',
   'manifest.webmanifest',
   'icon.svg',
   'sw.js'
@@ -61,7 +62,11 @@ const icon = await readFile(join(root, 'icon.svg'), 'utf8');
 const benchCss = await readFile(join(root,'bench.css'),'utf8');
 const academyCss = await readFile(join(root,'academy.css'),'utf8');
 const inheritanceCss = await readFile(join(root,'inheritance.css'),'utf8');
+const deviceCss = await readFile(join(root,'device.css'),'utf8');
+const quayCss = await readFile(join(root,'quay.css'),'utf8');
 let standalone = index
+  .replace('<link rel="stylesheet" href="device.css" />', () => '<style>\n' + deviceCss + '\n</style>')
+  .replace('<link rel="stylesheet" href="quay.css" />', () => '<style>\n' + quayCss + '\n</style>')
   .replace('<link rel="stylesheet" href="academy.css" />', () => '<style>\n' + academyCss + '\n</style>')
   .replace('<link rel="stylesheet" href="inheritance.css" />', () => '<style>\n' + inheritanceCss + '\n</style>')
   .replace('<link rel="stylesheet" href="bench.css" />', () => '<style>\n' + benchCss + '\n</style>')
@@ -90,7 +95,7 @@ for (const path of images) {
   standalone = standalone.replaceAll(path, 'data:image/webp;base64,' + data.toString('base64'));
 }
 
-if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="(?:styles|bench|expansion|academy|inheritance)\.css"/.test(standalone)) {
+if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="(?:styles|bench|expansion|academy|quay|device|inheritance)\.css"/.test(standalone)) {
   throw new Error('La génération autonome contient encore des dépendances externes.');
 }
 

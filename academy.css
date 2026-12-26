@@ -168,3 +168,90 @@
 @media (orientation:landscape) and (max-height:460px) {
   .academy-match .wave-label { font-size:clamp(9px,1.55vw,12px); padding:1px 5px; }
 }
+
+/* Relais de gardiens */
+.academy-controls .relay-setup:not([hidden]) {
+  display:grid;
+  min-width:0;
+  gap:9px;
+  grid-column:1/-1;
+}
+.relay-setup label { min-width:0; }
+.relay-lineup {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:0;
+  gap:8px;
+  list-style:none;
+}
+.journal .relay-lineup li {
+  display:grid;
+  grid-template-rows:auto 1fr;
+  justify-items:center;
+  text-align:center;
+  font-weight:600;
+  font-size:12px;
+  color:#ffe3a2;
+  line-height:1.2;
+}
+.relay-lineup canvas { width:min(80%,74px); height:auto; }
+.relay-lineup li + li { border-left:1px solid var(--line-bright); }
+.relay-report { max-width:1100px; overflow-wrap:anywhere; }
+.relay-report h2 { font-size:clamp(28px,4vw,48px); line-height:1.08; margin:0 0 8px; }
+.relay-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.relay-stage {
+  display:grid;
+  align-content:start;
+  justify-items:center;
+  text-align:center;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid #736086;
+  background:radial-gradient(ellipse at 50% 20%,#443056,#16172d 75%);
+}
+.relay-stage.relay-active {
+  border-color:#ffd98e;
+  background:radial-gradient(ellipse at 50% 20%,#694442,#221b36 75%);
+}
+.relay-stage canvas { width:min(70%,162px); height:auto; filter:drop-shadow(0 10px 12px #080718); }
+.relay-stage h3 { font-size:clamp(16px,1.52vw,22px); margin:6px 0; }
+.relay-stage p { margin:0; font-size:14px; }
+.relay-report .academy-rank { color:#9ffbe9; font-weight:700; }
+.relay-comparison { padding-bottom:12px; }
+.relay-comparison h3 { font-size:clamp(21px,2.1vw,28px); }
+.relay-comparison table {
+  width:100%;
+  table-layout:fixed;
+  border-collapse:collapse;
+  margin-bottom:10px;
+  background:#131429;
+  font-size:clamp(13px,1.4vw,16px);
+  font-variant-numeric:tabular-nums;
+}
+.relay-comparison :is(caption,th,td) { text-align:left; padding:8px 12px; }
+.relay-comparison caption { color:#ced3eb; }
+.relay-comparison th { color:#ffe3a2; font-family:var(--font-display); }
+.relay-comparison tbody tr:nth-child(odd) { background:#211f3a; }
+.relay-comparison td:last-child { color:#a1ffef; }
+.high-contrast .relay-comparison :is(th,td) { border:1px solid #fff; color:white; }
+@media (min-width:521px) and (max-width:980px) {
+  .academy-controls .relay-setup:not([hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .relay-setup label:last-child { grid-column:1/-1; }
+  .academy-controls :is(.academy-tempo,.academy-start) { grid-row:4; }
+  .academy-controls:not(:has(.relay-setup:not([hidden]))) :is(.academy-tempo,.academy-start) { grid-row:auto; }
+}
+@media (max-width:760px) {
+  .relay-flow { grid-template-columns:1fr; gap:8px; margin:12px 0; }
+  .relay-stage {
+    display:flex;
+    text-align:left;
+    align-items:center;
+    padding:9px;
+    gap:10px;
+  }
+  .relay-stage canvas { width:clamp(52px,16vw,84px); }
+  .relay-stage h3 { margin:2px 0; }
+  .relay-comparison :is(th,td) { padding:7px 5px; }
+  .relay-report .academy-actions button { min-width:45%; }
+  .relay-report .academy-actions .relay-next { width:100%; }
+}

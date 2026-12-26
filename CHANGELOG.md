@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 1.7.0 — 2026-12-26
+
+- [Le Dernier quai](docs/QUAI.md) donne une suite jouable à la rencontre du Refuge et de l’Aube dispersée. Défendez la coque ou escortez le navire dans deux décors inédits. Quatre sceaux et deux lettres attendent la dynastie.
+- [Relais de l’Académie](docs/ACADEMIE.md) avec trois gardiens distincts, PV conservés, équipement fixe et comparaison des tentatives. Huit gardiens ouverts donnent 336 ordres possibles.
+- [Ralenti du Laboratoire](docs/LABORATOIRE.md) pour revoir jusqu’à trois secondes avant la dernière blessure. Le lecteur retrouve la source du coup et propose quatre vitesses, un curseur et une avance image par image.
+- [Comparaison des lignées](docs/HERITAGE.md) dans l’arbre. Épinglez deux héritiers, filtrez les écarts, consultez la rencontre familiale prévue et envoyez le duo au laboratoire ou à la forge.
+- [Diagnostic mobile](docs/MOBILE.md) accessible depuis les réglages. Une séance de 30 secondes mesure les commandes, les images et les changements d’orientation sans toucher à la sauvegarde. Les appuis brefs tirent dès la pression.
+- Deux planches WebP ajoutent quatre états du navire et deux décors. Le contraste renforcé conserve les repères sur fond uni. Les réglages exposent également la qualité moyenne.
+- Le schéma 6 conserve les sauvegardes de la 1.6. Les sceaux du quai utilisent le registre des découvertes. Les épingles restent dans l’onglet.
+- La pause réagit au gel de la page. Le son peut reprendre sur un geste quand le navigateur signale une interruption. La synthèse reste limitée aux voix françaises locales.
+
 ## 1.6.0 — 2026-12-26
 
 - [Académie des gardiens](docs/ACADEMIE.md) avec huit adversaires et vingt-quatre exercices. Après une première rencontre, entraînez-vous au duel ou à la lecture des cinq salves.

@@ -657,6 +657,8 @@
     }
 
     confirmReturn(game,fromPause=false) {
+      if(game.callbacks.device)return LF.device.pause(this,game);
+      if(game.callbacks.quay)return LF.quay.pause(this,game);
       if(game.callbacks.academy)return LF.academy.pause(this,game);
       if(game.callbacks.expansion)return LF.expansion.confirmReturn(this,game,fromPause);
       game.setPaused(true,'menu');
@@ -756,6 +758,7 @@
       if(!lab&&saved){
         const notes=LF.journal.traces({memories:result.memories,chronicles:result.chronicles});
         if(notes.childElementCount)actions.before(notes);
+        LF.quay.link(this,actions,persisted);
         if(persisted.legend){
           const mirror=document.createElement('button');mirror.className='ghost-button reverse-link';
           mirror.textContent='Archives inversées →';
@@ -782,6 +785,7 @@
     showDynasty(preselectId=null) {
       const node=this.mount(this.template('dynastyTemplate'),'dynasty','ARCHIVES DU BERCEAU — CONSULTATION');
       const dynasty=LF.storage.data.dynasty;
+      if(!dynasty.length)LF.inheritance.pins(this,[]);
       const stats=LF.storage.data.statistics;
       const summary=[['HÉRITIERS',dynasty.length],['GÉNÉRATION MAX',`G${stats.highestGeneration||0}`],['VICTOIRES',stats.victories||0],['MEILLEUR SCORE',U.formatNumber(stats.bestScore||0)],['MUTATIONS',stats.mutationsFound?.length||0]];
       node.querySelector('.dynasty-summary').innerHTML=summary.map(([l,v])=>`<div class="summary-tile"><small>${l}</small><strong>${v}</strong></div>`).join('');
@@ -805,6 +809,8 @@
         lanes.appendChild(lane);
       }
       const showDetails=(child,focus=false)=>{
+        // Rééquiper une branche remplace les fiches du stockage après écriture.
+        child=LF.storage.data.dynasty.find(entry=>entry.id===child.id)||child;
         lanes.querySelectorAll('.heir-node').forEach(card=>{
           const selected=card.dataset.id===child.id;
           card.classList.toggle('selected',selected);
@@ -883,7 +889,7 @@
 
     showSettings() {
       const card=document.createElement('div');card.className='modal-card';card.tabIndex=-1;
-      card.innerHTML='<p class="eyebrow">RÉGLAGES</p><h3>Confort et accessibilité</h3><p>Ces préférences sont enregistrées avec la dynastie.</p><div class="settings-grid"><div class="setting-row"><span><strong>Son</strong><small>Musique, voix et effets stéréo</small></span><button class="ghost-button toggle-button sound-setting"></button></div><div class="setting-row"><span><strong>Mouvements réduits</strong><small>Supprime les animations non essentielles</small></span><button class="ghost-button toggle-button motion-setting"></button></div><div class="setting-row"><span><strong>Contraste renforcé</strong><small>Éclaircit les textes et les contours</small></span><button class="ghost-button toggle-button contrast-setting"></button></div><label class="setting-row"><span><strong>Qualité des effets</strong><small>Adapte les particules aux performances de l’appareil</small></span><select class="quality-setting"><option value="auto">Automatique</option><option value="high">Élevée</option><option value="low">Économie</option></select></label></div><div class="modal-actions"><button class="primary-button close-settings">Terminé</button></div>';
+      card.innerHTML='<p class="eyebrow">RÉGLAGES</p><h3>Confort et accessibilité</h3><p>Ces préférences sont enregistrées avec la dynastie.</p><div class="settings-grid"><div class="setting-row"><span><strong>Son</strong><small>Musique, voix et effets stéréo</small></span><button class="ghost-button toggle-button sound-setting"></button></div><div class="setting-row"><span><strong>Mouvements réduits</strong><small>Supprime les animations non essentielles</small></span><button class="ghost-button toggle-button motion-setting"></button></div><div class="setting-row"><span><strong>Contraste renforcé</strong><small>Éclaircit les textes et les contours</small></span><button class="ghost-button toggle-button contrast-setting"></button></div><label class="setting-row"><span><strong>Qualité des effets</strong><small>Adapte les particules aux performances de l’appareil</small></span><select class="quality-setting"><option value="auto">Automatique</option><option value="high">Élevée</option><option value="medium">Moyenne</option><option value="low">Économie</option></select></label></div><div class="modal-actions"><button class="primary-button close-settings">Terminé</button></div>';
       const bindToggle=(selector,key,label)=>{
         const button=card.querySelector(selector);
         const render=()=>{const value=Boolean(LF.storage.data.settings[key]);button.textContent=value?label+' : activé':label+' : désactivé';button.setAttribute('aria-pressed',String(value));};
@@ -925,6 +931,7 @@
       const quality=card.querySelector('.quality-setting');quality.value=LF.storage.data.settings.quality||'auto';
       quality.addEventListener('change',()=>{LF.storage.data.settings.quality=quality.value;if(!LF.storage.save()){quality.value=LF.storage.data.settings.quality||'auto';this.saveError('Le réglage n’a pas pu être enregistré.');}});
       card.querySelector('.close-settings').addEventListener('click',()=>this.closeModal());
+      LF.device.add(this,card);
       this.showModal(card);
     }
 
@@ -978,6 +985,7 @@
       goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.length,6],['Épreuves du miroir',progression.reverse.best,3]);
       goals.push(['Gardiens à l’Académie',guardians.size,8],['Héritages croisés',meetings.length,3],
         ['Décisions des deux familles',choices.size-known.length,6]);
+      goals.push(['Dernier quai · sceaux',LF.quay.count(progression),4]);
       const expedition=progression.expansion;
       goals.push(['Royaumes perdus · vagues',expedition.best,12],['Gardiens secrets',expedition.secrets.length,2],['Dénouements',expedition.endings.length,3]);
       node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>

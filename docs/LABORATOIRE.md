@@ -1,4 +1,4 @@
-# Laboratoire de combat · édition 1.6
+# Laboratoire de combat · édition 1.7
 
 [Retour au jeu](../README.md) · [Bible](BIBLE_JEU.md) · [Guide des fusions](FUSIONS.md) · [Les douze doubles](DOUBLES.md)
 
@@ -11,11 +11,35 @@ Dans **Laboratoire libre**, choisis **Comparer en combat**. Les deux héritiers 
 3. Lance le duel. Règle la vitesse de lecture, mets les deux combats en pause ou choisis **Voir le bilan** pour calculer la suite. **Rejouer** redémarre la même expérience. **Modifier le duel** permet de changer les paramètres.
 4. Dans **Partager ou charger un duel ou une série**, copie le code `LAB1-` pour reproduire les deux combats dans la même édition du jeu. Le code inclut les fiches des deux héritiers, leurs équipements et leurs références parentales. Les historiques de missions, la réserve d’Essence, les préférences et la reprise de campagne en sont exclus. Un duo chargé reste disponible jusqu’à la fermeture du banc ou au prochain import.
 
+## Revoir les trois secondes décisives
+
+Sélectionne **Voir le bilan**, puis **Dernier coup** sous le nom du sujet à étudier. Dans une série, utilise le raccourci de A ou B dans **Détail par graine** pour consulter directement le ralenti de ce terrain. Le bouton de la graine reste disponible pour rejouer le duel complet. La fermeture du ralenti ramène au bilan ou au classement intact.
+
+Le laboratoire identifie la dernière attaque qui retire réellement des PV. Une esquive réussie, un bouclier, une absorption ou des soins ultérieurs ne déplacent pas ce repère. La blessure peut avoir précédé une victoire de plusieurs secondes. Une tentative sans perte de PV indique **Indemne**. Une blessure avant la troisième seconde raccourcit la séquence au temps disponible.
+
+La lecture s’arrête à l’impact. Le panneau précise le nom de l’adversaire, le type d’attaque, l’instant, les PV avant et après le coup et l’issue du combat entier. Un anneau plein suit ton héros. L’adversaire est entouré de pointillés tant qu’il reste visible. Un repère jaune suit le projectile qui blessera le héros, même au milieu d’une salve. Lors d’une attaque de zone, le cercle du choc apparaît à l’impact. Décoche **Repères** pour examiner la scène seule.
+
+| Action | Commande tactile ou souris | Clavier |
+|---|---|---|
+| Lire, suspendre, revoir | Bouton central | Espace sur le curseur ou le bouton de lecture |
+| Régler la vitesse | Sélecteur × ⅛, × ¼, × ½ ou × 1 | Tabulation puis flèches sur le sélecteur |
+| Examiner un instant | Faire glisser le curseur | Début et Fin pour les bornes |
+| Avancer ou reculer d’un pas de 1/60 s | +1 ou −1 | Flèches droite et gauche |
+| Avancer ou reculer de 0,5 s | Faire glisser le curseur | Maj + flèche droite ou gauche |
+| Fermer | Fermer | Échap |
+
+Par défaut, trois secondes au quart de la vitesse durent douze secondes de lecture. En mouvements réduits, le lecteur attend **Lire** et retire la traînée des tirs. Un changement d’onglet suspend la lecture. Le calcul du combat se fait localement par tranches. Avant d’afficher les images, le laboratoire vérifie que la même fiche et la même graine reproduisent le relevé initial. En cas d’écart, la séquence reste masquée et le bilan initial est conservé.
+
+### Deux exemples à essayer
+
+- **Observer une onde de choc.** Avec la forge rapide de A, Pyra puis Nyx, garde la graine de combat `PRISME`, le pilote mobile avec pouvoirs, le Sceau d’ambre et la vague 8. La dernière onde de la Gueule touche Nyra à 6,75 s. Reviens juste avant l’impact et observe la distance au gardien. Le ralenti commence à 3,75 s.
+- **Isoler un projectile.** Garde le duo, passe à la vague 4 et choisis le pilote fixe. Le tir de Null blesse Nyra à 2,05 s. Remonte jusqu’au début de la vague et suis ce tir dans la salve.
+
 ## Comparer sur plusieurs terrains
 
 Sélectionne le même héritier pour A et B. Garde son sceau à gauche, change uniquement l’équipement de droite et observe l’effet annoncé. Choisis la vague 8 et **5 graines**, puis **Lancer la série**. Compte dix combats. Chaque essai repart avec les PV complets, les mêmes conditions de terrain et les capacités disponibles. Tu peux interrompre le calcul avant la fin. Les résultats d’une série interrompue sont écartés.
 
-La première graine est celle du duel. Les suivantes sont calculées à partir de son texte. En passant de trois à cinq puis dix graines, tu retrouves tous les premiers terrains dans le même ordre. Coche **Inclure les 12 doubles** pour confronter tes deux candidats à douze héritiers de référence de la forge rapide. Chaque double utilise deux fois la même Origine. Le classement comporte alors quatorze sujets pour 42, 70 ou 140 combats. Même si un double est identique à ton candidat, sa référence reste visible.
+La première graine est celle du duel. Les suivantes sont calculées à partir de son texte. En passant de trois à cinq puis dix graines, tu retrouves tous les premiers terrains dans le même ordre. Coche **Inclure les 12 doubles** pour confronter tes deux candidats à douze héritiers de référence de la forge rapide. Chaque double utilise deux fois la même Origine. Le classement comporte alors quatorze sujets pour 42, 70 ou 140 combats. Même si un double est identique à ton candidat, sa référence reste visible. Dans **Revoir les coups reçus par les doubles**, sélectionne un double par son rang, puis l’une des graines proposées.
 
 ### Comprendre le classement
 
@@ -27,7 +51,7 @@ Les cartes A et B affichent aussi l’intervalle entre leur victoire la plus rap
 
 ### Réutiliser les résultats
 
-- **Exporter les combats (CSV)** télécharge un tableau UTF-8 séparé par des points-virgules. Chaque ligne associe un sujet et une graine à ses réglages, son rang et son relevé. Les nombres utilisent la virgule décimale. Le fichier indique les noms des héros.
+- **Exporter les combats (CSV)** télécharge un tableau UTF-8 séparé par des points-virgules. Chaque ligne associe un sujet et une graine à ses réglages, son rang et son relevé. Les cinq dernières colonnes indiquent le pas du dernier coup, le type d’attaque, l’adversaire et les PV avant et après la blessure. Divise le pas par 60 pour obtenir le temps en secondes. Les cases restent vides si le héros est indemne. Les nombres utilisent la virgule décimale. Le fichier indique les noms des héros.
 - **Copier la série** produit un code `LAB2-` contenant le duo, les équipements, les règles, le nombre de graines et le choix des douze doubles. Colle-le dans la zone de partage puis choisis **Charger le code** et **Lancer la série**. Les combats sont recalculés localement. Un code importé ne peut imposer ni classement ni récompense.
 - Les codes `LAB1-` conservent leur fonction de duel. Utilise la même édition pour des comparaisons reproductibles. Les règles de combat et les équipements peuvent évoluer d’une version à l’autre.
 
@@ -59,4 +83,4 @@ Le banc utilise le moteur de l’arène à pas fixe de 1/60 s dans un terrain lo
 
 Les simulations ont des générateurs locaux distincts pour la composition de la vague, les entrées, les apparitions secondaires, les décisions du gardien, les effets de combat et le dessin. Un critique du héros ne change pas la destination de la prochaine téléportation du Progéniteur. Le terrain et les reliques ont la même graine. Les effets des héros, les déplacements, les critiques et la durée de survie des invocateurs peuvent ensuite faire diverger le déroulement.
 
-La comparaison ne crée aucun point de reprise et n’inscrit aucune victoire ou défaite. Le banc n’accorde aucune Essence. Les combats sont silencieux et n’enregistrent aucune commande de jeu. Le calcul d’une série utilise une seule arène à la fois et rend régulièrement la main au navigateur. Fermer le laboratoire arrête le calcul. Le contrôle automatisé se lance avec `node --test tests/bench.test.mjs tests/series.test.mjs`.
+La comparaison ne crée aucun point de reprise et n’inscrit aucune victoire ou défaite. Le banc n’accorde aucune Essence. Les combats sont silencieux et n’enregistrent aucune commande de jeu. Le calcul d’une série utilise une seule arène à la fois et rend régulièrement la main au navigateur. La relecture conserve au plus 181 états visuels, bornes comprises, pour le sujet consulté. Fermer le laboratoire arrête le calcul. Le contrôle automatisé se lance avec `node --test tests/bench.test.mjs tests/series.test.mjs tests/replay.test.mjs`.

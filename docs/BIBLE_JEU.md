@@ -1,12 +1,12 @@
 # SON OF A…! — Legacy Forge
 
-## Bible du jeu · édition de conception 1.6.0
+## Bible du jeu · édition de conception 1.7.0
 
 > **Que transmettrait un héros qui n’a jamais gagné ?**
 >
 > Une défaite peut devenir le premier souvenir d’une dynastie.
 
-Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. La 1.5 relie les fins de l’expédition aux familles, introduit la troisième forme et les ultimes des doubles et ouvre le laboratoire comparatif. La 1.6 développe les conflits entre deux témoignages, les faiblesses et les équipements. Elle ouvre les entraînements et les séries comparatives. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
+Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. La 1.5 relie les fins de l’expédition aux familles, introduit la troisième forme et les ultimes des doubles et ouvre le laboratoire comparatif. La 1.6 développe les conflits entre deux témoignages, les faiblesses et les équipements. Elle ouvre les entraînements et les séries comparatives. La 1.7 relie l’arbre, la forge et les outils d’entraînement. Deux des six décisions de famille débouchent sur un combat facultatif. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
 
 | Repère | Ce que le lecteur peut en déduire |
 |---|---|
@@ -394,6 +394,23 @@ Chaque décision a deux suites, devant la Gueule puis la Couronne. Le petit-enfa
 
 ![Le dernier quai](../PREVIEWS/quai-1.6.jpg)
 
+### Le serment des dormeurs
+
+**En jeu.** La décision du [Dernier quai](QUAI.md) engage l’enfant. La première récolte ou la première terre sont les premières nouvelles que les dormeurs envoient après leur réveil. Leur lettre reste dans les Chroniques après la mission. La lettre destinée à la génération suivante garde son propre texte et son propre destinataire.
+
+| Voie | Geste demandé | Risque | Sceau d’or |
+|---|---|---|---|
+| Les racines du ciel | Sortir du centre pour atteindre les fleurs avant leur fermeture | La coque reste seule pendant la cueillette. Le retour de sève repousse les agresseurs. | Récolter les trois fleurs et tenir 26 secondes. |
+| Le passage des phares | Suivre le navire pour lui donner du vent et viser en mouvement | Quitter le cercle arrête le navire tandis que le temps et les assauts continuent. | Atteindre le troisième phare en 23 secondes au plus. |
+
+Une branche déjà archivée dans la 1.6 peut rejoindre le quai dès l’ouverture du journal. Un héros ayant perdu sa campagne peut sauver les dormeurs. La difficulté vient du coût des déplacements. La mort du pilote ou la perte de la coque autorise une nouvelle tentative avec le même équipement. Le jeu sépare l’apprentissage de ces gestes des gains d’Essence.
+
+![Escorte du navire au premier phare](../PREVIEWS/phares-1.7.jpg)
+
+### Préparer une descendance
+
+**En jeu.** Deux épingles conservent les branches d’un même profil pendant la session de l’onglet. D’abord lire les témoins, puis les faiblesses et les protections. Les valeurs de combat de niveau 1 isolent le rôle de l’équipement. L’aperçu familial donne une synergie et une rencontre possible. La graine et les décisions d’éducation restent à choisir. Le duo quitte l’arbre pour un essai sur copies ou pour commencer une forge, avec confirmation si une campagne est en cours.
+
 ### Choisir le prix de l’héritage
 
 **En jeu.** À la révélation, la fiche indique quel parent a transmis la faiblesse lorsque cette information est connue. Le Sceau d’ambre protège les nouvelles lignées et les anciennes sauvegardes. Le Croc solaire augmente les dégâts de base de 6 %. Les Bottes du vent augmentent la vitesse de 7 %. Retirer le Sceau active le défaut. Une mutation compatible l’annule et toute autre mutation le réduit de moitié. Le Codex détaille la mutation protectrice de chaque Origine.
@@ -406,11 +423,17 @@ Un enfant de Pyra qui hérite de Surchauffe ralentit de 10 % lorsque ses deux po
 
 Le duel libre s’achève à la mort du gardien ou de la copie du joueur. Les deux exercices d’esquive demandent de traverser cinq salves et les derniers projectiles. Le degré avancé change la situation initiale dans les Fractures et reproduit la deuxième phase des cinq gardiens des Royaumes perdus. Le ralenti à 70 % donne du temps pour lire une attaque. Le bilan conserve un essai précédent pour la répétition immédiate. Un rang d’entraînement ne débloque ni Essence ni progression de campagne.
 
+**Relais.** Trois gardiens distincts, un héritier, un seul équipement. L’ordre modifie le risque. Une épreuve de projectiles après la Gueule coûte davantage si le joueur y arrive blessé. Les PV exacts passent d’un duel à l’autre. Les délais repartent à zéro. Un nouvel essai peut reproduire, inverser ou décaler le trio. Les deux derniers bilans se comparent jusqu’à la sortie.
+
 ![Une séance à l’Académie](../PREVIEWS/academie-1.6.jpg)
 
 ### Comparer sans confondre vitesse et victoire
 
 **En jeu.** Le [Laboratoire](LABORATOIRE.md) utilise les mêmes graines de rencontre pour chaque sujet. Pour isoler une variable, conserver la même identité de part et d’autre et modifier seulement son équipement. Pour comparer une nouvelle paire au reste de la forge, ajouter les douze doubles. Une série de dix graines comprend alors 140 combats. Le taux de victoire prime sur le temps médian des seules victoires. Perdre rapidement ne donne aucun avantage au classement. Un code LAB2 permet de recalculer la série, un fichier CSV conserve les résultats par graine. Les codes LAB1 ouvrent toujours les duels.
+
+**Dernier coup.** Le laboratoire reconstruit le combat avec la même graine et les mêmes règles. Le joueur peut faire défiler les trois secondes avant le dernier dégât réellement subi, lire la perte de PV et isoler la zone, le projectile ou le contact. Si le combat a été indemne, le lecteur le signale. L’activation des mouvements réduits garde la lecture à l’arrêt jusqu’à la demande du joueur.
+
+![Dernier coup de la Gueule](../PREVIEWS/impact-1.7.jpg)
 
 ### Contrôles de continuité
 
@@ -513,13 +536,17 @@ Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d�
 - Après la Concorde, forger un enfant, recharger puis relire son témoignage. Vérifier la réaction à une Chronique et l’archive de la branche.
 - Tourner l’écran avec deux doigts en jeu, relâcher les commandes et suspendre. Vérifier que le tir et le mouvement s’arrêtent et que la reprise ne change pas les coordonnées.
 
-### Ordre de développement conseillé après la 1.6.0
+### Évaluer les commandes sur l’appareil
 
-1. **Tester les appareils physiques.** Jouer la même sauvegarde sur un Android et un iPhone, puis comparer la lisibilité, les délais de commande, l’audio et la reprise après verrouillage.
-2. **Donner une suite jouable aux décisions.** Dans le Dernier quai, faire défendre la coque enracinée ou escorter le navire libéré, selon la réponse de l’enfant.
-3. **Proposer un relais de gardiens.** Enchaîner trois rencontres de l’Académie avec les PV restants et comparer les parcours à équipement constant.
-4. **Rejouer les secondes décisives.** Dans le Laboratoire, relancer une graine jusqu’au dernier coup reçu et ralentir les trois secondes qui le précèdent.
-5. **Comparer les branches de l’arbre.** Épingler deux héritiers et afficher côte à côte leurs témoins, leurs mutations et les effets de leur équipement.
+Le [diagnostic mobile](MOBILE.md) emploie la même paire et la même graine pour chaque essai. Les mesures d’intervalle entre images et de délai de dessin aident à repérer une régression. L’écoute, le confort sur un écran réel et le retour après verrouillage restent des essais matériels. Les résultats restent dans la séance, que le joueur peut copier.
+
+### Ordre de développement conseillé après la 1.7.0
+
+1. **Éprouver le jeu sur Android et iPhone.** Reprendre la même sauvegarde importée, tester deux doigts, blocage écran, écoute réelle et dix minutes de combat. Comparer les relevés du diagnostic.
+2. **Jouer les deux autres conflits familiaux.** Donner à la clef un défi de passage et à la lanterne une recherche nocturne, avec une mission différente pour chaque décision.
+3. **Relier les deux routes du quai.** Après les quatre sceaux, réunir les enfants des deux navires et leur faire choisir la prochaine destination du Verger.
+4. **Transformer une blessure en exercice.** Depuis le ralenti, tenter soi-même une esquive à la place du pilote puis comparer les PV préservés.
+5. **Donner une mémoire au relais.** Garder le meilleur passage de chaque trio à équipement constant et montrer les progrès du joueur pour chaque gardien.
 
 ## Sources et continuité
 

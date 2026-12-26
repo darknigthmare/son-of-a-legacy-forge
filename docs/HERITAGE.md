@@ -1,4 +1,4 @@
-# Les voix de la lignée · 1.6
+# Les voix de la lignée · 1.7
 
 [Arbre et bible](BIBLE_JEU.md) · [Traverser les Royaumes perdus](EXPANSION.md) · [Inventaire](PROGRESSION.md)
 
@@ -16,6 +16,20 @@
 2. Choisis **Forger sa descendance**, puis le second parent et l’éducation. La révélation donne la parole au nouvel enfant. L’objet transmis et les souvenirs de combat ont des rôles différents. Les objets des dénouements influencent le récit sans modifier les statistiques.
 3. En campagne, chaque Chronique présente une scène liée à la famille. Les deux décisions ont chacune leur réplique. Tu peux toujours passer une scène. La première décision prise reste celle du personnage lors d’une revanche.
 4. Dans l’arbre, **Voir la fiche** permet de relire les réponses choisies. Dans les Royaumes perdus, ouvre un dénouement déjà découvert pour retrouver ses témoins locaux.
+
+## Comparer deux branches
+
+1. Dans l’arbre, sélectionne un héritier puis **Épingler en A**. Ouvre une autre branche et choisis **Épingler en B**. Les deux listes sous l’arbre permettent aussi de choisir directement par nom, génération, graine et numéro dans les archives. Elles excluent le héros de l’autre colonne.
+2. Ouvre **Comparer**. **Héritage** montre l’équipement, la mutation, la faiblesse et son effet réel après compensation. Le tableau sépare les témoins des deux parents, même s’ils ont transmis le même dénouement. Les fins personnelles et la rencontre des deux registres ont leurs propres lignes.
+3. **Combat** présente les quatre attributs sur 13, les PV, les dégâts et la vitesse de base, les critiques, les délais de recharge, la fusion, l’ultime et la forme légendaire. Les valeurs sont calculées au niveau 1, avec l’équipement porté et sans carte ni rang permanent, comme au laboratoire. Un effet conditionnel, par exemple un ralentissement à faible santé, se lit dans **Héritage**. Chaque écart chiffré vaut B moins A. Un délai plus court peut donc être favorable.
+4. **Famille** détaille les parents, le nombre d’enfants directs archivés, les affinités, l’éducation, les souvenirs reçus ou à transmettre, les Chroniques et les résultats. En bas du tableau, une projection indique la synergie du duo et la rencontre possible pour un futur enfant. **Préparer ce duo à la forge** place les parents en A et B. Si un brouillon ou une partie est déjà en cours, une confirmation précède son remplacement.
+5. Active **Écarts seuls** pour masquer les lignes identiques. Un portrait ramène à sa branche. **Essayer au laboratoire** ouvre les deux héros dans le même ordre. Le laboratoire travaille sur des copies et permet le retour à la comparaison.
+
+Au clavier, utilise Tab pour atteindre les listes et les boutons. Dans la fenêtre de comparaison, Tab donne aussi accès au tableau déroulant. Échap ferme la fenêtre. **Inverser** échange les deux colonnes. **Effacer** retire les épingles sans supprimer les héritiers.
+
+Les épingles restent dans cet onglet après un rechargement si le navigateur autorise le stockage de session. Elles sont indépendantes de la sauvegarde, de son export et des codes génétiques. Si la session est indisponible, les épingles restent en mémoire jusqu’au rechargement. Retirer un héros des archives libère sa place. Un témoin conservé dans la filiation d’un descendant reste visible avec la mention « hors archives ». Les numéros de sélection suivent l’ordre courant des archives, tandis que les épingles suivent les identités.
+
+Les [tests de comparaison](../tests/comparison.test.mjs) couvrent entre autres les homonymes, le changement de profil, la persistance des témoins, les changements d’équipement et les valeurs au départ du laboratoire.
 
 ## Quand deux branches se rejoignent
 
@@ -36,6 +50,8 @@ Après la défaite de Null et de ses renforts, la Chronique I précède un secon
 | Le dernier quai | Refuge et Aube dispersée | Enraciner la coque pour abriter les dormeurs | Trancher la racine pour fonder un Verger au loin |
 | La clef sous la langue | Refuge et Concorde | Confier la clef aux racines jusqu’à ce que l’enfant soit prête | Ouvrir un passage avant le retour du Péager |
 | Le prix du retour | Aube dispersée et Concorde | Lancer la lanterne pour guider le pilote égaré | Plier le pont pour faire du vaisseau un port |
+
+Les deux réponses du Dernier quai ouvrent chacune une [mission facultative](QUAI.md) après archivage de l’enfant. Les sceaux de ces missions restent distincts des réponses et des lettres de naissance.
 
 Un descendant ne résout qu’une rencontre. Si plusieurs couples de témoins conviennent, le jeu additionne leurs rangs dans les deux listes et retient la plus petite somme. Le tableau départage les égalités, dans l’ordre des lignes. Intervertir les parents conserve la rencontre. Pour voir la seconde voie, change de graine afin de forger un autre enfant.
 

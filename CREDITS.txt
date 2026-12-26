@@ -1,5 +1,5 @@
 SON OF A…! — Legacy Forge
-Version 1.6.0
+Version 1.7.0
 
 Univers, personnages, jeu, interface et effets créés pour Legacy Forge.
 La version 1.2 ajoute huit fichiers WebP originaux créés avec OpenAI ImageGen.
@@ -10,6 +10,7 @@ Encodage WebP avec Sharp. Assemblage des héritiers et effets en Canvas 2D.
 La version 1.4 ajoute dix planches Imagegen de 115 dessins originaux.
 La version 1.5 apporte trois planches inédites de 36 poses créées avec OpenAI Imagegen et intégrées aux animations du moteur.
 La version 1.6 ajoute cinq planches Imagegen de 40 dessins pour les gardiens, le bestiaire, les six veilleurs et les scènes de famille.
+La version 1.7 ajoute deux planches ImageGen, quatre états du navire et deux décors illustrés pour le Dernier quai.
 Création des quatre thèmes instrumentaux avec Sound pour Legacy Forge.
 Montage en boucles, ajustement des niveaux et encodage MP3 avec FFmpeg.
 Transitions musicales et effets stéréo dans Web Audio.

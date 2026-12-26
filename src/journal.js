@@ -52,6 +52,8 @@
     for(const [key,name,detail] of options){
       const choice=el('button','story-option','<strong>'+name+'</strong><span>'+detail+'</span>');
       if(memory)choice.appendChild(el('em','story-response','« '+memory.echo.replies[key]+' »'));
+      if(scene?.index===0)choice.appendChild(el('em','story-response',
+        key==='convoy'?'Après archivage · Escorter le navire':'Après archivage · Défendre la coque'));
       choice.dataset.choice=key;
       choice.onclick=()=>select(key);
       choices.appendChild(choice);
@@ -214,7 +216,9 @@
       narrative.appendChild(el('div','branch-record crossroads-record','<small>Deux registres · '+meeting.title+'</small><p>'+
         (decision?'<b>'+decision.choice.name+'</b> · '+decision.choice.promise:'Après Null en campagne, deux témoins réclament ton aide.')+'</p>'));
     }
+    LF.quay.link(app,narrative,child);
     LF.inheritance.archive(app,narrative,child);
+    LF.inheritance.compareBranches(app,root,child,select,controls,panel);
     const old=root.querySelector('.lineage-map');
     if(old)old.replaceWith(panel);
     else root.querySelector('.dynasty-summary').after(panel);
@@ -278,6 +282,7 @@
       books.appendChild(article);
     }
     node.appendChild(books);
+    LF.quay.shelf(app,node);
     node.appendChild(el('div','journal-sub','<p class="eyebrow">TRANSMISSION</p><h3>Les gestes qui survivent</h3><p>Un héritier peut proposer ses souvenirs à ses enfants, même après une défaite. Au premier choix de niveau, un seul souvenir peut remplacer une carte. Les parcours libres ne modifient aucune archive.</p>'));
     const remembered=allMemories();
     const skills=el('div','journal-pages');

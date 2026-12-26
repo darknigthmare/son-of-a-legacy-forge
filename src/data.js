@@ -1,7 +1,7 @@
 (function () {
   const LF = window.LF = window.LF || {};
 
-  LF.VERSION = '1.6.0';
+  LF.VERSION = '1.7.0';
 
   LF.ELEMENTS = {
     fire:     { name: 'Feu',       color: '#ff6b4a', dark: '#7d2637', symbol: '▲', verb: 'embrase' },

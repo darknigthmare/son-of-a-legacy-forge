@@ -1,0 +1,38 @@
+.quay-shelf { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.quay-shelf .journal-sub { grid-column:1/-1; }
+.quay-post,.quay-report,.modal-card.quay-brief { background:linear-gradient(125deg,#18162b,#0d0f21); border:1px solid #f9d19a57; border-radius:20px; overflow:hidden; }
+.quay-post { display:flex; flex-direction:column; }
+.quay-copy { padding:clamp(16px,2.1vw,36px); font-size:clamp(15px,1.08vw,18px); line-height:1.55; overflow-wrap:anywhere; }
+.quay-copy h3,.quay-copy h2 { margin:8px 0; line-height:1.1; }
+.quay-copy p:not(.eyebrow) { color:#d5d9ef; }
+.quay-copy strong,.quay-copy small,.quay-copy p.quay-status { color:#ffda93; }
+.quay-copy select { display:block; font-size:16px; max-width:100%; min-height:44px; margin-bottom:12px; }
+.quay-copy button,.quay-link { min-height:44px; }
+.quay-art { display:grid; place-items:center; background:#0b1536 url("assets/harbour.webp") center top / 100% 201%; }
+.quay-art::before { content:""; width:min(52%,310px); aspect-ratio:1; background:url("assets/ark.webp") left top / 200% 200%; filter:drop-shadow(0 10px 13px #040612ba); }
+.convoy .quay-art,.convoy .quay-art::before { background-position-y:bottom; }
+.wreck .quay-art::before { background-position-x:right; }
+.quay-report,.modal-card.quay-brief { width:min(100%,960px); display:grid; grid-template-columns:minmax(0,44%) 1fr; margin:auto; padding:0; }
+.modal-card.quay-brief { overflow:auto; }
+.quay-report { margin-block:clamp(16px,10vh,110px); }
+.quay-report .quay-art::before,.quay-brief .quay-art::before { width:80%; }
+.quay-report .quay-art,.quay-brief .quay-art { background-size:auto 201%; }
+.quay-game .boss-bar span { background:linear-gradient(90deg,#61d7e6,#62ffc6); }
+.quay-game .boss-name { color:#c7fff5; }
+.quay-game .xp-bar { visibility:hidden; }
+.quay-game .wave-label { font-size:clamp(12px,1.6vw,22px); }
+.high-contrast .quay-copy :is(p,strong,small) { color:white; }
+@media(max-width:740px) {
+  .quay-shelf,.quay-report,.modal-card.quay-brief { display:block; }
+  .quay-post { margin-bottom:16px; }
+  .quay-report .quay-art,.quay-brief .quay-art { background-size:100% 201%; }
+  .quay-report .quay-art::before,.quay-brief .quay-art::before { width:min(55%,28dvh); }
+  .quay-report { margin-block:0; }
+  .quay-game .boss-name { font-size:clamp(9px,1.6vw,11px); letter-spacing:0; }
+}
+@media (max-height:460px) and (orientation:landscape) {
+  .modal-card.quay-brief,.quay-report { display:grid; grid-template-columns:minmax(0,34%) 1fr; }
+  .quay-report .quay-art,.quay-brief .quay-art { background-size:auto 201%; }
+  .quay-game .boss-hud { width:38%; }
+  .quay-game .boss-name { font-size:10px; white-space:nowrap; }
+}

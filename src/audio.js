@@ -28,7 +28,9 @@
     defeat:'Le Berceau se souvient. Un autre prendra la relève.',
     mirror:'Ton reflet connaît déjà ton geste.',
     clone:'Reste auprès du clone. Il a besoin de toi.',
-    prototype:'Offre ton geste au dernier prototype.'
+    prototype:'Offre ton geste au dernier prototype.',
+    anchor:'Défends les dormeurs. Les fleurs jaunes réparent la coque.',
+    sail:'Entre dans le sillage et guide le convoi jusqu’au phare.'
   };
   const volume = (raw, fallback) => Math.min(1,Math.max(0,Number.isFinite(raw)?raw/100:fallback));
   class AudioSystem {
@@ -47,7 +49,7 @@
     init(enabled = true) {
       this.enabled = enabled;
       const unlock = () => {
-        if(this.enabled && (!this.unlocked || this.context?.state==='suspended')) this.unlock();
+        if(this.enabled && (!this.unlocked || ['suspended','interrupted'].includes(this.context?.state))) this.unlock();
       };
       window.addEventListener('pointerdown',unlock,{capture:true});
       window.addEventListener('keydown',unlock,{capture:true});
@@ -77,7 +79,7 @@
           this.color.connect(this.master);
         } catch {this.context=null;return;}
       }
-      if(this.context.state==='suspended')this.context.resume().catch(()=>{});
+      if(['suspended','interrupted'].includes(this.context.state))this.context.resume().catch(()=>{});
       if(!this.unlocked){
         this.unlocked = true;
         this.balance();

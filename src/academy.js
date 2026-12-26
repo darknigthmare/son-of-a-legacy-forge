@@ -5,7 +5,8 @@
   const lessons = {
     duel: 'Duel libre',
     salvos: 'Esquive · cinq salves',
-    advanced: 'Esquive avancée · cinq salves'
+    advanced: 'Esquive avancée · cinq salves',
+    relay: 'Relais · trois gardiens'
   };
   const cues = {
     warden: ['Anneau ionique', 'Passe entre deux des quatorze éclats. Esquive vers le centre si le cercle se referme.',
@@ -149,7 +150,9 @@
       const warning = boss.attackTimer <= (this.guardian.lost ? .95 : .9);
       const cue = warning ? cues[this.guardian.id][3] : this.finishAt ? 'Tiens bon' :
         boss.exposed > 0 ? 'Brèche' : this.drill ? 'Salves' : 'Duel';
-      const text = cue + ' · ' + (this.drill ? this.salvos + '/5' : U.formatTime(this.time));
+      const text = this.relay && !warning ?
+        'Relais ' + (this.relay.rows.length + 1) + '/3 · ' + (boss.exposed > 0 ? 'Brèche' : U.formatTime(this.time)) :
+        cue + ' · ' + (this.drill ? this.salvos + '/5' : U.formatTime(this.time));
       if (text !== this.waveText.textContent) this.waveText.textContent = text;
       if (this.warning !== warning) {
         this.warning = warning;
@@ -183,11 +186,68 @@
 
   function create(canvas, hero, hud, config, callbacks = {}) {
     const guardian = roster.find(g => g.id === config.id);
-    if (!guardian || !unlocked().has(guardian.id) || !Object.hasOwn(lessons, config.lesson))
+    if (!guardian || !unlocked().has(guardian.id) || config.lesson === 'relay' || !Object.hasOwn(lessons, config.lesson))
       throw Error('Gardien ou exercice indisponible.');
     const Game = guardian.lost ? Lost : Classic;
     return new Game(canvas, hero, hud, guardian, config.lesson, config.slow === true, callbacks);
   }
+
+  // Une séance garde une seule copie équipée et un seul bilan de référence.
+  // Seuls les PV passent au duel suivant. Chaque arène recrée ses délais et sa météo.
+  class Relay {
+    constructor(hero, route, { slow = false, gear = hero.gear || 'seal' } = {}) {
+      const known = unlocked();
+      if (!Array.isArray(route) || route.length !== 3 || new Set(route).size !== 3 ||
+          !route.every(id => known.has(id))) throw Error('Choisis trois gardiens distincts déjà rencontrés.');
+      this.route = Object.freeze([...route]);
+      this.hero = Object.freeze(LF.inheritance.choose(U.deepClone(hero), gear));
+      this.slow = slow === true;
+      this.rows = [];
+    }
+    get next() { return this.done ? undefined : this.route[this.rows.length]; }
+    get done() { return this.rows.length === 3 || this.rows.at(-1)?.victory === false; }
+    match(canvas, hud, callbacks = {}) {
+      if (this.done || this.busy) throw Error('Cette manche est déjà lancée ou le relais est terminé.');
+      const id = this.next;
+      const game = create(canvas, this.hero, hud, { id, lesson: 'duel', slow: this.slow }, {
+        onPause: callbacks.onPause,
+        onEnd: result => {
+          if (!this.busy || this.next !== id) return;
+          this.busy = false;
+          this.rows.push({ ...result, id, startHP, hp: game.player.hp, maxHp: game.player.maxHp });
+          callbacks.onEnd?.(result);
+        }
+      });
+      const startHP = this.rows.at(-1)?.hp ?? game.player.hp;
+      game.player.hp = startHP;
+      game.lesson = 'relay';
+      game.relay = this;
+      this.busy = true;
+      return game;
+    }
+    report() {
+      const sum = key => this.rows.reduce((total, row) => total + row[key], 0);
+      const cleared = this.rows.filter(row => row.victory).length;
+      return {
+        route: this.route, rows: this.rows.slice(), victory: cleared === 3, cleared,
+        time: sum('time'), hits: sum('hits'), dashes: sum('dashes'), lostHP: sum('lostHP'),
+        hp: this.rows.at(-1)?.hp, maxHp: this.rows[0]?.maxHp
+      };
+    }
+    replay(order = 'same') {
+      const route = [...this.route];
+      if (order === 'reverse') route.reverse();
+      else if (order === 'rotate') route.push(route.shift());
+      else if (order !== 'same') throw Error('Ordre de relais inconnu.');
+      const next = new Relay(this.hero, route, { slow: this.slow });
+      next.previous = this.done ? this.report() : this.previous;
+      return next;
+    }
+  }
+
+  const guardianById = id => roster.find(g => g.id === id);
+  const seconds = t => t.toFixed(1).replace('.', ',') + ' s';
+  const hpText = hp => U.formatNumber(Math.ceil(hp)) + ' PV';
 
   function element(tag, css, html = '') {
     const node = document.createElement(tag);
@@ -246,15 +306,43 @@
       select.add(new Option(hero.name + ' · G' + hero.generation + suffix, hero.id));
     }
     if (heroes.some(h => h.id === config.heroId)) select.value = config.heroId;
+    const setup = element('div', 'relay-setup',
+      '<label>Deuxième gardien<select class="relay-second"></select></label>' +
+      '<label>Troisième gardien<select class="relay-third"></select></label>' +
+      '<label>Équipement du relais<select class="relay-gear"></select></label>');
+    setup.hidden = true;
+    controls.querySelector('.academy-tempo').before(setup);
+    const second = setup.querySelector('.relay-second'), third = setup.querySelector('.relay-third');
+    const outfit = setup.querySelector('.relay-gear'), start = controls.querySelector('.academy-start');
+    for (const gear of LF.inheritance.options()) outfit.add(new Option(gear.name + ' · ' + gear.desc, gear.id));
+    const firstHero = heroes[select.selectedIndex];
+    outfit.value = config.relay?.hero.gear || firstHero.gear || 'seal';
+    const route = () => [selected.id, second.value, third.value];
+    const fill = (field, excluded, preferred) => {
+      field.replaceChildren();
+      for (const g of roster) {
+        if (available.has(g.id) && !excluded.includes(g.id)) field.add(new Option(g.name, g.id));
+      }
+      if ([...field.options].some(o => o.value === preferred)) field.value = preferred;
+    };
+    function syncRoute() {
+      const currentThird = third.value || config.relay?.route[2];
+      fill(second, [selected.id], second.value || config.relay?.route[1]);
+      fill(third, [selected.id, second.value], currentThird);
+    }
     const gear = controls.querySelector('.academy-gear');
-    select.onchange = () => {
+    const showGear = () => {
       const hero = heroes[select.selectedIndex];
       const portrait = image(100), text = element('span', '');
       LF.render.drawPortrait(portrait, hero);
-      text.textContent = LF.inheritance.summary(hero);
+      text.textContent = LF.inheritance.summary(lesson.value === 'relay' ? { ...hero, gear: outfit.value } : hero);
       gear.replaceChildren(portrait, text);
     };
-    select.onchange();
+    select.onchange = () => {
+      outfit.value = heroes[select.selectedIndex].gear || 'seal';
+      showGear();
+    };
+    outfit.onchange = showGear;
     for (const [key, name] of Object.entries(lessons)) lesson.add(new Option(name, key));
     lesson.value = config.lesson || 'duel';
     slow.checked = config.slow === true;
@@ -265,6 +353,12 @@
       const known = available.has(g.id), hidden = !known && g.secret;
       const scene = (g.lost ? realms : LF.REALMS)[g.index];
       const advanced = lesson.value === 'advanced';
+      const relay = lesson.value === 'relay';
+      const missing = available.size < 3;
+      setup.hidden = !relay || missing;
+      start.disabled = relay && missing;
+      start.textContent = relay ? 'Lancer le relais' : 'Entrer en piste';
+      showGear();
       const [attack, normal, hard] = cues[g.id];
       const floor = image(640);
       floor.height = 360;
@@ -288,17 +382,35 @@
           '</p><p>Le duel s’ouvre dès la première rencontre enregistrée, même en cas de défaite.</p>';
         return;
       }
-      const mode = lesson.value === 'duel' ? 'Bats le gardien. Ses propres invocations restent actives.' :
+      if (relay && missing) {
+        brief.innerHTML += '<p><strong>Trois rencontres requises</strong></p><p>Tu as débloqué ' + available.size +
+          ' gardien' + (available.size === 1 ? '' : 's') + '. Sélectionne une silhouette scellée pour trouver le prochain.</p>';
+        return;
+      }
+      const mode = relay ? 'Choisis le premier gardien dans la galerie. Tes PV restants et ton équipement passent au duel suivant. Les pouvoirs sont rechargés.' :
+        lesson.value === 'duel' ? 'Bats le gardien. Ses propres invocations restent actives.' :
         'Survis à cinq salves et à leurs derniers tirs. Le gardien est invulnérable.';
       brief.innerHTML += '<p><strong>' + attack + (advanced && g.lost ? ' · Phase II' : '') +
         '</strong></p><p>' + (advanced ? hard : normal) + '</p><p>' + mode + '</p>';
       if (g.lost) brief.innerHTML += '<p class="academy-tip">Évite la zone rouge pour ouvrir une brèche de 1,25 s.</p>';
+      if (relay) {
+        const lineup = element('ol', 'relay-lineup');
+        for (const id of route()) {
+          const item = element('li', '', '<span>' + guardianById(id).name + '</span>');
+          const portrait = image(108);
+          LF.art.emblem(portrait, id);
+          item.prepend(portrait);
+          lineup.append(item);
+        }
+        brief.append(lineup);
+      }
     };
     for (const g of roster) {
       const known = available.has(g.id);
       const label = !known && g.secret ? 'Passage secret' : g.name;
       const choice = button('', 'academy-choice', () => {
         selected = g;
+        if (known) syncRoute();
         render();
         if (window.matchMedia('(max-width:760px)').matches) panel.scrollIntoView({ block: 'nearest' });
       });
@@ -311,15 +423,120 @@
         '</small><strong>' + label + '</strong>'));
       gallery.append(choice);
     }
+    syncRoute();
     lesson.onchange = render;
+    second.onchange = () => {
+      fill(third, [selected.id, second.value], third.value);
+      render();
+    };
+    third.onchange = render;
     render();
-    controls.querySelector('.academy-start').onclick = () => {
+    start.onclick = () => {
       const hero = heroes.find(h => h.id === select.value);
-      if (hero && available.has(selected.id))
-        launch(app, hero, { id: selected.id, lesson: lesson.value, slow: slow.checked, heroId: hero.id });
+      if (!hero || !available.has(selected.id) || start.disabled) return;
+      if (app.storageChanged) return app.showMenu();
+      if (lesson.value === 'relay') {
+        const relay = new Relay(hero, route(), { gear: outfit.value, slow: slow.checked });
+        return launchRelay(app, relay);
+      }
+      launch(app, hero, { id: selected.id, lesson: lesson.value, slow: slow.checked, heroId: hero.id });
     };
     screen.append(element('p', 'academy-caption',
       'Entraînement sans Essence ni archivage. Les points de reprise restent intacts. Chaque essai commence au niveau 1, avec les rangs du Berceau.'));
+  }
+
+  function launchRelay(app, relay) {
+    launch(app, relay.hero, {
+      lesson: 'relay', id: relay.route[0], heroId: relay.hero.id, slow: relay.slow, relay
+    });
+  }
+
+  function relayReport(app, game) {
+    const relay = game.relay, current = relay.report();
+    const previous = relay.previous, next = guardianById(relay.next);
+    const heading = next ? 'Duel ' + (current.cleared + 1) + ' · ' + next.name :
+      current.victory ? 'Relais remporté' : 'Relais interrompu';
+    const screen = app.mount(element('section', 'journal relay-report screen-enter',
+      '<p class="eyebrow">ACADÉMIE · RELAIS ' + current.cleared + '/3 · ' + (relay.slow ? '70 %' : '100 %') +
+      '</p><h2>' + heading + '</h2><p>' + U.escapeHtml(relay.hero.name) + ' · ' +
+      U.escapeHtml(LF.inheritance.summary(relay.hero)) + '</p>'),
+      'relay-report', 'ACADÉMIE · RELAIS DE GARDIENS');
+    const flow = element('div', 'relay-flow');
+    for (const [i, id] of relay.route.entries()) {
+      const row = current.rows[i], g = guardianById(id);
+      const status = row ? row.victory ? 'Vaincu' : 'Défaite' : id === relay.next ? 'À suivre' : 'En attente';
+      const card = element('article', 'relay-stage', '<div><p class="eyebrow">0' + (i + 1) + ' · ' + status +
+        '</p><h3>' + g.name + '</h3><p>' + (row ? hpText(row.startHP) + ' → ' + hpText(row.hp) +
+        ' · ' + seconds(row.time) : cues[id][0]) + '</p></div>');
+      const portrait = image(240);
+      if (row) LF.art.guardian(portrait, id, row.victory ? 'wound' : 'fierce');
+      else LF.art.emblem(portrait, id);
+      if (id === relay.next) card.classList.add('relay-active');
+      card.prepend(portrait);
+      flow.append(card);
+    }
+    const actions = exits(app, game);
+    screen.append(flow);
+    if (next) {
+      const go = button('Affronter ' + next.name, 'primary-button relay-next', () => launchRelay(app, relay));
+      actions.prepend(go);
+      screen.append(element('p', 'academy-tip', 'Prochain duel avec ' + hpText(current.hp) +
+        ' et tous les pouvoirs disponibles. ' + cues[next.id][1]));
+    } else {
+      screen.append(element('p', 'academy-rank', rank(current) + ' · ' + current.hits +
+        (current.hits > 1 ? ' coups reçus' : ' coup reçu') + ' · ' + seconds(current.time) + ' · ' + hpText(current.hp)));
+      const change = order => {
+        if (app.storageChanged) return app.showMenu();
+        launchRelay(app, relay.replay(order));
+      };
+      const replay = actions.querySelector('.academy-retry');
+      replay.after(
+        button('Inverser le parcours', 'secondary-button relay-reverse', () => change('reverse')),
+        button('Décaler le départ', 'secondary-button relay-rotate', () => change('rotate'))
+      );
+      if (!current.victory) screen.append(element('p', 'academy-tip', cues[game.guardian.id][1]));
+      if (previous) screen.append(comparison(previous, current));
+      screen.append(element('p', 'academy-caption',
+        'Rejoue ces trois duels pour comparer les deux derniers parcours avec le même équipement. Décaler place le premier gardien en dernier.'));
+    }
+    screen.append(actions);
+    actions.querySelector('button').focus({ preventScroll: true });
+  }
+
+  function comparison(previous, current) {
+    const panel = element('section', 'relay-comparison', '<h3>Comparaison à équipement constant</h3>');
+    const table = element('table', '', '<caption>PV restants et temps de jeu par adversaire</caption>' +
+      '<thead><tr><th scope="col">Gardien</th><th scope="col">Précédent</th><th scope="col">Actuel</th></tr></thead>');
+    const body = document.createElement('tbody');
+    for (const id of current.route) {
+      const tr = element('tr', '', '<th scope="row">' + guardianById(id).name + '</th>');
+      for (const run of [previous, current]) {
+        const i = run.route.indexOf(id);
+        const row = run.rows[i];
+        tr.append(element('td', '', row ? 'N° ' + (i + 1) + ' · ' + hpText(row.hp) + '<br>' +
+          seconds(row.time) + (row.victory ? '' : ' · Défaite') : 'Non atteint'));
+      }
+      body.append(tr);
+    }
+    for (const [name, value] of [
+      ['Victoires', run => run.cleared + '/3'],
+      ['Coups reçus', run => run.hits],
+      ['PV perdus', run => hpText(run.lostHP)],
+      ['Temps total', run => seconds(run.time)]
+    ]) body.append(element('tr', '', '<th scope="row">' + name + '</th><td>' + value(previous) + '</td><td>' + value(current) + '</td>'));
+    table.append(body);
+    panel.append(table);
+    const progress = current.cleared - previous.cleared;
+    if (progress === 0 && current.victory) {
+      const delta = current.time - previous.time;
+      const diff = Math.ceil(current.hp) - Math.ceil(previous.hp);
+      panel.append(element('p', 'academy-tip', 'À l’arrivée · ' +
+        (Math.abs(delta) < .05 ? 'même temps au dixième' : seconds(Math.abs(delta)) + (delta < 0 ? ' de moins' : ' de plus')) +
+        ' · ' + (diff ? hpText(Math.abs(diff)) + (diff < 0 ? ' de moins' : ' de plus') : 'mêmes PV affichés') + '.'));
+    } else {
+      panel.append(element('p', 'academy-tip', 'La durée comprend le dernier combat tenté. Compare d’abord le nombre de gardiens vaincus.'));
+    }
+    return panel;
   }
 
   function launch(app, hero, config) {
@@ -327,14 +544,17 @@
     const node = app.mount(app.template('gameTemplate'), 'game', 'ACADÉMIE · ' + lessons[config.lesson].toUpperCase());
     node.classList.add('academy-match');
     app.resultHandled = false;
-    const game = create(node.querySelector('#gameCanvas'), hero, node, config, {
+    const callbacks = {
       onPause: instance => pause(app, instance),
       onEnd: result => {
         if (app.activeGame !== game || app.resultHandled) return;
         app.resultHandled = true;
-        summary(app, game, result);
+        if (game.relay) relayReport(app, game);
+        else summary(app, game, result);
       }
-    });
+    };
+    const canvas = node.querySelector('#gameCanvas');
+    const game = config.relay ? config.relay.match(canvas, node, callbacks) : create(canvas, hero, node, config, callbacks);
     game.config = config;
     app.activeGame = game;
     game.start();
@@ -343,7 +563,11 @@
   function exits(app, game) {
     const actions = element('div', 'modal-actions academy-actions');
     actions.append(
-      button('Recommencer', 'secondary-button academy-retry', () => launch(app, game.child, game.config)),
+      button(game.relay ? 'Rejouer les trois duels' : 'Recommencer', 'secondary-button academy-retry', () => {
+        if (app.storageChanged) return app.showMenu();
+        if (game.relay) return launchRelay(app, game.relay.replay());
+        launch(app, game.child, game.config);
+      }),
       button('Changer d’exercice', 'ghost-button academy-back', () => open(app, game.config)),
       button('Retour au menu', 'ghost-button academy-menu', () => app.showMenu())
     );
@@ -358,7 +582,7 @@
     const input = game.coarsePointer ? 'Stick pour bouger, ● pour tirer. A et B pour les pouvoirs, F pour la fusion, ↯ pour esquiver.'
       : 'Flèches ou ZQSD pour bouger, J ou clic pour tirer. 1 et 2 pour les pouvoirs, R pour la fusion, Espace pour esquiver.';
     const dialog = element('div', 'modal-card academy-dialog',
-      '<p class="eyebrow">ACADÉMIE · ' + lessons[game.lesson] + (game.slow ? ' · 70 %' : '') +
+      '<p class="eyebrow">ACADÉMIE · ' + (game.relay ? 'Relais ' + (game.relay.rows.length + 1) + '/3' : lessons[game.lesson]) + (game.slow ? ' · 70 %' : '') +
       '</p><h3>' + game.guardian.name + '</h3><p><strong>' + cue[0] + '</strong> · ' +
       cue[game.lesson === 'advanced' || (game.guardian.lost && game.target.hp < game.target.maxHp / 2) ? 2 : 1] +
       '</p><p>' + input + '</p><p>Tu peux arrêter cet exercice sans perdre ta progression de campagne.</p>');
@@ -403,5 +627,5 @@
     copy.append(exits(app, game));
   }
 
-  LF.academy = { roster, record, unlocked, rank, create, attach, open, pause };
+  LF.academy = { roster, record, unlocked, rank, create, Relay, attach, open, pause };
 })();

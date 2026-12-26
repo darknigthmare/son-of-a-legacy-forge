@@ -1,4 +1,4 @@
-# Académie des gardiens · Legacy Forge 1.6
+# Académie des gardiens · Legacy Forge 1.7
 
 Le Berceau garde l’empreinte de chaque gardien rencontré. Ouvre **Académie des gardiens** depuis le menu ou le Codex. L’écran indique les rencontres enregistrées sur huit. Sélectionne une silhouette scellée pour connaître son lieu de rencontre.
 
@@ -18,8 +18,29 @@ Choisis une copie de ton héritier en mission, en expédition ou dans la dynasti
 | Duel libre | Vaincre le gardien | La victoire clôt immédiatement le duel, même si des petits survivent. |
 | Esquive | Survivre à cinq salves | Le gardien est invulnérable. Les invocations restent vulnérables. |
 | Esquive avancée | Survivre à cinq salves difficiles | Placement et ouverture modifiés dans les Fractures. Phase II dès le départ dans les Royaumes perdus. |
+| Relais | Vaincre trois gardiens avec une réserve de vie | Garde tes PV entre les duels et compare deux ordres de passage avec le même équipement. |
 
 Le **ralenti à 70 %** s’applique à tout le combat, déplacements et recharges compris. Le chronomètre mesure le temps du jeu. Après la cinquième attaque, tiens encore 4,65 secondes pour laisser se résoudre les tirs décalés et les projectiles. La séance peut encore être perdue dans cet intervalle.
+
+## Relais de trois gardiens
+
+Dès que trois gardiens apparaissent comme ouverts, choisis le premier dans la galerie. Sélectionne **Relais · trois gardiens**, puis les deux autres adversaires dans les listes. Chaque rencontre est unique dans le parcours. Les huit gardiens donnent **336 ordres possibles**. Les deux gardiens secrets restent indisponibles jusqu’à leur découverte.
+
+Choisis ensuite le Sceau d’ambre, le Croc solaire ou les Bottes du vent pour la copie de combat. Sa fiche indique le défaut transmis et sa gravité. Le choix reste local à la séance, même si tu utilises l’héritier d’une mission suspendue. Le ralenti et l’équipement valent pour les trois duels.
+
+**Une seule réserve de vie.** Le relais commence à pleine vie. Après chaque victoire, la fiche du prochain adversaire affiche les PV restants et son attaque principale. Le bouton **Affronter** lance son duel. Les PV exacts passent d’une arène à l’autre, y compris les fractions arrondies à l’écran. Les soins reçus en combat comptent. Il n’y a aucun soin automatique entre les rencontres. Pouvoirs et esquive redeviennent disponibles, les effets temporaires et les projectiles expirent. Une défaite clôt immédiatement le parcours.
+
+**Comparer les parcours.** Une fois le relais terminé, gagne ou perds une deuxième tentative pour lire les deux bilans côte à côte. Les trois boutons de relance gardent la copie de combat, son équipement et la vitesse. Chaque essai démarre à pleine vie.
+
+| Action | Premier parcours | Parcours suivant |
+|---|---|---|
+| Rejouer les trois duels | Null, Gueule, Progéniteur | Null, Gueule, Progéniteur |
+| Inverser le parcours | Null, Gueule, Progéniteur | Progéniteur, Gueule, Null |
+| Décaler le départ | Null, Gueule, Progéniteur | Gueule, Progéniteur, Null |
+
+Le tableau rapproche chaque gardien de sa rencontre précédente, même si son rang de passage change. Compare d’abord les victoires, puis les PV restants et le temps. Une défaite précoce peut raccourcir artificiellement le parcours. Le temps total comprend les duels joués, hors pauses et écrans de transition. Les pertes de PV se cumulent avant les soins. Un relais sans blessure obtient l’or.
+
+La pause permet de recommencer au premier duel. Elle conserve le dernier résultat terminé comme référence. En quittant l’exercice ou en rechargeant la page, tu perds uniquement la séance d’entraînement. Les deux reprises de campagne restent disponibles.
 
 ## Carnet des attaques
 
@@ -44,6 +65,10 @@ Chaque résultat compte le temps de jeu, les salves déclenchées, les esquives 
 
 Une réussite sans coup reçu vaut **Or**. Un ou deux coups valent **Argent**. Au-delà, terminer l’exercice vaut **Bronze**. Le rang apparaît uniquement sur ce bilan. La séance ne donne ni Essence, ni titre, ni souvenir, ni relique permanente. Les deux reprises, le brouillon, les héritiers et les statistiques de campagne restent intacts. **Changer d’exercice** revient à la fiche. **Retour au menu** permet de reprendre la partie sauvegardée.
 
+![Fin du relais](../PREVIEWS/relais-1.7.jpg)
+
 ## Vérification
 
-Depuis la racine du dépôt, exécuter `node --test tests/academy.test.mjs`. Les exercices utilisent le moteur des deux campagnes. Les tests de durée protègent la copie de combat pour observer les cinq salves entières. Les tests de défaite, de refus d’écriture et de sortie contrôlent séparément les pertes de PV, les identifiants de rencontre et l’intégrité du profil.
+Depuis la racine du dépôt, exécuter `node --test tests/academy.test.mjs tests/relay.test.mjs`. Les exercices utilisent le moteur des deux campagnes. Les tests de durée protègent la copie de combat pour observer les cinq salves entières. Les tests de défaite, de refus d’écriture et de sortie contrôlent séparément les pertes de PV, les identifiants de rencontre et l’intégrité du profil.
+
+Les tests du relais vérifient la construction des 336 parcours, puis exercent des parcours mixtes représentatifs avec des coups contrôlés. Ils couvrent les fractions de PV, la restauration des pouvoirs, les doublons, les gardiens scellés, les comparaisons après défaite et la conservation des deux sauvegardes.

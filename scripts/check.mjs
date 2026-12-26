@@ -42,8 +42,8 @@ if (testMode) {
 
 const scripts = [
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/pure.js', 'src/legend.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/inheritance.js', 'src/bench.js', 'src/academy.js', 'src/main.js',
-  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/lineage-qa.cjs', 'scripts/expedition-qa.cjs', 'scripts/metamorph-qa.cjs', 'scripts/edition-qa.cjs', 'scripts/progress.mjs'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/pure.js', 'src/legend.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/inheritance.js', 'src/bench.js', 'src/academy.js', 'src/device.js', 'src/quay.js', 'src/main.js',
+  'sw.js', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/browser-qa.cjs', 'scripts/mobile-qa.cjs', 'scripts/lineage-qa.cjs', 'scripts/expedition-qa.cjs', 'scripts/metamorph-qa.cjs', 'scripts/edition-qa.cjs', 'scripts/comparison-qa.cjs', 'scripts/quay-qa.cjs', 'scripts/progress.mjs'
 ];
 
 for (const relative of scripts) {
@@ -56,12 +56,12 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
 const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
 const required = [
-  'index.html', 'styles.css', 'expansion.css', 'bench.css', 'academy.css', 'inheritance.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
+  'index.html', 'styles.css', 'expansion.css', 'bench.css', 'academy.css', 'device.css', 'quay.css', 'inheritance.css', 'manifest.webmanifest', 'icon.svg', 'sw.js',
   'src/data.js', 'src/utils.js', 'src/validation.js', 'src/storage.js',
-  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/pure.js', 'src/legend.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/inheritance.js', 'src/bench.js', 'src/academy.js', 'src/main.js'
+  'src/audio.js', 'src/art.js', 'src/render.js', 'src/fusion.js', 'src/signatures.js', 'src/story.js', 'src/weather.js', 'src/arena.js', 'src/pure.js', 'src/legend.js', 'src/reverse.js', 'src/journal.js', 'src/expansion.js', 'src/inheritance.js', 'src/bench.js', 'src/academy.js', 'src/device.js', 'src/quay.js', 'src/main.js'
 ];
 
-for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses','motion','stride','strike','chroniques','ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm']) {
+for (const name of ['forge','origins','sprites','heirs','realms','upgrades','endings','bosses','motion','stride','strike','chroniques','ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm','ark','harbour']) {
   const path = 'assets/' + name + '.webp';
   required.push(path);
   if (!sw.includes('./' + path)) throw new Error('Cache incomplet ' + path);

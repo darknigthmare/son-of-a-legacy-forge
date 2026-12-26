@@ -66,6 +66,8 @@
       this.realmIndex=Math.floor((rules.wave-1)/4);
       this.wave=(rules.wave-1)%4;
       this.ticks=0;
+      this.lastHit=null;
+      this.shotSequence=0;
       this.lastFusion=-Infinity;
       this.meter={damage:0,hurt:0,healed:0,blocked:0,forms:0,second:0,impacts:0};
       this.targets=new Set();
@@ -101,10 +103,22 @@
       super.healPlayer(...args);
       this.meter.healed+=this.player.hp-before;
     }
-    damagePlayer(...args) {
+    damagePlayer(amount,source,shot) {
       const before=this.player.hp;
-      super.damagePlayer(...args);
-      this.meter.hurt+=Math.max(0,before-this.player.hp);
+      super.damagePlayer(amount,source);
+      const after=this.player.hp;
+      if(after>=before)return;
+      this.meter.hurt+=before-after;
+      // Le moteur retire aussitôt le projectile. Conserver ses coordonnées,
+      // sans retenir l’ennemi vivant ni dépendre du rythme d’affichage.
+      const zone=!shot&&source&&!source.id;
+      const attacker=zone?this.boss:source;
+      const point=shot||source||this.player;
+      this.lastHit={
+        tick:this.ticks+1,before,after,x:point.x,y:point.y,
+        kind:shot?(shot.leech?'Drain':'Projectile'):zone?'Onde de choc':'Contact',
+        enemy:attacker?.name||'Ennemi',enemyId:attacker?.id,shotId:shot?.benchId
+      };
     }
     damageEnemy(enemy,...args) {
       if(!enemy||enemy.dead)return;
@@ -118,6 +132,7 @@
     }
     spawnEnemyProjectile(...args) {
       super.spawnEnemyProjectile(...args);
+      this.enemyProjectiles.at(-1).benchId=++this.shotSequence;
       this.spawned++;
     }
     updateProjectiles(dt) {
@@ -183,7 +198,8 @@
         outcome:this.outcome,time:rounded(this.runTime),hp:rounded(this.player.hp),maxHp:this.player.maxHp,
         damage:rounded(damage),dps:rounded(this.runTime?damage/this.runTime:0),
         hurt:rounded(hurt),healed:rounded(healed),blocked,forms,second,impacts,
-        targets:this.targets.size,kills:this.stats.kills,hits:this.stats.hits
+        targets:this.targets.size,kills:this.stats.kills,hits:this.stats.hits,
+        lastHit:this.lastHit
       };
     }
   }
@@ -220,6 +236,99 @@
     return round((values[m]+values[values.length-1-m])/2);
   }
   const hpRate=r=>100*U.clamp(r.hp/r.maxHp,0,1);
+
+  // Les signatures peuvent contenir des ennemis, ensembles et cartes. On garde
+  // le dessin de l’instant, jamais les commandes ni les actions différées.
+  function copyEffect(value) {
+    if(!value||typeof value!=='object')return value;
+    if(Array.isArray(value))return value.map(copyEffect);
+    if(value instanceof Set)return new Set([...value].map(copyEffect));
+    if(value instanceof Map)return new Map([...value].map(copyEffect));
+    const copy={};
+    for(const key of Object.keys(value))copy[key]=copyEffect(value[key]);
+    return copy;
+  }
+  function visualFrame(g) {
+    const weather=g.weather&&{...g.weather,relics:g.weather.relics.map(({hits,...r})=>r)};
+    return {
+      tick:g.ticks,time:g.time,realmIndex:g.realmIndex,wave:g.wave,waveActive:g.waveActive,ended:g.ended,
+      reducedMotion:g.reducedMotion,weather,decorSeed:g.decorSeed,boss:!!g.boss,
+      player:{...g.player,cooldowns:{...g.player.cooldowns}},fusionAura:g.fusionAura,
+      metamorph:{...g.metamorph},frostPetals:g.frostPetals,timeSlowTimer:g.timeSlowTimer,
+      signature:copyEffect(g.signature),pureCast:copyEffect(g.pureCast),
+      enemies:g.enemies.map(e=>({...e,statuses:{...e.statuses}})),
+      enemyProjectiles:g.enemyProjectiles.map(({source,...p})=>p),
+      projectiles:g.projectiles.map(({x,y,color,radius})=>({x,y,color,radius})),
+      effects:g.effects.map(e=>({...e})),particles:g.particles.map(p=>({...p})),
+      damageTexts:g.damageTexts.map(t=>({...t})),pickups:g.pickups.map(p=>({...p}))
+    };
+  }
+  class Replay {
+    constructor(child,config,result) {
+      const hit=result.lastHit;
+      if(!hit||!Number.isInteger(hit.tick)||hit.tick<1||hit.tick>MAX_TICKS)
+        throw Error('Aucun impact à revoir.');
+      this.expected=result;
+      this.hit=hit;
+      this.start=Math.max(0,hit.tick-180);
+      this.end=hit.tick;
+      this.game=new Trial(child,config);
+      this.game.reducedMotion=!!LF.art?.reduced();
+      this.frames=[];
+      this.ready=false;
+    }
+    advance() {
+      if(this.ready)return;
+      const g=this.game;
+      if(g.ticks>=this.start&&g.ticks<=this.end)this.frames.push(visualFrame(g));
+      if(!g.ended){g.advance();return;}
+      // Une graine incompatible ne doit jamais montrer une fausse relecture.
+      if(JSON.stringify(g.result())!==JSON.stringify(this.expected))
+        throw Error('Ce combat ne reproduit plus le relevé initial.');
+      this.ready=true;
+    }
+    at(tick) {
+      if(!this.ready||!Number.isInteger(tick)||tick<this.start||tick>this.end)
+        throw Error('Image de relecture indisponible.');
+      return this.frames[tick-this.start];
+    }
+    draw(tick,canvas,guides=true) {
+      const frame=this.at(tick),ctx=canvas.getContext('2d');
+      const view=Object.assign(Object.create(LF.ArenaGame.prototype),frame,{
+        width:WIDTH,height:HEIGHT,ctx,child:this.game.child,quality:'low',flash:{alpha:0},
+        callbacks:{drawRandom:U.seeded(this.game.rules.seed+'/'+tick)}
+      });
+      ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
+      view.draw();
+      if(!guides)return;
+      const h=this.hit,end=tick===this.end;
+      const source=frame.enemies.find(e=>e.id===h.enemyId&&!e.dead);
+      const shot=h.shotId&&frame.enemyProjectiles.find(p=>p.benchId===h.shotId);
+      const ring=({x,y},radius,color,dashed=false)=>{
+        ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+        ctx.setLineDash(dashed?[12,8]:[]);
+        ctx.strokeStyle='#100c1e';ctx.lineWidth=9;ctx.stroke();
+        ctx.strokeStyle=color;ctx.lineWidth=4;ctx.stroke();
+      };
+      ctx.save();
+      // Trajectoire observée du tir, y compris les drains à tête chercheuse.
+      if((shot||end&&h.shotId)&&!frame.reducedMotion){
+        ctx.beginPath();
+        for(let i=Math.max(this.start,tick-18);i<=tick;i+=2){
+          const point=this.at(i).enemyProjectiles.find(p=>p.benchId===h.shotId);
+          if(point)ctx.lineTo(point.x,point.y);
+        }
+        ctx.lineTo((shot||h).x,(shot||h).y);
+        ctx.strokeStyle='#fff093';ctx.lineWidth=4;ctx.stroke();
+      }
+      if(source)ring(source,source.radius+12,'#ffc075',true);
+      if(shot)ring(shot,shot.radius+13,'#fff093');
+      if(end&&h.kind==='Onde de choc')ring(h,150,'#ffb4a1',true);
+      ring(frame.player,frame.player.radius+14,end?'#ff8b89':'#75ffe7');
+      if(end&&h.shotId)ring(h,14,'#fff093');
+      ctx.restore();
+    }
+  }
   function summarize(results) {
     const times=results.filter(won).map(r=>r.time);
     const averages=Object.fromEntries(metrics.map(([key])=>[key,mean(results.map(r=>r[key]))]));
@@ -272,10 +381,13 @@
     csv() {
       if(!this.ranking)throw Error('Série inachevée.');
       const fields=[['outcome','Issue'],['hp','PV restants'],['maxHp','PV max'],...metrics];
-      const lines=[['Édition','Vague','Graine','Pilote','Second geste','Rang','Sujet','Héritier','Génération','Équipement','Victoires','Essais','Médiane gagnée (s)',...fields.map(([,label])=>label)]];
+      const lines=[['Édition','Vague','Graine','Pilote','Second geste','Rang','Sujet','Héritier','Génération','Équipement','Victoires','Essais','Médiane gagnée (s)',...fields.map(([,label])=>label),
+        'Dernier coup (pas de 1/60 s)','Attaque','Adversaire','PV avant','PV après']];
       for(const s of this.ranking)s.results.forEach((r,i)=>{
+        const hit=r.lastHit;
         lines.push([LF.VERSION,this.config.wave,this.seeds[i],this.config.style,this.config.second&&this.config.style!=='basic'?'oui':'non',
-          s.rank,s.label,s.child.name,s.child.generation,s.child.gear||'seal',s.wins,this.seeds.length,s.median??'',...fields.map(([key])=>r[key])]);
+          s.rank,s.label,s.child.name,s.child.generation,s.child.gear||'seal',s.wins,this.seeds.length,s.median??'',...fields.map(([key])=>r[key]),
+          hit?.tick??'',hit?.kind??'',hit?.enemy??'',hit?round(hit.before):'',hit?round(hit.after):'']);
       });
       // Même une fiche importée doit être lue comme texte par le tableur.
       const cell=v=>typeof v==='number'?String(v).replace('.',','):
@@ -284,7 +396,141 @@
     }
   }
 
-  function open(app,selected=null) {
+  const seconds=tick=>(tick*DT).toFixed(2).replace('.',',')+' s';
+
+  function review(app,child,letter,rules,result,release) {
+    const clip=new Replay(child,rules,result),hit=clip.hit;
+    const card=document.createElement('section');
+    card.className='modal-card bench-review';
+    const el=s=>card.querySelector(s);
+    card.innerHTML=`
+      <header><div><div class="eyebrow">DERNIER COUP · VAGUE ${rules.wave} · ${U.escapeHtml(rules.seed)}</div>
+        <h3>${U.escapeHtml(letter)} · ${U.escapeHtml(child.name)}</h3></div>
+        <button class="ghost-button bench-close" autofocus>Fermer</button></header>
+      <div class="bench-inspector">
+        <div class="bench-film">
+          <canvas width="960" height="540" aria-hidden="true"></canvas>
+          <div class="bench-loading">Reconstitution du combat…</div>
+        </div>
+        <div class="bench-readout">
+          <div class="bench-blow">${U.escapeHtml(hit.enemy)} · ${hit.kind} à ${seconds(hit.tick)}</div>
+          <div class="bench-loss">${fmt.format(hit.before)} → ${fmt.format(hit.after)} PV · −${fmt.format(hit.before-hit.after)} PV</div>
+          <div class="bench-verdict" role="status">${result.outcome} · ${fmt.format(result.time)} s</div>
+          <div class="bench-coordinates"><strong></strong><span></span></div>
+          <input type="range" class="bench-seek" aria-label="Position dans le ralenti" min="${clip.start}" max="${clip.end}" step="1" value="${clip.start}" disabled>
+          <div class="bench-transport">
+            <button class="ghost-button bench-prev" aria-label="Image précédente" disabled>−1</button>
+            <button class="primary-button bench-play" disabled>Lire</button>
+            <button class="ghost-button bench-next" aria-label="Image suivante" disabled>+1</button>
+            <select class="bench-rate" aria-label="Vitesse du ralenti" disabled>
+              <option value="0.125">× ⅛</option><option value="0.25" selected>× ¼</option>
+              <option value="0.5">× ½</option><option value="1">× 1</option>
+            </select>
+          </div>
+          <div class="bench-key">
+            <label><input type="checkbox" class="bench-guides" checked> Repères</label>
+            <span>◯ Héros</span><span>◌ Adversaire</span>${hit.shotId?'<span>◎ Tir reçu</span>':''}
+          </div>
+        </div>
+      </div>`;
+    const canvas=el('canvas'),seek=el('.bench-seek'),play=el('.bench-play'),rate=el('.bench-rate');
+    const prev=el('.bench-prev'),next=el('.bench-next'),verdict=el('.bench-verdict');
+    const loading=el('.bench-loading');
+    const guides=el('.bench-guides');
+    let frame=0,tick=clip.start,playing=false,previous=0,budget=0;
+    function stop() {
+      cancelAnimationFrame(frame);
+      playing=false;
+      previous=budget=frame=0;
+      play.textContent=tick===clip.end?'Revoir':'Lire';
+    }
+    function close() {
+      stop();
+      release();
+      app.closeModal();
+    }
+    function paint(target) {
+      tick=U.clamp(target,clip.start,clip.end);
+      clip.draw(tick,canvas,guides.checked);
+      const current=clip.at(tick);
+      const left=tick===clip.end?'Impact':'−'+seconds(clip.end-tick);
+      const pv=fmt.format(tick===clip.end?hit.after:current.player.hp)+' PV';
+      el('.bench-coordinates strong').textContent=left+' · '+pv;
+      el('.bench-coordinates span').textContent=seconds(tick)+' · '+tick+'/'+clip.end;
+      seek.value=String(tick);
+      seek.setAttribute('aria-valuetext',seconds(tick)+' · '+pv+' · '+left);
+      prev.disabled=tick===clip.start;
+      next.disabled=tick===clip.end;
+      if(tick===clip.end)stop();
+      else if(!playing)play.textContent='Lire';
+    }
+    function loop(now) {
+      if(!card.isConnected||!playing)return;
+      budget+=Math.min(.1,(now-(previous||now))/1000)*60*Number(rate.value);
+      previous=now;
+      const steps=Math.floor(budget);
+      budget-=steps;
+      if(steps)paint(tick+steps);
+      if(playing)frame=requestAnimationFrame(loop);
+    }
+    function toggleClip() {
+      if(playing)return stop();
+      if(tick===clip.end)paint(clip.start);
+      playing=true;
+      play.textContent='Pause';
+      frame=requestAnimationFrame(loop);
+    }
+    function move(target) {
+      const active=document.activeElement;
+      stop();
+      paint(target);
+      if(active?.disabled)seek.focus({preventScroll:true});
+    }
+    function prepare() {
+      if(!card.isConnected)return;
+      const deadline=performance.now()+7;
+      try {
+        do {clip.advance();} while(!clip.ready&&performance.now()<deadline);
+      } catch {
+        loading.textContent='Impossible de reproduire ce combat.';
+        verdict.textContent='Le relevé initial reste intact.';
+        return;
+      }
+      if(!clip.ready){
+        frame=requestAnimationFrame(prepare);
+        return;
+      }
+      loading.remove();
+      seek.disabled=play.disabled=rate.disabled=false;
+      verdict.textContent+=' · Relevé vérifié';
+      paint(clip.start);
+      if(!document.hidden&&!clip.game.reducedMotion)toggleClip();
+    }
+    seek.oninput=()=>move(Number(seek.value));
+    seek.onpointerdown=()=>stop();
+    guides.onchange=()=>{if(clip.ready)paint(tick);};
+    prev.onclick=()=>move(tick-1);
+    next.onclick=()=>move(tick+1);
+    play.onclick=toggleClip;
+    el('.bench-close').onclick=close;
+    card.onkeydown=event=>{
+      if(!clip.ready||event.target===rate||event.altKey||event.metaKey||event.ctrlKey)return;
+      const jump=event.shiftKey?30:1;
+      const targets={Home:clip.start,End:clip.end,ArrowLeft:tick-jump,ArrowRight:tick+jump};
+      if(Object.hasOwn(targets,event.key)){
+        event.preventDefault();
+        move(targets[event.key]);
+      }else if(event.code==='Space'&&event.target===seek){
+        event.preventDefault();
+        if(!event.repeat)toggleClip();
+      }
+    };
+    app.showModal(card,{onEscape:close});
+    frame=requestAnimationFrame(prepare);
+    return ()=>{if(playing)stop();};
+  }
+
+  function open(app,selected=null,comparison=null,onBack=null) {
     const root=document.createElement('section');
     root.className='bench-screen screen-enter';
     const q=s=>root.querySelector(s);
@@ -322,6 +568,7 @@
         <button class="ghost-button bench-cancel">Annuler la série</button>
       </div>
       <div class="bench-results bench-table" hidden>
+        <div class="bench-highlights"></div>
         <table><caption>Relevé de combat</caption><thead><tr><th scope="col">Mesure</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody></tbody></table>
       </div>
       <section class="bench-report" aria-label="Classement de la série" hidden>
@@ -340,6 +587,10 @@
         <div class="bench-table bench-split"><table>
           <caption>Détail par graine</caption><thead><tr><th scope="col">Revoir le duel</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody></tbody>
         </table></div>
+        <details class="bench-double-review" hidden><summary>Revoir les coups reçus par les doubles</summary>
+          <label>Double du classement<select class="bench-double-choice"></select></label>
+          <div class="bench-double-list"></div>
+        </details>
         <div class="bench-table bench-averages"><table>
           <caption>Moyennes sur tous les terrains</caption><thead><tr><th scope="col">Mesure</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody></tbody>
         </table></div>
@@ -357,6 +608,7 @@
         <p>La forge rapide utilise toujours le Berceau Zéro, l’Académie du Berceau, le Sauvetage impossible et la graine PRISME. Utilise le laboratoire libre ou un héritier archivé pour essayer une autre éducation.</p>
         <p>Les dégâts et soins utiles ne comptent que les PV retirés ou rendus. Les impacts comptent chaque contact de projectile, y compris les traversées. Les tirs interceptés comprennent les renvois et les barrières. Une invocation peut augmenter le nombre de cibles d’un seul côté.</p>
         <p>Chaque série commence par la graine saisie. Les suivantes sont identiques pour tous les participants. Les douze doubles facultatifs utilisent chacun deux fois la même Origine et les réglages de la forge rapide. L’équipement choisi ici reste dans le laboratoire.</p>
+        <p>Dans le bilan ou le détail par graine, sélectionne le dernier coup d’un sujet. La relecture vérifie son combat avant de ralentir les trois dernières secondes précédant sa blessure. Utilise les flèches pour changer d’image, Maj + flèche pour avancer ou reculer de 0,5 s, Début et Fin pour les bornes, Espace sur le curseur pour lire ou suspendre et Échap pour fermer.</p>
       </details>`;
     app.mount(root,'bench','LABORATOIRE LIBRE — COMBAT COMPARATIF');
     const wave=q('.bench-wave'),seed=q('.bench-seed'),style=q('.bench-style'),second=q('.bench-second');
@@ -407,7 +659,10 @@
         });
       }
       roster();
-      if((selected||active)&&!i)source.value='0';
+      if(comparison?.[i]) {
+        const index=heroes.findIndex(h=>h.id===comparison[i].id&&save.dynasty.includes(h));
+        if(index!==-1)source.value=String(index);
+      } else if((selected||active)&&!i)source.value='0';
       let child;
       function choose() {
         const free=source.value==='';
@@ -480,9 +735,25 @@
       for(const value of values)row.insertCell().textContent=typeof value==='number'?fmt.format(value):value;
       return row;
     }
+    let pauseReview=null;
+    function impactButton(child,letter,rules,result) {
+      const button=document.createElement('button');
+      button.className='secondary-button bench-impact';
+      const hit=result.lastHit;
+      if(hit){
+        button.textContent=letter+' · Dernier coup à '+seconds(hit.tick);
+        button.setAttribute('aria-label','Revoir le dernier coup du sujet '+letter+' à '+seconds(hit.tick)+' · '+rules.seed);
+        button.onclick=()=>{pauseReview=review(app,child,letter,rules,result,()=>{pauseReview=null;});};
+      } else {
+        button.textContent=letter+' · Indemne';
+        button.disabled=true;
+      }
+      return button;
+    }
     function finish() {
       cancel();controls('finished');paint();
       const pair=trials.map(g=>g.result());
+      q('.bench-highlights').replaceChildren(...pair.map((r,i)=>impactButton(trials[i].child,i?'B':'A',trials[i].rules,r)));
       status.textContent=analysis(pair);
       const body=q('.bench-results tbody');
       body.replaceChildren();
@@ -561,11 +832,29 @@
         play.textContent=key;
         play.setAttribute('aria-label','Revoir le duel sur la graine '+key);
         play.onclick=()=>{seed.value=key;run(false);pause.focus({preventScroll:true});};
-        tableRow(split,play,pair.map(s=>{
+        const row=tableRow(split,play,pair.map(s=>{
           const r=s.results[index];
           return (won(r)?'Victoire':r.outcome)+' · '+fmt.format(r.time)+' s';
         }));
+        pair.forEach((s,i)=>row.cells[i+1].append(impactButton(s.child,s.label,{...series.config,seed:key},s.results[index])));
       }
+      const extra=q('.bench-double-review'),choice=q('.bench-double-choice'),list=q('.bench-double-list');
+      extra.open=false;
+      extra.hidden=!series.options.doubles;
+      choice.length=0;
+      list.replaceChildren();
+      const doubles=series.ranking.filter(s=>!pair.includes(s));
+      doubles.forEach((s,i)=>choice.add(new Option('N° '+s.rank+' · '+s.label+' · '+s.child.name,i)));
+      choice.onchange=()=>{
+        const s=doubles[Number(choice.value)];
+        list.replaceChildren(...s.results.map((r,i)=>{
+          const seed=series.seeds[i];
+          const button=impactButton(s.child,s.label,{...series.config,seed},r);
+          button.textContent=seed+' · '+(r.lastHit?seconds(r.lastHit.tick):'Indemne');
+          return button;
+        }));
+      };
+      if(doubles.length)choice.onchange();
       for(const [key,label] of [['losses','Défaites'],['expired','Temps écoulé']])
         tableRow(averages,label+' (%)',pair.map(s=>round(100*s[key]/series.seeds.length)));
       for(const [key,label] of metrics)tableRow(averages,label,pair.map(s=>s.averages[key]));
@@ -608,10 +897,15 @@
         frame=requestAnimationFrame(loop);
       }
     }
-    function visibility() { if(document.hidden&&mode==='running')toggle(); }
+    function visibility() {
+      if(!document.hidden)return;
+      if(mode==='running')toggle();
+      pauseReview?.();
+    }
     document.addEventListener('visibilitychange',visibility);
     app.onCleanup(()=>{cancel();document.removeEventListener('visibilitychange',visibility);});
-    q('.bench-back').onclick=()=>selected?app.showReveal():app.showFusion();
+    if(onBack)q('.bench-back').textContent='Retour à la comparaison';
+    q('.bench-back').onclick=onBack||(()=>selected?app.showReveal():app.showFusion());
     start.onclick=()=>run(false);
     q('.bench-cancel').onclick=q('.bench-change').onclick=q('.bench-edit').onclick=()=>{
       refresh();wave.focus();root.scrollIntoView({block:'start'});
@@ -645,5 +939,5 @@
     refresh();
   }
 
-  LF.bench={build,parameters,encode,decode,Trial,Series,open};
+  LF.bench={build,parameters,encode,decode,Trial,Series,Replay,open};
 })();

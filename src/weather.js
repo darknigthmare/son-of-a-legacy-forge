@@ -132,7 +132,7 @@
   }
 
   function update(game, dt) {
-    if (game.paused || game.ended || game.callbacks.reverse || game.callbacks.lab) return;
+    if (game.paused || game.ended || game.callbacks.reverse || game.callbacks.quay || game.callbacks.lab) return;
     const index = game.realmIndex + (game.callbacks.expansion ? 3 : 0);
     if (!themes[index]) return;
     if (game.weather?.index !== index) game.weather = terrain(game, index);
@@ -505,7 +505,7 @@
 
   function draw(game, ctx) {
     const sky = game.weather;
-    if (!sky || game.callbacks.reverse || game.callbacks.lab) return;
+    if (!sky || game.callbacks.reverse || game.callbacks.quay || game.callbacks.lab) return;
     const contrast = LF.storage?.data?.settings?.highContrast;
     if(!contrast)watch(game,ctx,sky);
     atmosphere(game, ctx, sky, contrast);
