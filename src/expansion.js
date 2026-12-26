@@ -130,6 +130,7 @@
       this.hud.bossHud?.classList.add('hidden');
       for (const list of [this.enemies, this.spawnQueue, this.enemyProjectiles, this.projectiles,
         this.pickups, this.delayedActions, this.effects, this.particles, this.damageTexts]) list.length = 0;
+      LF.legend.init(this);
       this.frostPetals = this.timeSlowTimer = this.fusionAura = this.combo = this.comboTimer = 0;
       this.signature = null;
       this.ancestorTrail = [];
@@ -294,7 +295,7 @@
     updateHud() {
       super.updateHud();
       const h = this.hud;
-      if (h.realm) h.realm.textContent = this.realm.name;
+      if (h.realm && h.realm.textContent!==this.realm.name) h.realm.textContent = this.realm.name;
       if (h.wave && this.secret) h.wave.textContent = 'PASSAGE SECRET';
       if (h.objective && this.seal) h.objective.textContent = 'SCEAU · ' + Math.floor(100 * this.charge / SEAL_TIME) + ' %';
       if (h.bossName && this.boss) h.bossName.textContent = this.boss.name +
@@ -584,6 +585,12 @@
       '<p>La première découverte de chaque fin rapporte 120 Essence à la dynastie.</p>');
     for (const key of record.endings) {
       const details = el('details', '', '<summary>' + endings[key].title + '</summary><p>' + endings[key].text + '</p>');
+      const witnesses=data.progression.vows.filter(row=>row.endings.includes(key));
+      for(const witness of witnesses){
+        const hero=legends.find(h=>h.id===witness.legendId);
+        if(hero)details.appendChild(button('Branche de '+hero.name+' · G'+hero.generation,'secondary-button lost-witness',()=>app.showDynasty(hero.id)));
+      }
+      if(!witnesses.length)details.appendChild(el('p','','Ce récit ne porte aucun nom dans les archives actuelles. Rejoue cette fin avec une Légende pour la transmettre.'));
       endingList.appendChild(details);
     }
     node.appendChild(endingList);
@@ -596,7 +603,7 @@
     const body = el('div', 'lost-options',
       '<p class="eyebrow">' + game.realm.name + ' · ' + (gate ? 'PASSAGE SECRET' : 'DERNIÈRE ÉTOILE') + '</p>' +
       '<h3>' + (gate ? secret.name : 'Que fera ta Légende ?') + '</h3><p>' +
-      (gate ? secret.scene + ' ' + secret.hint : 'Les enfants attendent ton signal. Chaque nouvelle fin rapporte 120 Essence.') + '</p>');
+      (gate ? secret.scene + ' ' + secret.hint : 'Tes futurs enfants se souviendront de ton choix. Chaque nouvelle fin rapporte 120 Essence.') + '</p>');
     dialog.append(art(game.realm, gate ? game.realm.secret : game.realm.boss), body);
     function option(id, title, subtitle) {
       const btn = el('button', 'story-option', '<strong>' + title + '</strong><span>' + subtitle + '</span>');
@@ -682,6 +689,10 @@
     copy.appendChild(state);
     const status = () => {
       state.textContent = fresh ? 'Nouvelle fin · +' + (LF.storage.data.essence - prior) + ' Essence' : 'Bilan archivé.';
+      if(victory && LF.storage.data.progression.vows.some(row=>row.legendId===game.child.id&&row.endings.includes(ending))){
+        state.after(button('Voir l’héritage de '+game.child.name,'secondary-button lost-lineage',()=>app.showDynasty(game.child.id)));
+        state.textContent+=' · '+LF.story.echoes[ending].token+' à transmettre.';
+      }
       app.refreshMeta();
     };
     if (saved) status();

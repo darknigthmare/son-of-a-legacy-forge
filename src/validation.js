@@ -2,7 +2,7 @@
   const LF = window.LF = window.LF || {};
 
   const LIMITS = Object.freeze({
-    schemaVersion: 4,
+    schemaVersion: 5,
     maxImportBytes: 4_000_000,
     maxSaveBytes: 4_000_000,
     maxHeirBytes: 256_000,
@@ -244,10 +244,33 @@
       abilityUses
     };
   }
+  // Un parent transmet au plus un témoin par dénouement. Ne jamais suivre
+  // des références récursives dans une archive ou dans un code partagé.
+  function sanitizeEchoes(parent, path) {
+    if (parent.echoes === undefined) return {};
+    const list = parent.echoes;
+    if (!Array.isArray(list) || list.length > ENDINGS.length || !(parent.generation >= 1)) {
+      fail(path + '.echoes', 'témoins de lignée invalides');
+    }
+    const seen = new Set();
+    const echoes = list.map((item, index) => {
+      const field = path + '.echoes[' + index + ']';
+      requireObject(item, field);
+      if (!ENDINGS.includes(item.ending) || seen.has(item.ending)) fail(field, 'dénouement invalide ou dupliqué');
+      seen.add(item.ending);
+      if (!Number.isInteger(item.generation) || item.generation < 1 || item.generation > parent.generation ||
+          (item.generation === parent.generation) !== (item.id === parent.id)) fail(field, 'ascendance incohérente');
+      const name = cleanString(item.name, { path: field + '.name', max: 80, required: true });
+      if (item.id === parent.id && name !== parent.name) fail(field, 'nom du témoin incompatible');
+      return { ending: item.ending, id: safeId(item.id, field + '.id'), name, generation:item.generation };
+    });
+    return echoes.length ? { echoes } : {};
+  }
   function sanitizeParentRef(value, path) {
     requireObject(value, path);
     return {
       ...sanitizeTraces(value),
+      ...sanitizeEchoes(value, path),
       id: safeId(value.id, `${path}.id`),
       name: cleanString(value.name, { path: `${path}.name`, max: 80, required: true }),
       generation: finiteNumber(value.generation ?? 0, { path: `${path}.generation`, min: 0, max: 10_000, integer: true })
@@ -368,6 +391,15 @@
       bestScore: finiteNumber(value.bestScore ?? 0, { path: `${path}.bestScore`, min: 0, max: 1e12, integer: true }),
       runHistory: sanitizeRunHistory(value.runHistory, `${path}.runHistory`, options.issues || null)
     };
+    if (value.vows !== undefined) {
+      if (!output.legend) fail(path + '.vows', 'seule une Légende peut porter un dénouement');
+      output.vows = vowList(value.vows, path + '.vows');
+    }
+    for (const parent of Object.values(output.parents)) {
+      if (parent.echoes && (parent.generation >= output.generation || parent.echoes.some(e => e.id === output.id))) {
+        fail(path + '.parents', 'un témoin doit précéder son descendant');
+      }
+    }
     if (value.code != null && value.code !== '') {
       output.code = cleanString(value.code, { path: `${path}.code`, max: 250_000, required: true, pattern: GENETIC_CODE });
     }
@@ -398,6 +430,10 @@
       lore: cleanString(value.lore, { path: `${path}.lore`, max: 1_000, required: true }),
       legend: booleanValue(value.legend)
     };
+    if (value.echoes !== undefined) {
+      if (output.kind !== 'heir') fail(path + '.echoes', 'une Origine ne porte aucun dénouement');
+      Object.assign(output, sanitizeEchoes(value, path));
+    }
     if (value.sourceChildId != null) output.sourceChildId = safeId(value.sourceChildId, `${path}.sourceChildId`);
     return output;
   }
@@ -537,6 +573,43 @@
     }
     return allowed.filter(id => value.includes(id));
   }
+  function vowList(value, path) {
+    uniqueIds(value, ENDINGS, path);
+    if (!value.length) fail(path, 'aucun dénouement');
+    return [...value]; // le dernier choix du joueur passe en tête
+  }
+
+  // Les anciennes versions ne connaissaient que les découvertes globales.
+  // Une fin sans témoin reste consultable, sans attribution automatique.
+  function sanitizeVows(value, expansion, dynasty, issues) {
+    if (value === undefined) return [];
+    const path = 'progression.vows';
+    if (!Array.isArray(value) || value.length > LIMITS.maxDynasty) {
+      issues.push({ path, reason: 'Table des témoins invalide.' });
+      return [];
+    }
+    const owners = new Set(dynasty.filter(hero => hero.legend).map(hero => hero.id));
+    const valid = [];
+    let left = expansion.wins;
+    value.forEach((item, index) => {
+      const field = path + '[' + index + ']';
+      try {
+        requireObject(item, field);
+        const legendId = safeId(item.legendId, field + '.legendId');
+        const endings = vowList(item.endings, field + '.endings');
+        if (!owners.has(legendId) || endings.length > left || endings.some(id => !expansion.endings.includes(id))) {
+          fail(field, 'attribution incompatible avec les Légendes et les dénouements enregistrés');
+        }
+        owners.delete(legendId);
+        left -= endings.length;
+        valid.push({ legendId, endings });
+      } catch (error) {
+        issues.push({ path: field, reason: error.message });
+      }
+    });
+    return valid;
+  }
+
   function sanitizeExpedition(value) {
     if (value == null) return null;
     const path = 'activeExpedition';
@@ -735,6 +808,7 @@
     }
     const settings = sanitizeSettings(value.settings, issues);
     const progression = sanitizeProgression(value.progression, issues);
+    progression.vows = sanitizeVows(value.progression?.vows, progression.expansion, dynasty, issues);
     const revision = recoverNumber(value.revision ?? 0, { path: 'save.revision', min: 0, max: Number.MAX_SAFE_INTEGER - 1, integer: true }, issues);
     const essence = recoverNumber(value.essence ?? 0, { path: 'save.essence', min: 0, max: 1e12, integer: true }, issues);
     const quarantine = sanitizeQuarantine(value.quarantine);

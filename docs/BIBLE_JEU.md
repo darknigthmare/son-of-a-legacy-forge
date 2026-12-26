@@ -1,12 +1,12 @@
 # SON OF A…! — Legacy Forge
 
-## Bible du jeu · édition de conception 1.4.0
+## Bible du jeu · édition de conception 1.5.0
 
 > **Que transmettrait un héros qui n’a jamais gagné ?**
 >
 > Une défaite peut devenir le premier souvenir d’une dynastie.
 
-Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
+Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. La 1.5 relie les fins de l’expédition aux familles, introduit la troisième forme et les ultimes des doubles et ouvre le laboratoire comparatif. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
 
 | Repère | Ce que le lecteur peut en déduire |
 |---|---|
@@ -197,7 +197,19 @@ Les 78 familles partagent une activation commune. L’héritier bénéficie de 1
 
 Le [guide des 66 fusions](FUSIONS.md) décrit les noms, l’action et le conseil tactique de chaque paire. Les noms et les codes des archives demeurent lisibles, même lorsqu’un héritier possède encore un titre de confluence ancien. Le moteur reconnaît les deux éléments au moment d’activer la fusion. Une ancienne Convergence Feu-Pierre déclenche ainsi Faille Solaire.
 
-**Piste pour les doubles.** Essayer un premier lancement pour marquer, puis un second pour amplifier. Deux Glace pourraient créer une zone sûre en brisant les projectiles ralentis. La durée, le coût et la lisibilité de cette seconde action restent à tester au laboratoire.
+### Le second geste et la troisième forme
+
+**En jeu.** La forge répond à deux questions. Quels pouvoirs les parents transmettent-ils ensemble ? Quel visage l’enfant choisit-il au moment de les réunir ? La première réponse dépend de la paire. La seconde vient de son élément dominant.
+
+Les [douze doubles](DOUBLES.md) ont une fenêtre de seconde activation entre 0,25 et 3 secondes après la fusion. Le temps restant et le surcoût de cinq secondes sont visibles. Relancer donne un avantage immédiat, attendre rapproche la prochaine protection de fusion. Un troisième élément de mutation ne retire jamais l’ultime.
+
+La [forme légendaire](METAMORPHOSES.md) se déclenche quand le joueur a activé chacun des deux pouvoirs dans les huit secondes précédant la fusion. Elle fonctionne dès la génération 1. Le statut dynastique de Légende reste réservé à la victoire ou à une fiche qui le possède déjà. Les deux pouvoirs libérés automatiquement par la fusion ne préparent pas la transformation suivante.
+
+La forme dure 5,5 secondes et agit à 1 s, 2,4 s, 3,8 s et 5,2 s. L’Oracle rend du temps aux parents, la Séraphine ouvre une voie dans les salves et le Griffon récompense la proximité. L’éveil change la silhouette et la tactique sans changer le rayon de collision. L’ultime d’un double et la métamorphose peuvent se combiner.
+
+### Le duel du laboratoire
+
+Dans le [laboratoire comparatif](LABORATOIRE.md), deux simulations distinctes reçoivent les mêmes arrivées adverses. Les héros gardent leurs statistiques de naissance. La référence G1 des ennemis, l’absence d’achats et la limite d’une minute permettent de refaire l’essai sur les douze vagues des Fractures. Les compteurs séparent dégâts réellement retirés, soin utile, cibles et temps. Le test ne crédite aucune récompense. L’identité de la prochaine lignée reste celle du brouillon de campagne.
 
 <a id="fractures"></a>
 
@@ -362,6 +374,12 @@ Les trois gardiens principaux ferment chacun quatre vagues. Les rencontres secr�
 
 La première découverte de chaque fin accorde 120 Essence. Les victoires suivantes peuvent enrichir le bilan sans multiplier cette prime. Les trois visions sont dessinées dans [Épilogues](../assets/epilogues.webp).
 
+### 8.5 Les voix de la lignée
+
+**En jeu.** À chaque nouvelle victoire dans les Royaumes perdus, la Légende locale rapporte son témoignage. Au Refuge, elle ramène un pépin de verre. À l’Aube dispersée, elle recueille un fragment de voûte. La Concorde laisse une clef où poussent deux racines. Un enfant peut entendre trois récits distincts, même lorsque son parent transmet à son tour le souvenir d’un aïeul.
+
+L’arbre montre les parents et les enfants du personnage choisi. Sa fiche conserve la lettre de naissance et ses réponses aux Chroniques. La disparition d’un ancêtre laisse une trace dénommée « Hors archives ». Le Codex indique les fins déjà ouvertes par la dynastie. Une découverte antérieure à la 1.5 reste disponible sans inventer le parent qui l’a obtenue. Les règles de transmission et de priorité figurent dans [Les voix de la lignée](HERITAGE.md).
+
 ## 9. Direction artistique et sonore
 
 **Direction.** Garder du comic book les masses d’encre et les impacts très courts, du jouet les articulations et les matières distinctes, de l’animation les attitudes lisibles en silhouette. À la sélection, la pose exprime le tempérament. À la révélation, la composition laisse comparer deux héritages. Dans l’arène, le sens de déplacement, la menace et le rayon de collision passent avant les détails du portrait.
@@ -384,7 +402,7 @@ La pluie ionique, la brume de spores, les braises, les pétales, la vapeur et l�
 
 **En jeu.** Les douze portraits d’Origines permettent de comparer les parents. Sur l’héritier, le casque vient de l’élément dominant et l’armure de l’élément secondaire. Les doubles peuvent reprendre un élément secondaire du parent. Les ailes, queues et auras entourent le personnage sur la fiche. Le masque et l’armure priment sur les détails procéduraux de cheveux et de cornes, conservés dans le génome et le rendu de secours.
 
-En arène, chaque affinité dispose de onze dessins. La foulée tourne en six temps avec trois appuis et leurs symétriques. L’armement, la frappe et le retour au sol suivent la cadence de tir. L’esquive a sa propre pose plongeante. La transformation passe par deux dessins avant l’armure complète. Voir le [cahier d’images](ART_1_4.md). Les douze armures de la planche [Ascension](../assets/ascended.webp) habillent les héritiers pendant l’aura de fusion. Six éclats autour du héros rendent cet état reconnaissable sans dépendre de sa palette. La transformation conserve le rayon de collision de l’héritier. La pointe claire du héros indique où il vise.
+En arène, chaque affinité dispose de quatorze dessins. Les trois derniers montrent l’envol légendaire, la concentration et la frappe. La silhouette complète de l’élément dominant remplace temporairement l’assemblage parental. La foulée tourne en six temps avec trois appuis et leurs symétriques. L’armement, la frappe et le retour au sol suivent la cadence de tir. L’esquive a sa propre pose plongeante. La transformation passe par deux dessins avant l’armure complète. Voir le [cahier d’images](ART_1_4.md). Les douze armures de la planche [Ascension](../assets/ascended.webp) habillent les héritiers pendant l’aura de fusion. Six éclats autour du héros rendent cet état reconnaissable sans dépendre de sa palette. La transformation conserve le rayon de collision de l’héritier. La pointe claire du héros indique où il vise.
 
 Les cinq adversaires courants alternent des poses de marche, de contact, de division ou de tir selon leur rôle. Chacun des huit gardiens des deux campagnes dispose de cinq poses, de la veille à la chute en passant par l’anticipation, la frappe et la récupération. Le cercle d’anticipation apparaît durant les 0,9 dernières secondes du compteur. Pour la Gueule, il délimite aussi la zone de frappe. Le joueur reconnaît un tir hostile à sa pointe. Les signatures sont dessinées pendant le combat avec des contours et des marques distinctes qui laissent les menaces visibles.
 
@@ -420,7 +438,7 @@ La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à ch
 
 Le code individuel `SOA1-` transmet la fiche, le statut de Légende, les souvenirs et les décisions. Il exclut le journal des missions. Une Légende importée par ce moyen peut donc affronter un Reflet qui devra d’abord l’observer. L’export JSON de la dynastie est le moyen de transfert à privilégier entre deux navigateurs.
 
-Le **schéma 4** préserve les profils 1.2 et 1.3. Il ajoute les préférences audio, les découvertes de la seconde campagne et son point de reprise. Le schéma 3 avait introduit les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
+Le **schéma 5** relit les profils 1.2 à 1.4 et associe les choix d’expédition à leurs témoins. Le schéma 4 avait ajouté les préférences audio, les découvertes de la seconde campagne et son point de reprise. Le schéma 3 avait introduit les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
 
 Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d’octets pour une sauvegarde. Au plafond, le jeu empêche l’ajout d’un nouvel héritier et laisse la revanche disponible. Exporter une copie avant de retirer une fiche. Le quota réel du navigateur peut être inférieur. Un plafond constitue une limite technique, jamais une promesse de conservation illimitée.
 
@@ -449,12 +467,20 @@ Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d�
 - Rejouer le choix du passage, le duel, la remise de la relique et le choix final. La fermeture ne doit ni doubler un bonus ni valider une fin absente.
 - Couper le son pendant le chargement d’un morceau. Vérifier que la fin du décodage ne réactive pas la lecture. Tester la voix sans profil français et les sous-titres en mode muet.
 
-### Ordre de développement conseillé après la 1.4.0
+### Contrôles de la troisième forme
 
-1. **Rendre les signatures comparables dans le laboratoire.** Proposer une même rencontre avec la même disposition des ennemis, puis inverser les parents sans changer la graine ni l’éducation. Afficher les tirs dissipés, les soins réellement reçus et le nombre de cibles distinctes touchées par le geste. Demander ensuite au joueur quel ordre il préfère et dans quelle situation.
-2. **Relier les témoignages sur l’arbre.** Depuis une réponse de l’enfant, ouvrir la fiche du parent qui a pris la décision. Si elle a disparu, garder une carte discrète avec le nom et les seules traces effectivement transmises. Introduire ensuite la scène des deux registres décrite au chapitre 8.
-3. **Donner un rôle à la faiblesse héritée.** Commencer par une épreuve facultative du laboratoire, avec un avertissement lisible, une conséquence réversible et une manière de la contrer. N’appliquer une faiblesse en campagne qu’après avoir vérifié que chaque ordre parental offre une réponse accessible au clavier comme au tactile.
-4. **Préparer les familles absolues.** Essayer d’abord Glacia × Glacia et Pyra × Pyra. Un double de glace pourrait briser les projectiles ralentis. Un double de feu pourrait ouvrir un passage en consommant une brûlure. Conserver les codes et les fiches historiques, puis étendre le principe si le joueur apprend à reconnaître le second geste sans consulter le codex.
+- Sur une même paire, alterner lancement direct, séquence A puis B, séquence B puis A et dépassement des huit secondes. Seules les deux séquences complètes dans le délai produisent les quatre impulsions.
+- Comparer un double avec ou sans second geste sur la même vague. Recharger le code LAB1 puis vérifier les mesures du tableau.
+- Après la Concorde, forger un enfant, recharger puis relire son témoignage. Vérifier la réaction à une Chronique et l’archive de la branche.
+- Tourner l’écran avec deux doigts en jeu, relâcher les commandes et suspendre. Vérifier que le tir et le mouvement s’arrêtent et que la reprise ne change pas les coordonnées.
+
+### Ordre de développement conseillé après la 1.5.0
+
+1. **Tester la première mission sur iPhone et Android** avec le son puis sans son. Observer les reprises, les appuis simultanés et les morts avant Null.
+2. **Ajouter un entraînement de gardiens** après la première rencontre, avec répétition volontaire des salves difficiles et aucun gain d’Essence.
+3. **Faire jouer la faiblesse héritée au laboratoire** dans une épreuve facultative avec contre-mesure explicite. Mesurer son effet à graine égale.
+4. **Écrire la rencontre des deux registres** pour un descendant réunissant des parents de deux fins différentes. Préserver le récit des lignées sans témoin.
+5. **Comparer les styles de jeu** à travers des séries de graines fixes. Distinguer une victoire régulière d’un tirage particulièrement favorable.
 
 ## Sources et continuité
 

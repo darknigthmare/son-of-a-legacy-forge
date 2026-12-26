@@ -1,0 +1,95 @@
+.bench-screen { max-width: 1330px; margin: 0 auto; padding-bottom: 20px; }
+.bench-screen [hidden] { display: none !important; }
+.bench-screen .section-heading { align-items: center; margin-bottom: 20px; }
+.bench-screen label { display: grid; min-width: 0; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.bench-screen :is(input:not([type=checkbox]), select, textarea) {
+  color: var(--text); background: #101222; border: 1px solid var(--line-bright);
+  border-radius: 10px; padding: 8px 11px; width: 100%; min-width: 0; min-height: 44px;
+  font-size: 15px; font-weight: 500; text-overflow: ellipsis;
+}
+.bench-screen .bench-seed { text-transform: uppercase; letter-spacing: .05em; }
+.bench-screen .bench-check { grid-template-columns: auto 1fr; min-height: 44px; align-items: center; cursor: pointer; }
+.bench-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.bench-settings, .bench-choices, .bench-sides { display: grid; align-items: end; gap: 12px; }
+.bench-settings { grid-template-columns: 1.15fr .75fr 1fr auto; margin-bottom: 18px; }
+.bench-sides { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; align-items: stretch; }
+.bench-side {
+  --side-color: #69efdb; --side-glow: rgba(30,218,191,.14);
+  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 1fr auto auto;
+  border-radius: 20px; border: 1px solid var(--line-bright); border-top: 2px solid var(--side-color);
+  background: radial-gradient(ellipse at top left, var(--side-glow), transparent 80%), #0c0e1bee;
+  padding: clamp(12px,1.3vw,20px); gap: 14px; align-content: end;
+}
+.bench-b { --side-color: #ffcd8b; --side-glow: rgba(225,126,37,.14); }
+.bench-identity { display: grid; grid-template-columns: clamp(66px,7vw,98px) minmax(0,1fr); align-items: center; gap: 16px; }
+.bench-side .eyebrow, .bench-side .bench-score b { color: var(--side-color); }
+.bench-portrait { width: 100%; border: 1px solid var(--line-bright); border-radius: 14px; }
+.bench-identity h3 { font-size: clamp(21px,2.1vw,30px); margin: 4px 0; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.bench-detail { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.bench-choices { grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.bench-screen .bench-choices label:first-child:has(+label[hidden]) { grid-column: 1 / -1; }
+.bench-arena { display: block; width: 100%; border-radius: 10px 10px 0 0; }
+.bench-track { height: 5px; background: #35354c; border-radius: 0 0 6px 6px; overflow: hidden; }
+.bench-track span { display: block; width: 100%; height: 100%; background: var(--side-color); }
+.bench-score { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; font-size: 14px; font-variant-numeric: tabular-nums; gap: 6px; }
+.bench-controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.bench-controls label { display: flex; align-items: center; gap: 10px; }
+.bench-controls select { min-width: 74px; }
+.bench-status { color: var(--muted); text-align: center; margin: 15px 0; font-size: 14px; line-height: 1.5; }
+.bench-results { border: 1px solid var(--line-bright); border-radius: 15px; overflow: hidden; margin: 0 auto 20px; }
+.bench-results table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+.bench-results caption { padding: 14px; font-weight: 700; font-size: 19px; background: rgba(138,99,235,.16); }
+.bench-results tr:nth-child(even) { background: rgba(255,255,255,.04); }
+.bench-results :is(th,td) { padding: 9px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.bench-results th:first-child { text-align: left; width: 38%; font-weight: 500; color: var(--muted); }
+.bench-results tr > :nth-child(2) { color: #69efdb; }
+.bench-results tr > :nth-child(3) { color: #ffcd8b; }
+.bench-screen details { margin: 10px 0; border-top: 1px solid var(--line); color: var(--muted); line-height: 1.5; font-size: 14px; }
+.bench-screen summary { color: var(--text); padding: 14px 0; font-weight: 600; cursor: pointer; }
+.bench-screen textarea { resize: vertical; }
+.high-contrast .bench-screen label, .high-contrast .bench-screen th:first-child { color: #fff; }
+@media (max-width: 910px) {
+  .bench-settings { grid-template-columns: 1fr 1fr; }
+  .bench-choices { grid-template-columns: 1fr 1fr; }
+  .bench-choices label:first-child { grid-column: 1 / -1; }
+  .bench-identity { gap: 10px; }
+  .bench-screen :is(input:not([type=checkbox]), select, textarea) { font-size: 16px; }
+}
+@media (max-width: 680px) {
+  .bench-screen .section-heading { align-items: flex-start; gap: 12px; }
+  .bench-sides { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .bench-settings { gap: 10px; }
+  .bench-settings label:nth-child(odd) { grid-column: 1 / -1; }
+  .bench-settings label:nth-child(2) { grid-area: 3 / 1; }
+  .bench-settings .bench-check { grid-area: 3 / 2; }
+  .bench-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bench-controls button { padding: 6px; }
+  .bench-side { gap: 10px; }
+  .bench-screen .bench-choices select { padding: 8px 5px; }
+  .bench-results table, .bench-score { font-size: 13px; }
+  .bench-results :is(th,td) { padding: 8px 5px; }
+}
+@media (max-width: 368px) {
+  .bench-controls label { gap: 4px; }
+}
+
+
+.bench-screen .bench-status { scroll-margin-top: 85px; }
+.bench-live .bench-sides { scroll-margin-top: 85px; }
+.bench-live .bench-choices, .bench-live .bench-settings { display: none; }
+.bench-live .bench-identity { grid-template-columns: 58px minmax(0,1fr); align-self: start; }
+.bench-live .bench-identity h3 { font-size: 19px; }
+.bench-live .bench-side { grid-template-rows: 1fr auto; }
+@media (max-width: 680px) {
+  .bench-live .bench-sides { scroll-margin-top: 4px; }
+  .bench-live .bench-identity { display: flex; gap: 8px; }
+  .bench-live .bench-identity .eyebrow { margin-right: 6px; }
+  .bench-live .bench-portrait { width: 25px; border-radius: 6px; }
+  .bench-live .bench-identity h3, .bench-live .eyebrow { display: inline; }
+  .bench-live .bench-detail { display: none; }
+  .bench-live .bench-side { padding: 8px; gap: 6px; }
+  .bench-live .bench-sides { gap: 8px; }
+  .bench-live .bench-controls { margin-top: 8px; }
+  .bench-live .bench-controls label { justify-content: center; grid-column: 1 / -1; }
+  .bench-live .bench-controls select { max-width: 84px; }
+}

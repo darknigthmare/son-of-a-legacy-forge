@@ -5,6 +5,68 @@
     breath:{name:'Dernier souffle',icon:'blast', trace:'Vaincre la Gueule avec moins d’un quart de ses PV.', desc:'Sous 25 % de vie, une onde repousse les ennemis et dissipe les tirs proches. Une fois par vague.'},
     hand:{name:'Main tendue',icon:'resonance',trace:'Tomber à la Couronne après y avoir activé la fusion.',desc:'La première fusion de la mission répète le pouvoir B après 0,85 s à 85 % de puissance.'}
   };
+  // Les répliques appartiennent au jeu. Les archives ne contiennent que
+  // des clés et les identités figées à la forge, jamais du texte exécutable.
+  const echoes={
+    refuge:{
+      title:'Le Refuge', token:'Un pépin de verre',
+      birth:'J’ai trouvé mon nom entre deux racines. Quelqu’un me gardait déjà une place au Verger.',
+      scenes:[
+        'Un pépin roule entre les noms. Une pousse minuscule s’accroche au gant de Null.',
+        'La médaille sent la pomme. La Gueule se tait pour entendre le vent dans les branches.',
+        'Une racine traverse le trône. Sous la couronne, la première fleur du Refuge s’ouvre.'
+      ],
+      replies:{
+        engrave:'Je graverai leurs noms dans l’écorce, assez bas pour que les enfants les lisent.',
+        leave:'Chaque capsule aura sa veilleuse et sa graine.',
+        win:'Sur la médaille, je grave le jour où le Verger a donné son premier fruit.',
+        loss:'J’apprends aux petits à rouler dans la mousse. Même tomber peut être doux.',
+        keep:'Je plante le trône au milieu du Verger. Les branches feront le reste.',
+        break:'Chaque éclat portera une graine du Refuge au-delà du mur.'
+      }
+    },
+    dawn:{
+      title:'L’Aube dispersée', token:'Un fragment de voûte',
+      birth:'Cette nuit, cent navires ont répondu. L’un d’eux a laissé son cap vide pour moi.',
+      scenes:[
+        'Une radio crépite sous le plastron de Null. Au loin, un navire énumère ces mêmes noms.',
+        'La médaille reçoit un signal. Derrière les cent voix de la Gueule, une enfant demande sa route.',
+        'Dans chaque fissure de la couronne brille un monde différent. Un vaisseau attend ton signal.'
+      ],
+      replies:{
+        engrave:'J’enverrai le registre à chaque navire. Que tous sachent qui ils cherchent.',
+        leave:'Les veilleuses dessinent une carte. Un pilote y reconnaît sa maison.',
+        win:'Je raconte le premier départ, quand personne ne savait encore piloter.',
+        loss:'J’enseigne aux pilotes comment plonger entre deux étoiles mortes.',
+        keep:'Je garde une fréquence ouverte pour les vaisseaux qui se perdent.',
+        break:'Les éclats deviennent des balises. Les enfants inventent leur propre ciel.'
+      }
+    },
+    concord:{
+      title:'La Concorde', token:'Une clef enracinée',
+      birth:'J’ai traversé le pont dans les deux sens. J’ai deux maisons et la même clef.',
+      scenes:[
+        'La serrure de la première cuve tourne. De l’autre côté du verre, une main tourne la même clef.',
+        'Sur la médaille, le pont tremble sous deux pas. La Gueule se souvient du chemin du retour.',
+        'Une enfant traverse la salle, pose une clef sur le trône et repart chercher sa sœur.'
+      ],
+      replies:{
+        engrave:'J’écrirai chaque nom aux deux bouts du pont. Personne ne manquera à l’appel.',
+        leave:'Chaque berge allume ses capsules pour guider l’autre.',
+        win:'Je raconte à la Gueule le premier aller-retour. Elle me demande où commence le pont.',
+        loss:'Je montre comment tomber et tendre la main à celle qui traverse derrière moi.',
+        keep:'Le trône veillera sur le pont. Qui veut passer pourra aussi revenir.',
+        break:'Je fais de chaque éclat une clef qui ouvre les deux rives.'
+      }
+    }
+  };
+  function responses(child,index){
+    const voices=LF.fusion.echoes(child);
+    if(!voices.length)return null;
+    const voice=voices[index%voices.length];
+    const echo=echoes[voice.ending];
+    return {voice,echo,scene:echo.scenes[index]};
+  }
   const chapters=[
     {
       id:'names',title:'Les noms sous le verre',realm:'Nurserie brisée',
@@ -112,5 +174,5 @@
       done();
     });
   }
-  LF.story={memories,chapters,entries,inherited,init,checkpoint,learn,crossed,wounded,fusion,offer,decide};
+  LF.story={memories,chapters,entries,echoes,responses,inherited,init,checkpoint,learn,crossed,wounded,fusion,offer,decide};
 })();

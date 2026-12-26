@@ -1,4 +1,61 @@
-# Rapport de validation — Legacy Forge 1.4.0
+# Rapport de validation — Legacy Forge 1.5.0
+
+26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Bible](docs/BIBLE_JEU.md) · [Métamorphoses](docs/METAMORPHOSES.md) · [Laboratoire](docs/LABORATOIRE.md)
+
+## Contrôles de livraison
+
+- Le contrôle Node recense 28 scripts et 263 tests dans douze fichiers. Le calcul du bilan continue à couvrir 6 912 combinaisons ordonnées de forge.
+- L’édition contient 26 planches WebP, 271 dessins et quatre morceaux originaux. Les trois nouvelles planches ajoutent 2 861 626 octets. L’édition autonome tient dans un HTML de 28,28 Mo environ.
+- Sur le serveur HTTP local de validation de `dist`, les 57 fichiers du manifeste ont répondu 200. Leurs empreintes SHA-256 et celle de l’accueil correspondent au build. Le statut de la production doit être vérifié séparément à chaque publication.
+
+## Régressions et cas limites
+
+| Priorité | Risque | Contrôle |
+|---|---|---|
+| P0 | Réattribuer à la mauvaise branche une fin obtenue avant les témoignages. | Migration au schéma 5 avec registre vide pour les anciennes victoires. Une nouvelle traversée associe la décision à son témoin. |
+| P0 | Perdre la mission suspendue en jouant un duel ou en chargeant un duo. | Comparaison du profil avant et après essai. Les codes LAB1 n’accordent aucune récompense. |
+| P1 | Compter les deux pouvoirs automatiques de la fusion comme une seconde transformation. | Validation des commandes manuelles dans les deux ordres, refus des recharges, fenêtre de huit secondes et test d’expiration. |
+| P1 | Réduire la protection de la fusion en esquivant. | La plus longue invulnérabilité est conservée. Le second geste d’un double ne compte pas comme un nouveau lancement. |
+| P1 | Tir ou déplacement bloqué quand un doigt quitte un bouton ou que le jeu est suspendu. | Suivi des identifiants de contact, annulation et perte de capture. |
+| P2 | Masquer l’héritier derrière le texte ou saturer le rendu mobile. | Frise de vague remontée, cache de 32 halos, mises à jour des compteurs limitées aux changements, résolution adaptée à la taille du canevas en mode économie. |
+
+Une sauvegarde a été créée dans une machine virtuelle Node avec les sources du [commit 1.4.0](https://github.com/darknigthmare/son-of-a-legacy-forge/commit/1a29cd1). Le profil de contrôle contenait une Légende, 120 Essences, les deux combats secrets, la Concorde et deux points de reprise en vague 1, dont une mission avec un enfant de génération 2. La 1.5 a conservé à l’identique les héros, le brouillon, les deux points, les réglages, les statistiques, les découvertes et le solde. Aucune alerte à la lecture. Après une écriture 1.5, la tentative de l’ancien client a renvoyé `STALE_SAVE` puis le rechargement est passé en lecture seule. Les octets de la sauvegarde sont restés intacts.
+
+## Chrome 159.0.8154.113
+
+Tests avec Playwright Core sur des profils temporaires. Pour les parcours locaux, servir `dist` sur la boucle locale et passer cette URL en argument au script. Les deux premiers acceptent également le chemin `PLAY_SON_OF_A_LEGACY_FORGE.html`.
+
+| Script ou parcours | Résultat observé |
+|---|---|
+| `node scripts/browser-qa.cjs` | Fractures, reprise autour de l’adaptation, trois gardiens, achat et G2. Sur le Web local, 192 éliminations et 483 Essences puis 413 après achat. Dans le fichier, 204 éliminations et 500 Essences puis 430. Victoires accélérées avec 100 000 PV et 5 000 dégâts. |
+| `node scripts/expedition-qa.cjs` | Web local et fichier. Légende injectée, 20 000 PV, 3 000 dégâts et placement assisté sur les sceaux. Douze vagues, deux duels secrets et Concorde. Le bouton Voir l’héritage ouvre la branche et la révélation de l’enfant G2 conserve le récit de la Concorde après rechargement. Reprise et abandon tactiles vérifiés. |
+| `node scripts/lineage-qa.cjs` | Trois épreuves du miroir avec une Légende de test et sans bonus de dégâts. Deux chapitres sur écran tactile émulé en déclenchant les dialogues dans le moteur. |
+| `node scripts/mobile-qa.cjs` | 7 commandes accessibles en 390 × 664 puis 844 × 390. Reprise de la forge, des choix de mentor et de la vague, puis abandon avec 32 Essences. |
+| `node scripts/metamorph-qa.cjs` | Comparaison répétée, puis double Feu en laboratoire. Quatre commandes au clavier avec mouvements réduits et sur écran tactile, activation des deux pouvoirs spéciaux avec un seul lancement statistique de fusion. Deux doigts sur la direction et le tir puis annulation simultanée. Contrôle du terrain logique à trois tailles. Profil inchangé. |
+| Défaite sans bonus | Sélection de Pyra et du mentor après rechargements, laboratoire isolé, reprise hors ligne de la même vague. Sans tirer, une défaite, 32 Essences, Codex à 1/78 et import de l’export JSON réussi. |
+| Laboratoire | Deux lectures de PRISME, vague 8, sur ordinateur et tactile émulé. Même tableau avant et après partage LAB1 sur serveur local. Même bilan dans l’édition autonome. Nyra termine en 8,3 s et Glacdance en 24,8 s. Soins utiles de 0 et 56,3 PV. Un déclenchement légendaire de chaque côté. |
+| Arbre | Un profil de test sur trois générations montre les deux ascendants, l’enfant et le récit sélectionné. Les réponses aux Chroniques ont été contrôlées dans le moteur et la première réaction en navigateur. |
+
+[Phénix vermeil](PREVIEWS/phenix-1.5.jpg) · [Arbre sur trois générations](PREVIEWS/heritage-1.5.jpg) · [Comparaison sur écran tactile émulé](PREVIEWS/laboratoire-1.5.jpg)
+
+## Mesures et limites
+
+Un premier passage tactile automatisé a dépassé la fenêtre de relance. La nouvelle passe relève les centres des boutons affichés et effectue les appuis par l’écran tactile de Chrome. Le compteur de fusion est resté à 1 après l’ultime. Le contrôle par deux contacts s’appuie sur les événements tactiles de Chrome.
+
+Une première vérification de rotation supposait une largeur de rendu de 1 024 pixels en paysage. Sur la fenêtre 844 × 390 à DPR 1, le jeu occupe 693 pixels CSS. Le choix de 800 × 450 est conforme au seuil de résolution. La vérification corrigée tient compte des dimensions effectivement affichées et confirme la conservation du terrain logique de 1 280 × 720.
+
+Scène de contrôle en laboratoire, sans simulation de dégâts, avec un boss, 25 ennemis, 50 projectiles alliés, 50 adverses, 110 particules et huit textes. Après douze images d’échauffement, 90 appels de dessin et d’actualisation de l’interface ont été chronométrés dans Chrome sans interface à DPR 1. Les durées ci-dessous indiquent la médiane et le 95e centile en millisecondes.
+
+| Fenêtre | Canevas | Dessin | Dessin et interface | Intervalle entre images |
+|---|---|---|---|---|
+| Bureau 1 440 × 900 | 1 280 × 720 | 0,8 / 1,2 | 0,9 / 1,3 | 33,4 / 116,8 |
+| Tactile 390 × 664 | 800 × 450 | 1,0 / 1,5 | 1,2 / 1,8 | 16,7 / 50,1 |
+
+Des profils de test tournaient en parallèle. Le coût JavaScript et le rythme réel d’affichage sont deux mesures différentes. Ces intervalles variables empêchent de promettre 60 images par seconde. Une session sur Android et iPhone physiques, une écoute sur les haut-parleurs de ces appareils et des victoires humaines sans bonus restent à vérifier.
+
+---
+
+# Archive du rapport de validation — Legacy Forge 1.4.0
 
 26 décembre 2026 · [Inventaire](docs/PROGRESSION.md) · [Bible](docs/BIBLE_JEU.md) · [Carte des Royaumes perdus](PREVIEWS/royaumes-1.4.jpg)
 

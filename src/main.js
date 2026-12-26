@@ -335,6 +335,14 @@
       }else start();
     }
 
+    compareButton(child){
+      const button=document.createElement('button');
+      button.className='secondary-button lab-bench';
+      button.textContent='Comparer en combat';
+      button.onclick=()=>LF.bench.open(this,child);
+      return button;
+    }
+
     showFusion() {
       const node=this.mount(this.template('fusionTemplate'),'fusion',this.draft.mode==='lab'?'LABORATOIRE LIBRE — SÉLECTION':'PROTOCOLE DE LIGNÉE — SÉLECTION');
       const dynasty=LF.storage.data.dynasty;
@@ -348,6 +356,11 @@
       importButton.className='ghost-button';importButton.textContent='Importer un code';
       node.querySelector('.heading-actions').insertBefore(importButton,node.querySelector('.fusion-random'));
 
+      if(this.draft.mode==='lab')node.querySelector('.heading-actions').prepend(this.compareButton());
+      const info=document.createElement('p');
+      info.className='pair-advice';
+      info.setAttribute('aria-live','polite');
+      node.querySelector('.roster-toolbar').after(info);
       const renderSlot=(slot,parent,label)=>{
         const canvas=slot.querySelector('canvas'),info=slot.querySelector('.slot-info');
         slot.classList.toggle('empty',!parent);slot.style.setProperty('--slot-glow',parent?U.alphaColor(parent.colors[0],.25):'rgba(120,80,255,.18)');
@@ -396,6 +409,11 @@
       const update=(persist=true)=>{
         renderSlot(slotA,this.draft.parentA,'A');renderSlot(slotB,this.draft.parentB,'B');
         next.disabled=!(this.draft.parentA&&this.draft.parentB);renderGrid();
+        const a=this.draft.parentA,b=this.draft.parentB;
+        const pure=a&&b&&a.element===b.element?LF.pure.skills[a.element]:null;
+        info.textContent=pure?'Double · '+pure.name+' — '+pure.desc+' '+LF.pure.hint:
+          a&&b?LF.fusion.getSynergy(a,b).name+' · '+(LF.SIGNATURES[LF.fusion.pairKey(a.element,b.element)]||''):
+          a||b?'Choisis un deuxième parent. Deux affinités identiques ouvrent un ultime.':'';
         if(persist)this.persistDraft();
       };
       node.querySelector('.roster-search').addEventListener('input',event=>{search=event.target.value.trim().toLowerCase();renderGrid();});
@@ -511,6 +529,14 @@
       abilities[3][1]={...child.abilities.fusion,desc:(LF.SIGNATURES[key]||'Onde de choc puis pouvoirs A et B renforcés. Protection pendant 1,25 s.')+extra};
       node.querySelector('.ability-list').innerHTML=abilities.map(([key,a])=>`<div class="ability-row"><span class="ability-key">${key}</span><div><strong>${U.escapeHtml(a.name)}</strong><span>${U.escapeHtml(a.desc)}</span></div><em>${Array.isArray(a.elements)?a.elements.map(e=>LF.ELEMENTS[e]?.name).join(' + '):LF.ELEMENTS[a.element]?.name||'Fusion'}</em></div>`).join('');
       node.querySelector('.weakness-card').innerHTML=`<strong>TRAIT DE LIGNÉE — ${U.escapeHtml(child.weakness.name)}</strong><br>${U.escapeHtml(child.weakness.desc)} <em>Récit de famille, sans malus direct.</em>${child.mutation?`<br><br><strong>MUTATION — ${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}`:''}`;
+      const ultimate=LF.pure.forChild(child);
+      if(ultimate){
+        const note=document.createElement('div');
+        note.className='branch-memory pure-reveal';
+        note.innerHTML='<strong>Ultime · '+ultimate.name+'</strong><br>'+ultimate.desc+' '+LF.pure.hint;
+        node.querySelector('.ability-list').after(note);
+      }
+      if(this.draft.mode==='lab')node.querySelector('.reveal-actions').append(this.compareButton(child));
       const traces=LF.journal.traces(child,false);
       if(traces.childElementCount)node.querySelector('.weakness-card').after(traces);
       const canvas=node.querySelector('.reveal-canvas');
@@ -520,13 +546,15 @@
       poses.className='pose-controls';
       poses.setAttribute('role','group');
       poses.setAttribute('aria-label','Forme de l’héritier');
-      for(const [pose,label] of [['heirs','Repos'],['stride','Course'],['strike','Frappe'],['dash','Esquive'],['ascended','Fusion']]){
+      for(const [pose,label] of [['heirs','Repos'],['stride','Course'],['strike','Frappe'],['dash','Esquive'],['ascended','Fusion'],['legend','Légende']]){
         const button=document.createElement('button');
         button.textContent=label;
         button.dataset.pose=pose;
         button.setAttribute('aria-pressed',String(pose==='heirs'));
         button.onclick=()=>{
           canvas.dataset.pose=pose;
+          canvas.dataset.since=String(performance.now()/1000);
+          canvas.setAttribute('aria-label',child.name+' · '+label);
           for(const btn of poses.children)btn.setAttribute('aria-pressed',String(btn===button));
           const draw=()=>LF.render.drawReveal(canvas,child,LF.art.reduced()?0:performance.now()/1000);
           draw();
@@ -536,6 +564,11 @@
         poses.appendChild(button);
       }
       canvas.after(poses);
+      const legendary=LF.legend.forms[child.element];
+      const legend=document.createElement('div');
+      legend.className='legend-note';
+      legend.innerHTML='<strong>✦ '+legendary.name+'</strong> · '+legendary.desc+'<br>'+LF.legend.hint;
+      poses.after(legend);
       const stop=LF.render.startRevealAnimation(canvas,child);this.onCleanup(stop);
       node.querySelector('.start-run').addEventListener('click',()=>this.showGame());
       node.querySelector('.copy-code').addEventListener('click',()=>this.copyCode(child));
@@ -642,6 +675,12 @@
         note.textContent=memory.name+' · '+memory.desc;
         card.querySelector('.modal-actions').before(note);
       }
+      const form=LF.legend.forms[game.child.element];
+      const skill=LF.pure.forChild(game.child);
+      const note=document.createElement('p');
+      note.className='branch-memory';
+      note.textContent=form.name+' · '+form.desc+' '+LF.legend.hint+(skill?' '+skill.name+' · '+skill.desc+' '+LF.pure.hint:'');
+      card.querySelector('.modal-actions').before(note);
       card.querySelector('.resume').setAttribute('autofocus','');
       card.querySelector('.resume').addEventListener('click',()=>{this.closeModal();game.setPaused(false);});
       card.querySelector('.return-menu').addEventListener('click',()=>this.confirmReturn(game,true));
@@ -737,12 +776,29 @@
         const cards=lane.querySelector('.generation-cards');
         for(const child of children){
           const button=document.createElement('button');button.className='heir-node';button.dataset.id=child.id;button.innerHTML=`<canvas width="210" height="170"></canvas><div><strong>${U.escapeHtml(child.name)}</strong><span>${child.legend?'LÉGENDE · ':''}${U.escapeHtml(child.lineageName||'Lignée hybride')}</span></div>`;
-          button.addEventListener('click',()=>showDetails(child));cards.appendChild(button);LF.render.drawCard(button.querySelector('canvas'),child,{ring:false,scale:.76});
+          const stories=LF.fusion.vows(child);
+          if(stories.length||LF.fusion.echoes(child).length){
+            const tag=document.createElement('span');
+            tag.className='heir-echo';
+            tag.textContent=stories.length?LF.story.echoes[stories[0]].title:'Héritage transmis';
+            button.querySelector('div').appendChild(tag);
+          }
+          button.addEventListener('click',()=>showDetails(child,true));cards.appendChild(button);LF.render.drawCard(button.querySelector('canvas'),child,{ring:false,scale:.76});
         }
         lanes.appendChild(lane);
       }
-      const showDetails=child=>{
-        lanes.querySelectorAll('.heir-node').forEach(card=>card.classList.toggle('selected',card.dataset.id===child.id));
+      const showDetails=(child,focus=false)=>{
+        lanes.querySelectorAll('.heir-node').forEach(card=>{
+          const selected=card.dataset.id===child.id;
+          card.classList.toggle('selected',selected);
+          card.setAttribute('aria-pressed',String(selected));
+        });
+        const branch=LF.journal.branch(this,node,child,showDetails);
+        if(focus){
+          branch.tabIndex=-1;
+          branch.focus({preventScroll:true});
+          branch.scrollIntoView({block:'nearest'});
+        }
         details.innerHTML=`<div class="detail-portrait"><canvas width="400" height="350"></canvas>${child.legend?'<span class="legend-stamp">LÉGENDE</span>':''}</div><div class="detail-body"><p class="eyebrow">GÉNÉRATION ${child.generation}</p><h3>${U.escapeHtml(child.name)}</h3><div class="detail-title">${U.escapeHtml(child.title)}</div><div class="detail-parents">${U.escapeHtml(child.parents?.a?.name||'?')} × ${U.escapeHtml(child.parents?.b?.name||'?')}<br>${U.escapeHtml(child.education?.disciplineName||'Éducation inconnue')} · ${U.escapeHtml(child.education?.trait||'Trait inconnu')}</div><div class="child-stat-grid">${Object.entries(child.stats||{}).map(([k,v])=>`<div class="stat-tile"><small>${({vitality:'VITALITÉ',power:'PUISSANCE',speed:'VITESSE',control:'CONTRÔLE'})[k]||k.toUpperCase()}</small><strong>${v}</strong></div>`).join('')}</div>${child.mutation?`<div class="weakness-card"><strong>${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}</div>`:''}<div class="detail-actions"><button class="primary-button use-parent">Utiliser comme parent A</button><button class="secondary-button copy">Copier le code génétique</button><button class="ghost-button delete">Supprimer des archives</button></div></div>`;
         LF.render.drawCard(details.querySelector('canvas'),child,{ring:true,scale:.95});
         const memory=document.createElement('div');
@@ -896,6 +952,8 @@
       const n=ids.size;
       const goals=[['Paires archivées',pairs.size,n*(n+1)/2],['Mutations découvertes',found.length,mutations.length],
         ['Boss vaincus',wins.length,LF.REALMS.length],['Rangs d’héritage',ranks,LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+u.maxRank,0)]];
+      const pureCount=LF.ORIGINS.filter(o=>pairs.has(pairKey(o.id,o.id))).length;
+      goals.push(['Doubles archivés',pureCount,n]);
       const known=LF.journal.allChoices();
       goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.size,6],['Épreuves du miroir',progression.reverse.best,3]);
       const expedition=progression.expansion;
@@ -910,15 +968,29 @@
         for(const button of portraits.children)button.setAttribute('aria-pressed',String(origin.id===button.dataset.id));
         detail.innerHTML='<canvas width="320" height="320"></canvas><div><p class="eyebrow">'+origin.role+'</p><h3>'+origin.name+'</h3><p>'+origin.lore+'</p><strong>'+origin.ability.name+'</strong><p>'+origin.ability.desc+'</p></div>';
         LF.render.drawPortrait(detail.querySelector('canvas'),origin);
+        const element=origin.element, form=LF.legend.forms[element],ultimate=LF.pure.skills[element];
+        const facts=document.createElement('div');
+        facts.className='legend-facts';
+        facts.innerHTML='<canvas width="336" height="336" aria-hidden="true"></canvas><div><strong>✦ '+form.name+'</strong><p>'+form.desc+' '+LF.legend.hint+'</p><strong>Double · '+ultimate.name+'</strong><p>'+ultimate.desc+' '+LF.pure.hint+'</p></div>';
+        detail.append(facts);
+        const tile=facts.querySelector('canvas'), ctx=tile.getContext('2d');
+        const paint=()=>{
+          if(!tile.isConnected)return;
+          ctx.clearRect(0,0,tile.width,tile.height);
+          LF.art.heir(ctx,origin,168,168,318,'legend');
+        };
+        LF.art.whenReady(tile,paint);
+        LF.art.poseReady('legend',paint);
+        paint();
         list.replaceChildren();
         for(const other of LF.ORIGINS){
           const seen=pairs.has(pairKey(origin.id,other.id));
           const button=document.createElement('button');
-          const signature=LF.SIGNATURES[pairKey(origin.element,other.element)];
+          const signature=origin===other?ultimate.desc:LF.SIGNATURES[pairKey(origin.element,other.element)];
           button.className='ghost-button codex-pair'+(signature?' signature':'');
           button.innerHTML='<strong>'+other.name+'</strong><span>'+LF.fusion.getSynergy(origin,other).name+'</span><small>'+(seen?'✓ Archivée':'À forger')+'</small>';
           button.title=signature||('Forger '+origin.name+' et '+other.name);
-          if(signature)button.querySelector('span').append(' · Effet unique');
+          if(signature)button.querySelector('span').append(origin===other?' · Ultime':' · Effet unique');
           button.onclick=()=>this.beginFusion('campaign',origin,other);
           list.appendChild(button);
         }

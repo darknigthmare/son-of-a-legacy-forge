@@ -17,7 +17,7 @@ Prends deux parents dans la forge, puis lis la règle de leur fusion sur la fich
 
 Inverser les deux parents conserve la signature. Un déplacement, une poussée ou une première attaque peuvent cependant changer la situation avant le second pouvoir. La visée tactile choisit une menace proche. Au clavier et à la souris, place le pointeur sur le point à viser. Un pas du tableau correspond à une unité de l’arène de référence. Les soins indiqués sont des valeurs de base, avant les traits et le plafond de vie. Les boss réduisent la durée des altérations.
 
-Ce guide présente chaque paire une fois, dans l’ordre des portraits de la forge. Deux parents du même élément conservent leur variante absolue, ce qui donne **78 familles** avec les douze doubles. Une fiche plus ancienne peut encore afficher le nom de sa confluence d’origine. La signature jouée dépend des éléments des deux pouvoirs parentaux, y compris pour un descendant.
+Ce guide présente chaque paire une fois, dans l’ordre des portraits de la forge. Deux parents du même élément conservent leur variante absolue et débloquent [un ultime facultatif](DOUBLES.md), ce qui donne **78 familles** avec les douze doubles. Une fiche plus ancienne peut encore afficher le nom de sa confluence d’origine. La signature jouée dépend des éléments des deux pouvoirs parentaux, y compris pour un descendant.
 
 ## Répertoire par première Origine
 

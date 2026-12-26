@@ -20,12 +20,15 @@ const scriptSources = [
   'src/story.js',
   'src/weather.js',
   'src/arena.js',
+  'src/pure.js',
+  'src/legend.js',
   'src/reverse.js',
   'src/journal.js',
   'src/expansion.js',
+  'src/bench.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard'].map(name => 'assets/' + name + '.webp');
 const tracks = ['cradle','embers','depths','siege'].map(name=>'assets/'+name+'.mp3');
 const copiedFiles = [
   ...tracks,
@@ -33,6 +36,7 @@ const copiedFiles = [
   'index.html',
   'styles.css',
   'expansion.css',
+  'bench.css',
   'manifest.webmanifest',
   'icon.svg',
   'sw.js'
@@ -50,7 +54,9 @@ const index = await readFile(join(root, 'index.html'), 'utf8');
 const css = await readFile(join(root, 'styles.css'), 'utf8');
 const expansionCss = await readFile(join(root,'expansion.css'),'utf8');
 const icon = await readFile(join(root, 'icon.svg'), 'utf8');
+const benchCss = await readFile(join(root,'bench.css'),'utf8');
 let standalone = index
+  .replace('<link rel="stylesheet" href="bench.css" />', () => '<style>\n' + benchCss + '\n</style>')
   .replace('<link rel="stylesheet" href="expansion.css" />', () => '<style>\n' + expansionCss + '\n</style>')
   .replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]+>\s*/i, '\n')
   .replace(/\s*<link rel="manifest"[^>]+>\s*/i, '\n')
@@ -76,7 +82,7 @@ for (const path of images) {
   standalone = standalone.replaceAll(path, 'data:image/webp;base64,' + data.toString('base64'));
 }
 
-if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="styles\.css"/.test(standalone)) {
+if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="(?:styles|bench|expansion)\.css"/.test(standalone)) {
   throw new Error('La génération autonome contient encore des dépendances externes.');
 }
 

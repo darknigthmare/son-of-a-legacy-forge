@@ -8,6 +8,7 @@ le bestiaire, les poses de boss, les sols, les améliorations et les deux fins.
 La version 1.3 ajoute cinq planches ImageGen de 56 dessins originaux pour la course, la frappe, les armures d’ascension, le bestiaire et les scènes des Chroniques.
 Encodage WebP avec Sharp. Assemblage des héritiers et effets en Canvas 2D.
 La version 1.4 ajoute dix planches Imagegen de 115 dessins originaux.
+La version 1.5 apporte trois planches inédites de 36 poses créées avec OpenAI Imagegen et intégrées aux animations du moteur.
 Création des quatre thèmes instrumentaux avec Sound pour Legacy Forge.
 Montage en boucles, ajustement des niveaux et encodage MP3 avec FFmpeg.
 Transitions musicales et effets stéréo dans Web Audio.

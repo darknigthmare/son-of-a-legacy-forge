@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 1.5.0 — 2026-12-26
+
+- Troisième forme pour chaque affinité, 36 nouveaux dessins originaux et quatre impulsions par transformation complète.
+- Douze ultimes facultatifs de lignée pure. Le second geste consomme cinq secondes de recharge supplémentaire.
+- Transmission des trois dénouements sur l’arbre. Les anciennes archives gardent leurs découvertes sans attribution rétroactive.
+- Simulation comparative de deux héros, douze vagues, trois pilotes, graine commune, pause, bilan accéléré et partage LAB1.
+- Impacts, frise de vague, affichage des états, correction de la durée d’invulnérabilité après esquive et isolation des doigts sur tactile.
+- Schéma de sauvegarde 5 et distribution des trois nouvelles planches dans le cache hors connexion et le HTML autonome.
+
 ## 1.4.0 — 2026-12-26
 
 - Seconde campagne des Royaumes perdus accessible aux Légendes, douze vagues, trois boss principaux, deux combats secrets et trois dénouements avec leur propre illustration.

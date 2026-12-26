@@ -130,7 +130,7 @@ function createRuntime({ arena = false, localStorage = new FakeLocalStorage() } 
       drawPortrait() {},
       drawTopDown() {}
     };
-    for (const relative of ['src/signatures.js','src/story.js','src/weather.js','src/arena.js','src/reverse.js','src/expansion.js']) {
+    for (const relative of ['src/signatures.js','src/story.js','src/weather.js','src/arena.js','src/pure.js','src/legend.js','src/reverse.js','src/expansion.js','src/bench.js']) {
       vm.runInContext(readFileSync(resolve(ROOT, relative), 'utf8'), context, { filename: relative });
     }
   }

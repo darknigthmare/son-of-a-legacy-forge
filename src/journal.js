@@ -23,6 +23,12 @@
     const modal=el('div','modal-card story-dialog',artwork(index)+
       '<div class="story-copy"><p class="eyebrow">CHRONIQUE '+numerals[index]+' · '+c.realm+'</p><h3>'+c.title+'</h3><p>'+c.scene+'</p><div class="page-options"></div></div>');
     const choices=modal.querySelector('.page-options');
+    const memory=LF.story.responses(app.activeGame?.child,index);
+    if(memory){
+      const inherited=el('div','story-echo','<strong>'+escape(memory.voice.name)+' · '+memory.echo.title+'</strong><p>'+memory.scene+'</p>');
+      inherited.dataset.echo=memory.voice.ending;
+      choices.before(inherited);
+    }
     const select=key=>{
       if(!modal.isConnected)return;
       LF.audio.play('select');
@@ -31,6 +37,7 @@
     };
     for(const [key,name,detail] of c.choices){
       const choice=el('button','story-option','<strong>'+name+'</strong><span>'+detail+'</span>');
+      if(memory)choice.appendChild(el('em','story-response','« '+memory.echo.replies[key]+' »'));
       choice.dataset.choice=key;
       choice.onclick=()=>select(key);
       choices.appendChild(choice);
@@ -46,6 +53,18 @@
       for(const {chapter,choice} of entries(child.chronicles))add(chapter.title+' · '+choice[1],choice[2]);
       for(const key of child.memories||[])add('Souvenir transmissible · '+memories[key].name,memories[key].desc);
     }
+    for(const echo of LF.fusion.echoes(child)){
+      const tale=LF.story.echoes[echo.ending];
+      const message=el('article','trace-entry echo-entry',
+        '<strong>'+escape(echo.name)+' · G'+echo.generation+' · '+tale.title+'</strong><p>« '+tale.birth+' »</p>');
+      message.dataset.echo=echo.ending;
+      for(const {choice,index} of entries(child.chronicles)){
+        if(includeOwn && LF.story.responses(child,index).voice.ending===echo.ending){
+          message.appendChild(el('p','echo-reply','<b>'+choice[1]+'</b> · '+tale.replies[choice[0]]));
+        }
+      }
+      block.appendChild(message);
+    }
     const seen=new Set();
     for(const parent of Object.values(child.parents||{})){
       if(seen.has(parent.id))continue;
@@ -55,6 +74,118 @@
     }
     return block;
   }
+  // Une fenêtre sur trois générations. Les liens ne sont jamais résolus
+  // récursivement et seules les fiches présentes peuvent être ouvertes.
+  function branch(app,root,child,select){
+    const {dynasty}=LF.storage.data;
+    const relatives=new Map(dynasty.map(hero=>[hero.id,hero]));
+    const card=(model,caption,current=false)=>{
+      const known=model.generation>0?relatives.get(model.id):LF.ORIGINS.find(origin=>origin.id===model.id);
+      const full=known && (known.generation||0)===model.generation && known.name===model.name ? known : null;
+      const link=full && full.kind==='heir' && full.generation!==child.generation;
+      const item=el(link?'button':'div','branch-link'+(current?' branch-current':''));
+      if(full){
+        const portrait=el('canvas','');
+        portrait.width=portrait.height=120;
+        portrait.setAttribute('aria-hidden','true');
+        if(full.kind==='origin')LF.render.drawPortrait(portrait,full);
+        else {
+          const draw=()=>{
+            const ctx=portrait.getContext('2d');
+            ctx.clearRect(0,0,120,120);
+            LF.art.heir(ctx,full,60,60,119,full.legend?'legend':'heirs');
+          };
+          draw();
+          LF.art.whenReady(portrait,draw);
+          if(full.legend)LF.art.poseReady('legend',draw);
+        }
+        item.appendChild(portrait);
+      }
+      item.appendChild(el('span','branch-caption','<small>'+caption+' · '+(model.generation?'G'+model.generation:'Origine')+
+        '</small><strong>'+escape(model.name)+'</strong>'+(!full?'<small>Hors archives</small>':'')));
+      if(link){
+        item.dataset.relative=full.id;
+        item.onclick=()=>select(full,true);
+      }
+      return item;
+    };
+    const offspring=dynasty.filter(hero=>hero.generation>child.generation &&
+      Object.values(hero.parents).some(p=>p.id===child.id&&p.generation===child.generation&&p.name===child.name));
+    const parents=el('div','branch-kin branch-parents');
+    const {a,b}=child.parents;
+    if(a.id===b.id)parents.appendChild(card(a,'Parents A et B'));
+    else parents.append(card(a,'Parent A'),card(b,'Parent B'));
+    const current=el('div','branch-focus');
+    current.appendChild(card(child,child.legend?'Légende':'Héritier',true));
+    const controls=el('div','branch-actions');
+    controls.appendChild(action('Forger sa descendance','secondary-button branch-forge',
+      ()=>app.beginFusion('campaign',LF.fusion.childAsOrigin(child))));
+    const profile=action('Voir la fiche','text-button branch-profile',()=>{
+      const title=root.querySelector('.detail-body h3');
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+      title.scrollIntoView({block:'center'});
+    });
+    controls.appendChild(profile);
+    current.appendChild(controls);
+    const children=el('div','branch-kin branch-children');
+    if(!offspring.length)children.appendChild(el('p','','Aucun descendant direct dans les archives.'));
+    for(const next of offspring.slice(0,2))children.appendChild(card(next,'Enfant'));
+    if(offspring.length>2){
+      const others=el('label','branch-picker','<span>Explorer les '+offspring.length+' enfants</span><select></select>');
+      const list=others.querySelector('select');
+      list.add(new Option('Choisir une branche',''));
+      for(const hero of offspring)list.add(new Option(hero.name+' · G'+hero.generation+' · '+hero.seed,hero.id));
+      list.onchange=()=>{if(list.value)select(relatives.get(list.value),true);};
+      children.appendChild(others);
+    }
+    const panel=el('section','lineage-map');
+    panel.setAttribute('aria-label','Filiation de '+child.name);
+    const tree=el('div','branch-path');
+    tree.append(parents,current,children);
+    panel.appendChild(tree);
+    const received=LF.fusion.echoes(child), vows=LF.fusion.vows(child);
+    const stories=[...new Set([...vows,...received.map(e=>e.ending)])];
+    const narrative=el('div','branch-narrative');
+    if(stories.length){
+      const selector=el('div','branch-choices'),record=el('section','branch-record');
+      record.setAttribute('aria-live','polite');
+      narrative.append(selector,record);
+      const display=key=>{
+        const witness=received.find(e=>e.ending===key);
+        const tale=LF.story.echoes[key],own=vows.includes(key);
+        for(const entry of selector.children)entry.setAttribute('aria-pressed',String(entry.dataset.echo===key));
+        narrative.dataset.echo=key;
+        const origin=own?'Dénouement de '+child.name:'Héritage de '+witness.name+' · G'+witness.generation;
+        record.innerHTML='<small>'+escape(origin)+'</small><h3>'+tale.token+'</h3>'+
+          '<p>'+(own?LF.expansion.endings[key].text:'« '+tale.birth+' »')+'</p>';
+        if(own)record.appendChild(el('p','branch-future','Ses futurs enfants recevront ce récit.'));
+        if(witness && own){
+          const note=el('p','branch-future');
+          note.textContent='Ce choix fait écho à celui de '+witness.name+' · G'+witness.generation+'.';
+          record.appendChild(note);
+        }
+      };
+      for(const key of stories){
+        const entry=action(LF.story.echoes[key].title,'branch-choice',()=>display(key));
+        entry.dataset.echo=key;
+        selector.appendChild(entry);
+      }
+      display(stories[0]);
+    }else{
+      const hint=el('div','branch-record','<small>Héritage des Royaumes perdus</small><p>'+
+        (child.legend?'Achève une traversée avec cette Légende pour transmettre son dénouement aux enfants forgés ensuite.':
+        'Une victoire dans les Fractures ouvre les Royaumes perdus. Les futurs enfants de ta Légende porteront le souvenir de sa traversée.')+'</p>');
+      if(child.legend)hint.appendChild(action('Ouvrir les Royaumes perdus','text-button',()=>LF.expansion.hub(app,child.id)));
+      narrative.appendChild(hint);
+    }
+    panel.appendChild(narrative);
+    const old=root.querySelector('.lineage-map');
+    if(old)old.replaceWith(panel);
+    else root.querySelector('.dynasty-summary').after(panel);
+    return panel;
+  }
+
   function menu(app,node){
     const choices=allChoices(),reverse=LF.storage.data.progression.reverse;
     const unlocked=LF.storage.data.dynasty.some(c=>c.legend);
@@ -167,5 +298,5 @@
     app.activeGame=game;
     game.start();
   }
-  LF.journal={chapter,menu,traces,journal,reverseHub,allChoices,allMemories};
+  LF.journal={chapter,menu,traces,branch,journal,reverseHub,allChoices,allMemories};
 })();

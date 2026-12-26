@@ -56,9 +56,9 @@
     relic.hp = Math.max(0, relic.hp - power);
     const pan = relic.x / game.width * 2 - 1;
     if (relic.hp) {
-      LF.audio.play('hit', pan);
+      (game.audio || LF.audio).play('hit', pan);
     } else {
-      LF.audio.play('pulse', pan);
+      (game.audio || LF.audio).play('pulse', pan);
       relic.life = DURATION;
     }
   }

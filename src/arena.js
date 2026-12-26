@@ -3,6 +3,33 @@
   const U = LF.utils;
 
   const TAU = Math.PI * 2;
+  // Shared between the two laboratory arenas. The radius is applied at draw
+  // time, so projectiles from later generations never grow the cache.
+  const halos = new Map();
+  function shotHalo(color) {
+    if(halos.has(color))return halos.get(color);
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=64;
+    const c=tile.getContext('2d');
+    const gradient=c.createRadialGradient(32,32,0,32,32,32);
+    gradient.addColorStop(0,'#fff');
+    gradient.addColorStop(.24,color);
+    gradient.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=gradient;
+    c.fillRect(0,0,64,64);
+    if(halos.size>=32)halos.delete(halos.keys().next().value);
+    halos.set(color,tile);
+    return tile;
+  }
+
+  function showText(node,value) {
+    if(node && node.textContent!==value)node.textContent=value;
+  }
+  function showBar(node,ratio) {
+    if(!node)return;
+    const width=Math.round(U.clamp(ratio,0,1)*1000)/10+'%';
+    if(node.style.width!==width)node.style.width=width;
+  }
   const CHECKPOINT_VERSION = 1;
   const CHECKPOINT_PLAYER_NUMBERS = [
     'x','y','maxHp','hp','speed','damage','damageMult','fireRate','projectileSpeed','projectileCount','pierce',
@@ -29,6 +56,23 @@
       this.legacyRanks = this.readLegacyRanks();
       this.width = canvas.width;
       this.height = canvas.height;
+      // Preserve arena coordinates, aiming and saved positions on phones.
+      // Only the backing surface changes when rotating a low-quality canvas.
+      if(canvas.id==='gameCanvas' && this.quality==='low'){
+        const resize=()=>{
+          const cssWidth=canvas.getBoundingClientRect().width;
+          if(!cssWidth)return;
+          const demand=cssWidth*(window.devicePixelRatio||1);
+          const width=Math.min(this.width,demand<=800?800:demand<=1024?1024:this.width);
+          if(canvas.width===width)return;
+          canvas.width=width;
+          canvas.height=Math.round(this.height*width/this.width);
+          this.ctx.setTransform(width/this.width,0,0,canvas.height/this.height,0,0);
+          this.needsRedraw=true;
+        };
+        this.resizeSurface=resize;
+        resize();
+      }
       this.running = false;
       this.paused = false;
       this.pauseReason = null;
@@ -55,6 +99,8 @@
       this.mouse = { x: this.width * .72, y: this.height * .5, down: false, active: false };
       this.touchVector = { x: 0, y: 0 };
       this.touchBasic = false;
+      this.touchShotId = null;
+      this.touchStickId = null;
       this.touchKnob = null;
       this.shake = 0;
       this.flash = { color: '#ffffff', alpha: 0 };
@@ -73,11 +119,20 @@
       this.boundEvents = [];
       this.decorSeed = U.hashString(child.id);
       LF.story.init(this);
+      LF.legend.init(this);
       this.setupPlayer();
       this.cacheHud();
       this.setupAbilityDock();
       this.bindInput();
+      LF.pure?.setupHud(this);
     }
+
+    // Le laboratoire injecte ses propres sources. Le dessin ne consomme
+    // jamais le hasard réservé à une simulation reproductible.
+    get audio() { return this.callbacks?.audio || LF.audio; }
+    get random() { return this.callbacks?.random || Math.random; }
+    get drawRandom() { return this.callbacks?.drawRandom || Math.random; }
+    get entityId() { return this.callbacks?.entityId || U.randomId; }
 
     resolveQuality(value) {
       const requested = typeof value === 'string' ? value : value?.mode;
@@ -149,6 +204,9 @@
       if (state?.version !== CHECKPOINT_VERSION || state.childId !== this.child.id || !realm || !Number.isInteger(wave) || wave < 0 || wave > realm.waves) return false;
 
       LF.story.init(this,state);
+      LF.legend.init(this);
+      this.pureCast=null;
+      this.fusionAura=0;
       const sourcePlayer = state.player || {};
       for (const key of CHECKPOINT_PLAYER_NUMBERS) {
         const value = Number(sourcePlayer[key]);
@@ -224,7 +282,7 @@
 
     startRestoredCheckpoint() {
       const targetWave = this.wave;
-      LF.audio.startMusic(this.realmIndex);
+      this.audio.startMusic(this.realmIndex);
       if (targetWave > 0) {
         this.wave = targetWave - 1;
         this.startWave();
@@ -240,6 +298,7 @@
       this.keys.clear();
       this.mouse.down = false;
       this.touchBasic = false;
+      this.touchShotId = this.touchStickId = null;
       this.touchVector.x = 0;
       this.touchVector.y = 0;
       if (this.touchKnob) this.touchKnob.style.transform = '';
@@ -302,7 +361,7 @@
     cacheHud() {
       const q = selector => this.hudRoot.querySelector(selector);
       this.hud = {
-        portrait: q('.hud-portrait'), name: q('.hud-name'), level: q('.hud-level'),
+        legend: q('.legend-meter'), portrait: q('.hud-portrait'), name: q('.hud-name'), level: q('.hud-level'),
         healthBar: q('.health-bar span'), healthText: q('.health-text'),
         xpBar: q('.xp-bar span'), xpText: q('.xp-text'), realm: q('.realm-label'),
         wave: q('.wave-label'), objective: q('.objective-label'), score: q('.score-value'),
@@ -363,6 +422,8 @@
         this.mouse.y = (event.clientY - rect.top) * this.height / rect.height;
         this.mouse.active = true;
       });
+      this.bind(this.canvas, 'pointerleave',()=>{this.mouse.active=false;});
+      this.bind(this.canvas, 'pointercancel',()=>{this.mouse.active=this.mouse.down=false;});
       this.bind(this.canvas, 'pointerdown', event => {
         event.preventDefault();
         this.canvas.focus();
@@ -383,6 +444,7 @@
         if (typeof this.callbacks.onPause === 'function') this.callbacks.onPause(this);
         else this.setPaused(true, 'system');
       };
+      if(this.resizeSurface)this.bind(window,'resize',this.resizeSurface);
       this.bind(window, 'blur', autoPause);
       this.bind(document, 'visibilitychange', () => { if (document.hidden) autoPause(); });
       this.canvas.style.touchAction = 'none';
@@ -394,10 +456,10 @@
       const stick = this.hud.mobile.querySelector('.touch-stick');
       const knob = stick?.querySelector('div');
       const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+      this.coarsePointer=Boolean(coarsePointer);
       if (coarsePointer) this.hud.mobile.classList.remove('hidden');
       this.hud.mobile.style.touchAction = 'none';
       this.touchKnob = knob || null;
-      let pointerId = null;
       const updateStick = event => {
         if (!stick) return;
         const rect = stick.getBoundingClientRect();
@@ -411,9 +473,16 @@
       };
       if (stick) {
         stick.style.touchAction = 'none';
-        this.bind(stick,'pointerdown',event=>{event.preventDefault();pointerId=event.pointerId;stick.setPointerCapture?.(pointerId);updateStick(event);});
-        this.bind(stick,'pointermove',event=>{if(event.pointerId===pointerId)updateStick(event);});
-        const release=event=>{if(event.pointerId!==pointerId)return;pointerId=null;this.touchVector.x=0;this.touchVector.y=0;if(knob)knob.style.transform='';};
+        this.bind(stick,'pointerdown',event=>{
+          if(this.paused||this.ended||this.touchStickId!==null)return;
+          event.preventDefault();
+          this.touchStickId=event.pointerId;
+          stick.setPointerCapture?.(event.pointerId);
+          updateStick(event);
+        });
+        this.bind(stick,'pointermove',event=>{if(event.pointerId===this.touchStickId)updateStick(event);});
+        const release=event=>{if(event.pointerId!==this.touchStickId)return;this.touchStickId=null;this.touchVector.x=0;this.touchVector.y=0;if(knob)knob.style.transform='';};
+        this.bind(stick,'lostpointercapture',release);
         this.bind(stick,'pointerup',release);this.bind(stick,'pointercancel',release);
       }
       this.hud.mobile.querySelectorAll('[data-action]').forEach(button => {
@@ -424,16 +493,21 @@
         button.dataset.symbol = button.textContent;
         this.bind(button,'pointerdown',event=>{
           event.preventDefault();
+          if(this.paused||this.ended||action==='basic'&&this.touchShotId!==null)return;
           button.setPointerCapture?.(event.pointerId);
-          if(action==='basic')this.touchBasic=true;
+          if(action==='basic'){this.touchBasic=true;this.touchShotId=event.pointerId;}
           if(action==='a')this.castAbility('a',true);
           if(action==='b')this.castAbility('b',true);
           if(action==='fusion')this.castFusion(true);
           if(action==='dash')this.dash();
         });
         if(action==='basic'){
-          this.bind(button,'pointerup',()=>this.touchBasic=false);
-          this.bind(button,'pointercancel',()=>this.touchBasic=false);
+          const release=event=>{
+            if(event.pointerId!==this.touchShotId)return;
+            this.touchShotId=null;
+            this.touchBasic=false;
+          };
+          for(const name of ['pointerup','pointercancel','lostpointercapture'])this.bind(button,name,release);
         }
       });
     }
@@ -454,8 +528,8 @@
       if (this.endTimer) { clearTimeout(this.endTimer); this.endTimer = 0; }
       this.clearInputState();
       this.boundEvents.splice(0).forEach(unbind => unbind());
-      LF.audio.setPaused?.(false);
-      LF.audio.stopMusic();
+      this.audio.setPaused?.(false);
+      this.audio.stopMusic();
     }
 
     setPaused(value, reason = null) {
@@ -463,7 +537,7 @@
       this.paused = Boolean(value);
       this.pauseReason = this.paused ? reason : null;
       if (this.paused) this.clearInputState();
-      LF.audio.setPaused?.(this.paused);
+      this.audio.setPaused?.(this.paused);
       if (!this.paused) this.lastTime = performance.now();
     }
 
@@ -494,8 +568,8 @@
       this.player.x = this.width / 2;
       this.player.y = this.height * .58;
       const realm = LF.REALMS[index];
-      LF.audio.startMusic(index);
-      LF.audio.voice?.(['nursery','waste','crown'][index]);
+      this.audio.startMusic(index);
+      this.audio.voice?.(['nursery','waste','crown'][index]);
       this.announce(realm.name, realm.subtitle, 2.7);
       if (!first) this.healPlayer(this.player.maxHp * .22, false);
       this.waveTransition = 2.9;
@@ -512,8 +586,8 @@
       const globalWave = this.realmIndex * 4 + this.wave;
       if (this.wave === realm.waves) {
         this.announce('SIGNATURE MAJEURE', realm.boss.name, 2.1);
-        LF.audio.play('boss');
-        LF.audio.voice?.(realm.boss.type);
+        this.audio.play('boss');
+        this.audio.voice?.(realm.boss.type);
         this.spawnQueue.push({ type:'boss', delay:1.1 });
         const supportCount = 2 + this.realmIndex * 2;
         for (let i=0;i<supportCount;i++) this.spawnQueue.push({ type:i%2?'crawler':'shooter', delay:.35 });
@@ -522,12 +596,12 @@
         const count = 4 + globalWave * 2 + this.realmIndex;
         for (let i=0;i<count;i++) {
           let type='crawler';
-          const roll=Math.random();
+          const roll=this.random();
           if(globalWave>=2 && roll>.62)type='shooter';
           if(globalWave>=3 && roll>.78)type='brute';
           if(globalWave>=5 && roll>.68 && roll<=.78)type='splitter';
           if(globalWave>=7 && roll>.86)type='leech';
-          this.spawnQueue.push({type,delay:.22+Math.random()*.25});
+          this.spawnQueue.push({type,delay:.22+this.random()*.25});
         }
       }
       this.emitCheckpoint('wave-start');
@@ -564,6 +638,8 @@
       if(this.ended || this.paused)return;
       this.processSpawns(dt);
       LF.weather.update(this,dt);
+      LF.legend.update(this);
+      if(this.ended||this.paused)return;
       this.updatePlayer(dt);
       this.updateProjectiles(dt);
       if(this.ended||this.paused)return;
@@ -574,6 +650,7 @@
       this.updateParticles(dt);
       this.updateEffects(dt);
       LF.signatures?.update(this,dt);
+      LF.pure?.update(this,dt);
       if(!this.paused&&!this.ended)this.checkWaveClear();
     }
 
@@ -656,7 +733,7 @@
       for(let i=0;i<count;i++){
         const offset=(i-(count-1)/2)*spread;
         const angle=base+offset;
-        const isCrit=Math.random()<p.critChance;
+        const isCrit=this.random()<p.critChance;
         this.spawnPlayerProjectile({
           x:p.x+Math.cos(angle)*p.radius,y:p.y+Math.sin(angle)*p.radius,
           angle,speed:p.projectileSpeed,damage:p.damage*p.damageMult*(this.fusionAura>0?1.22:1)*(isCrit?p.critMult:1),
@@ -666,18 +743,18 @@
       }
       if(!p.strikeTime)p.strikeTime=p.strikeLength=Math.min(.18,p.fireRate*.85);
       this.stats.shots+=count;
-      LF.audio.play('shoot',p.x/this.width*2-1);
+      this.audio.play('shoot',p.x/this.width*2-1);
     }
 
     dash() {
       const p=this.player;
-      if(this.paused||p.dashCooldown>0||p.dashTimer>0)return;
+      if(this.paused||this.ended||p.dashCooldown>0||p.dashTimer>0)return;
       let move=this.movementVector();
       if(move.len<.1){const aim=this.aimPosition();const a=Math.atan2(aim.y-p.y,aim.x-p.x);move={x:Math.cos(a),y:Math.sin(a)};}
       this.glassUsed=false;
-      p.dashDir={x:move.x,y:move.y};p.dashTimer=p.dashDuration;p.dashCooldown=p.dashCooldownBase;p.invuln=p.dashDuration+.12;
-      for(let i=0;i<16;i++)this.spawnParticle(p.x,p.y,this.child.colors[2],4+Math.random()*5,Math.random()*TAU,80+Math.random()*130,.4);
-      LF.audio.play('dash',move.x*.8);
+      p.dashDir={x:move.x,y:move.y};p.dashTimer=p.dashDuration;p.dashCooldown=p.dashCooldownBase;p.invuln=Math.max(p.invuln,p.dashDuration+.12);
+      for(let i=0;i<16;i++)this.spawnParticle(p.x,p.y,this.child.colors[2],4+this.random()*5,this.random()*TAU,80+this.random()*130,.4);
+      this.audio.play('dash',move.x*.8);
     }
 
     castAbility(slot,forceAutoAim=false) {
@@ -687,10 +764,11 @@
       const ability=slot==='a'?this.child.abilities.parentA:this.child.abilities.parentB;
       p.strikeTime=p.strikeLength=.32;
       this.abilityUses[slot]++;
+      LF.legend.mark(this,slot);
       p.cooldowns[slot]=p.baseCooldowns[slot]*p.abilityCooldownMult;
       this.castElement(ability.element,1,slot,false,forceAutoAim);
-      LF.audio.play('ability');
-      if(p.echoChance&&Math.random()<p.echoChance){this.delayedActions.push({time:.55,fn:()=>this.castElement(ability.element,.65,'echo',true,forceAutoAim)});}
+      this.audio.play('ability');
+      if(p.echoChance&&this.random()<p.echoChance){this.delayedActions.push({time:.55,fn:()=>this.castElement(ability.element,.65,'echo',true,forceAutoAim)});}
     }
 
     castElement(element,power=1,source='ability',free=false,forceAutoAim=false) {
@@ -704,14 +782,14 @@
         const distance=Math.min(220,U.distance(p.x,p.y,aim.x,aim.y));
         const ox=p.x,oy=p.y;p.x=U.clamp(p.x+Math.cos(angle)*distance,30,this.width-30);p.y=U.clamp(p.y+Math.sin(angle)*distance,45,this.height-30);p.invuln=Math.max(p.invuln,.48);
         this.damageLine(ox,oy,p.x,p.y,34,baseDamage*2.1,element);
-        for(let i=0;i<24;i++){const t=i/23;this.spawnParticle(U.lerp(ox,p.x,t),U.lerp(oy,p.y,t),color,4+Math.random()*6,Math.random()*TAU,25+Math.random()*70,.55);}
+        for(let i=0;i<24;i++){const t=i/23;this.spawnParticle(U.lerp(ox,p.x,t),U.lerp(oy,p.y,t),color,4+this.random()*6,this.random()*TAU,25+this.random()*70,.55);}
       }else if(element==='earth'){
         this.damageArea(p.x,p.y,170*power,baseDamage*2.3,element,{stun:1.15,knockback:180});
         this.addEffect('shockwave',p.x,p.y,20,190*power,color,.6);this.shake=Math.max(this.shake,12);
       }else if(element==='electric'){
         const candidates=this.enemies.filter(e=>!e.dead).sort((a,b)=>U.distance(p.x,p.y,a.x,a.y)-U.distance(p.x,p.y,b.x,b.y)).slice(0,Math.round(5+power*2));
         let sx=p.x,sy=p.y;
-        for(const enemy of candidates){this.addEffect('bolt',sx,sy,enemy.x,enemy.y,color,.18);this.damageEnemy(enemy,baseDamage*1.7,element,source,Math.random()<p.critChance);sx=enemy.x;sy=enemy.y;}
+        for(const enemy of candidates){this.addEffect('bolt',sx,sy,enemy.x,enemy.y,color,.18);this.damageEnemy(enemy,baseDamage*1.7,element,source,this.random()<p.critChance);sx=enemy.x;sy=enemy.y;}
         if(!candidates.length){for(let i=-2;i<=2;i++){const a=angle+i*.2;this.spawnPlayerProjectile({x:p.x,y:p.y,angle:a,speed:p.projectileSpeed*1.3,damage:baseDamage*1.25,radius:5,color,element,pierce:1,life:1.1});}}
       }else if(element==='ice'){
         this.damageArea(p.x,p.y,230*power,baseDamage*1.15,element,{slow:4,slowFactor:.42});
@@ -720,7 +798,7 @@
       }else if(element==='nature'){
         this.damageArea(p.x,p.y,225*power,baseDamage*1.05,element,{root:2.2});
         this.healPlayer(10+this.child.stats.control*1.3,true);
-        for(let i=0;i<18;i++)this.spawnParticle(p.x+(Math.random()-.5)*260,p.y+(Math.random()-.5)*180,color,3+Math.random()*5,-Math.PI/2,25+Math.random()*40,1.1);
+        for(let i=0;i<18;i++)this.spawnParticle(p.x+(this.random()-.5)*260,p.y+(this.random()-.5)*180,color,3+this.random()*5,-Math.PI/2,25+this.random()*40,1.1);
       }else if(element==='water'){
         for(let i=-4;i<=4;i++){const a=angle+i*.085;this.spawnPlayerProjectile({x:p.x,y:p.y,angle:a,speed:p.projectileSpeed*.72,damage:baseDamage*1.25,radius:11,color,element,pierce:2,life:1.55,knockback:130});}
         this.addEffect('wave',p.x,p.y,angle,260,color,.75);
@@ -750,6 +828,7 @@
     }
 
     castFusion(forceAutoAim=false) {
+      if(LF.pure?.recast(this,forceAutoAim))return;
       if(LF.signatures?.recast(this,forceAutoAim))return;
       if(this.paused||this.ended||this.player.cooldowns.fusion>0)return;
       const p=this.player;
@@ -757,11 +836,13 @@
       LF.story.fusion(this,forceAutoAim);
       p.cooldowns.fusion=p.baseCooldowns.fusion*p.fusionCooldownMult;
       p.invuln=Math.max(p.invuln,1.25);this.fusionAura=5.5;
+      LF.legend.consume(this);
       const mult=p.fusionDamageMult||1;
       const key=LF.fusion.pairKey(this.child.abilities.parentA.element,this.child.abilities.parentB.element);
       const signature=LF.SIGNATURES[key];
       const aim=this.aimPosition(forceAutoAim);
       const damage=p.damage*p.damageMult*mult;
+      LF.pure?.arm(this,damage);
       const armed=signature&&LF.signatures?.arm(this,key,aim,damage);
       this.damageArea(p.x,p.y,360,damage*(signature?3.2:4.1),this.child.element,{knockback:key==='fire+shadow'?0:280,stun:.65});
       if(signature&&!armed)this.castSignature(key,aim,damage);
@@ -770,7 +851,7 @@
       this.delayedActions.push({time:.22,fn:()=>this.castElement(this.child.abilities.parentB.element,1.45*mult,'fusion',true,forceAutoAim)});
       if(this.child.thirdElement)this.delayedActions.push({time:.48,fn:()=>this.castElement(this.child.thirdElement,1.25,'fusion',true,forceAutoAim)});
       this.flash.color=this.child.colors[2];this.flash.alpha=.42;this.shake=24;
-      LF.audio.play('fusion');
+      this.audio.play('fusion');
     }
 
     castSignature(key,aim,damage) {
@@ -795,11 +876,11 @@
         this.delayedActions.push({time:.45,fn:()=>{
           this.enemyProjectiles=this.enemyProjectiles.filter(shot=>U.distance(x,y,shot.x,shot.y)>340);
           this.addEffect('ring',x,y,40,340,'#ff82cc',.45);
-          LF.audio.play('pulse');
+          this.audio.play('pulse');
         }},{time:.9,fn:()=>{
           this.damageArea(x,y,390,damage*1.1,'earth',{stun:1.55});
           this.addEffect('shockwave',x,y,120,390,'#ffe79d',.48);
-          LF.audio.play('pulse');
+          this.audio.play('pulse');
         }});
       }else if(key==='ice+nature'){
         this.frostPetals=3;
@@ -824,7 +905,7 @@
         if(p.homing){const target=this.nearestEnemy(p.x,p.y,500,e=>!p.hitIds.has(e.id));if(target){const targetAngle=Math.atan2(target.y-p.y,target.x-p.x);const current=Math.atan2(p.vy,p.vx);const a=current+U.wrapAngle(targetAngle-current)*Math.min(1,p.homing*60*dt);const speed=Math.hypot(p.vx,p.vy);p.vx=Math.cos(a)*speed;p.vy=Math.sin(a)*speed;}}
         p.x+=p.vx*dt;p.y+=p.vy*dt;
         LF.weather.shot(this,p,dt);
-        if(Math.random()<.6)this.spawnParticle(p.x,p.y,p.color,p.radius*.65,Math.atan2(-p.vy,-p.vx),20+Math.random()*30,.22);
+        if(this.random()<.6)this.spawnParticle(p.x,p.y,p.color,p.radius*.65,Math.atan2(-p.vy,-p.vx),20+this.random()*30,.22);
         let removed=false;
         for(const enemy of this.enemies){
           if(enemy.dead||p.hitIds.has(enemy.id))continue;
@@ -880,21 +961,21 @@
     spawnEnemy(type='crawler', options={}) {
       const base=LF.ENEMY_ARCHETYPES[type]||LF.ENEMY_ARCHETYPES.crawler;
       const globalWave=this.realmIndex*4+Math.max(1,this.wave);
-      const scale=1+(globalWave-1)*.105+(this.child.generation||1)*.018;
-      const side=Math.floor(Math.random()*4);let x,y;
-      if(side===0){x=-30;y=70+Math.random()*(this.height-120);}else if(side===1){x=this.width+30;y=70+Math.random()*(this.height-120);}else if(side===2){x=50+Math.random()*(this.width-100);y=-30;}else{x=50+Math.random()*(this.width-100);y=this.height+30;}
+      const scale=1+(globalWave-1)*.105+(this.callbacks.enemyGeneration||this.child.generation||1)*.018;
+      const side=Math.floor(this.random()*4);let x,y;
+      if(side===0){x=-30;y=70+this.random()*(this.height-120);}else if(side===1){x=this.width+30;y=70+this.random()*(this.height-120);}else if(side===2){x=50+this.random()*(this.width-100);y=-30;}else{x=50+this.random()*(this.width-100);y=this.height+30;}
       const enemy={
-        id:U.randomId('enemy'),type,name:base.name,x,y,radius:base.radius*(options.mini?.72:1),
+        id:this.entityId('enemy'),type,name:base.name,x,y,radius:base.radius*(options.mini?.72:1),
         maxHp:base.hp*scale*(options.mini?.45:1),hp:base.hp*scale*(options.mini?.45:1),speed:base.speed*(1+this.realmIndex*.04),
         damage:base.damage*(1+globalWave*.065),xp:base.xp*(1+this.realmIndex*.12),color:base.color,behavior:base.behavior,
-        attackTimer:.5+Math.random()*1.2,contactTimer:0,statuses:{},dead:false,angle:0,phase:Math.random()*TAU,mini:Boolean(options.mini),splitDepth:options.splitDepth||0
+        attackTimer:.5+this.random()*1.2,contactTimer:0,statuses:{},dead:false,angle:0,phase:this.random()*TAU,mini:Boolean(options.mini),splitDepth:options.splitDepth||0
       };
       this.enemies.push(enemy);return enemy;
     }
 
     spawnBoss() {
       const realm=LF.REALMS[this.realmIndex];
-      const hp=[920,1450,2250][this.realmIndex]*(1+(this.child.generation||1)*.035);
+      const hp=[920,1450,2250][this.realmIndex]*(1+(this.callbacks.enemyGeneration||this.child.generation||1)*.035);
       const colors=[['#59eeef','#18314b','#ffffff'],['#a8ec4e','#2f421d','#ff875f'],['#ff5d8a','#40172d','#e1b0ff']][this.realmIndex];
       const visuals=[
         {body:'android',head:'visor',hair:'antenna',horns:2,wings:'thrusters',tail:'cable',armor:'tech',aura:'electric'},
@@ -902,7 +983,7 @@
         {body:'regal',head:'masked',hair:'crystal',horns:2,wings:'clock',tail:'ribbon',armor:'ceremonial',aura:'shadow'}
       ];
       const boss={
-        id:U.randomId('boss'),type:'boss',bossType:realm.boss.type,name:realm.boss.name,x:this.width/2,y:120,radius:[42,52,46][this.realmIndex],
+        id:this.entityId('boss'),type:'boss',bossType:realm.boss.type,name:realm.boss.name,x:this.width/2,y:120,radius:[42,52,46][this.realmIndex],
         maxHp:hp,hp,speed:[58,48,72][this.realmIndex],damage:[18,22,25][this.realmIndex],xp:220+this.realmIndex*120,
         color:colors[0],colors,visual:visuals[this.realmIndex],behavior:'boss',attackTimer:1.6,contactTimer:0,statuses:{},dead:false,angle:0,phase:0,
         model:{id:`boss_${realm.id}`,name:realm.boss.name,colors,visual:visuals[this.realmIndex]},teleportTimer:3.8,summonTimer:5.2
@@ -944,7 +1025,7 @@
         const strafe=Math.sin(enemy.phase*1.4+enemy.id.length)*.45;
         enemy.x+=(dx/dist*direction + -dy/dist*strafe)*enemy.speed*factor*dt;
         enemy.y+=(dy/dist*direction + dx/dist*strafe)*enemy.speed*factor*dt;
-        if(enemy.attackTimer<=0&&dist<520){this.enemyShoot(enemy,enemy.behavior==='leech');enemy.attackTimer=enemy.behavior==='leech'?2.1:1.55+Math.random()*.5;}
+        if(enemy.attackTimer<=0&&dist<520){this.enemyShoot(enemy,enemy.behavior==='leech');enemy.attackTimer=enemy.behavior==='leech'?2.1:1.55+this.random()*.5;}
       }else{
         enemy.x+=dx/dist*enemy.speed*factor*dt;enemy.y+=dy/dist*enemy.speed*factor*dt;
       }
@@ -966,7 +1047,7 @@
         if(boss.attackTimer<=0){
           this.damageAreaEnemy(boss.x,boss.y,150,boss.damage*1.25);this.addEffect('shockwave',boss.x,boss.y,20,180,boss.color,.7);this.shake=16;boss.attackTimer=2.45;
         }
-        if(boss.summonTimer<=0){for(let i=0;i<2+this.realmIndex;i++){const minion=this.spawnEnemy(i%2?'splitter':'crawler',{mini:true});minion.x=boss.x+(Math.random()-.5)*80;minion.y=boss.y+(Math.random()-.5)*80;}boss.summonTimer=5.8;}
+        if(boss.summonTimer<=0){for(let i=0;i<2+this.realmIndex;i++){const minion=this.spawnEnemy(i%2?'splitter':'crawler',{mini:true});minion.x=boss.x+(this.random()-.5)*80;minion.y=boss.y+(this.random()-.5)*80;}boss.summonTimer=5.8;}
       }else{
         const targetDist=260;
         const direction=dist>targetDist?1:dist<190?-1:0;
@@ -977,9 +1058,9 @@
           boss.attackTimer=2.15;
         }
         if(boss.teleportTimer<=0){
-          const old={x:boss.x,y:boss.y};boss.x=100+Math.random()*(this.width-200);boss.y=100+Math.random()*(this.height-200);this.addEffect('line',old.x,old.y,boss.x,boss.y,boss.color,.5);boss.teleportTimer=4.3;
+          const old={x:boss.x,y:boss.y};boss.x=100+this.random()*(this.width-200);boss.y=100+this.random()*(this.height-200);this.addEffect('line',old.x,old.y,boss.x,boss.y,boss.color,.5);boss.teleportTimer=4.3;
         }
-        if(boss.summonTimer<=0){for(let i=0;i<3;i++){const minion=this.spawnEnemy(i===0?'leech':'shooter',{mini:true});minion.x=boss.x+(Math.random()-.5)*100;minion.y=boss.y+(Math.random()-.5)*100;}boss.summonTimer=7.2;}
+        if(boss.summonTimer<=0){for(let i=0;i<3;i++){const minion=this.spawnEnemy(i===0?'leech':'shooter',{mini:true});minion.x=boss.x+(this.random()-.5)*100;minion.y=boss.y+(this.random()-.5)*100;}boss.summonTimer=7.2;}
       }
     }
 
@@ -1017,8 +1098,8 @@
     applyElementStatus(enemy,element,damage) {
       if(element==='fire')this.applyStatus(enemy,'burn',3,Math.max(3,damage*.13));
       if(element==='ice')this.applyStatus(enemy,'slow',2.5,.58);
-      if(element==='electric'&&Math.random()<.18)this.applyStatus(enemy,'stun',.42);
-      if(element==='nature'&&Math.random()<.25)this.applyStatus(enemy,'root',.7);
+      if(element==='electric'&&this.random()<.18)this.applyStatus(enemy,'stun',.42);
+      if(element==='nature'&&this.random()<.25)this.applyStatus(enemy,'root',.7);
       if(element==='water')this.knockback(enemy,this.player.x,this.player.y,55);
       if(element==='sound')this.knockback(enemy,this.player.x,this.player.y,75);
       if(element==='time')this.applyStatus(enemy,'slow',2,.45);
@@ -1028,15 +1109,17 @@
 
     damageEnemy(enemy,amount,element='fire',source='unknown',forcedCrit=false,silent=false,quiet=false) {
       if(!enemy||enemy.dead)return;
-      const crit=forcedCrit||(!['status','aura'].includes(source)&&Math.random()<this.player.critChance*.15);
+      const crit=forcedCrit||(!['status','aura'].includes(source)&&this.random()<this.player.critChance*.15);
       let damage=amount*(crit?this.player.critMult:1);
       if(enemy.behavior==='boss')damage*=.88;
       enemy.hp-=damage;this.stats.damage+=damage;
       this.applyElementStatus(enemy,element,damage);
       LF.signatures?.impact(this,enemy,damage,source);
       if(this.player.lifeSteal>0&&(!silent||quiet))this.healPlayer(damage*this.player.lifeSteal,false);
-      if(!quiet)this.addDamageText({x:enemy.x+(Math.random()-.5)*12,y:enemy.y-enemy.radius,value:Math.round(damage),color:crit?'#fff2a8':LF.ELEMENTS[element]?.color||'#fff',life:.65,maxLife:.65,crit});
-      if(!silent&&!quiet){for(let i=0;i<(crit?8:3);i++)this.spawnParticle(enemy.x,enemy.y,LF.ELEMENTS[element]?.color||enemy.color,2+Math.random()*4,Math.random()*TAU,50+Math.random()*120,.35);LF.audio.play(crit?'crit':'hit',enemy.x/this.width*2-1);}
+      if(!quiet)this.addDamageText({x:enemy.x+(this.random()-.5)*12,y:enemy.y-enemy.radius,value:Math.round(damage),color:crit?'#fff2a8':LF.ELEMENTS[element]?.color||'#fff',life:.65,maxLife:.65,crit});
+      if(!silent&&!quiet){for(let i=0;i<(crit?8:3);i++)this.spawnParticle(enemy.x,enemy.y,LF.ELEMENTS[element]?.color||enemy.color,2+this.random()*4,this.random()*TAU,50+this.random()*120,.35);this.audio.play(crit?'crit':'hit',enemy.x/this.width*2-1);}
+      if(!quiet&&!silent&&!this.reducedMotion && (crit||enemy.behavior==='boss'||enemy.hp<=0) && this.effects.length<48)
+        this.addEffect('impact',enemy.x,enemy.y,crit?28:17,LF.ELEMENTS[element]?.color||enemy.color,.19);
       if(enemy.hp<=0)this.killEnemy(enemy,element);
     }
 
@@ -1048,31 +1131,31 @@
       this.stats.kills++;this.combo++;this.comboTimer=this.player.comboWindow;this.stats.maxCombo=Math.max(this.stats.maxCombo,this.combo);
       const multiplier=1+Math.floor(this.combo/8)*.25;this.stats.score+=Math.round((isBoss?3000:100+enemy.xp*5)*multiplier);
       this.gainXp(enemy.xp);
-      for(let i=0;i<(isBoss?45:12);i++)this.spawnParticle(enemy.x,enemy.y,enemy.color,3+Math.random()*(isBoss?9:5),Math.random()*TAU,50+Math.random()*(isBoss?260:130),.5+Math.random()*.7);
-      this.pickups.push({type:'xp',x:enemy.x,y:enemy.y,value:enemy.xp*.45,radius:6,color:'#8c75ff',vx:(Math.random()-.5)*90,vy:(Math.random()-.5)*90,life:12});
-      if(Math.random() < (isBoss ? .8 : .085))this.pickups.push({type:'health',x:enemy.x,y:enemy.y,value:isBoss?32:14,radius:8,color:'#68f0a6',vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,life:12});
+      for(let i=0;i<(isBoss?45:12);i++)this.spawnParticle(enemy.x,enemy.y,enemy.color,3+this.random()*(isBoss?9:5),this.random()*TAU,50+this.random()*(isBoss?260:130),.5+this.random()*.7);
+      this.pickups.push({type:'xp',x:enemy.x,y:enemy.y,value:enemy.xp*.45,radius:6,color:'#8c75ff',vx:(this.random()-.5)*90,vy:(this.random()-.5)*90,life:12});
+      if(this.random() < (isBoss ? .8 : .085))this.pickups.push({type:'health',x:enemy.x,y:enemy.y,value:isBoss?32:14,radius:8,color:'#68f0a6',vx:(this.random()-.5)*60,vy:(this.random()-.5)*60,life:12});
       if(this.player.deathBlast>0)this.damageArea(enemy.x,enemy.y,75,this.player.deathBlast,this.child.element);
       if(enemy.type==='splitter'&&!enemy.mini&&enemy.splitDepth<1){for(let i=0;i<2;i++){const mini=this.spawnEnemy('crawler',{mini:true,splitDepth:1});mini.x=enemy.x+(i?18:-18);mini.y=enemy.y;}}
       if(isBoss){
-        LF.audio.tension?.(false);
+        this.audio.tension?.(false);
         this.addEffect('fallen',enemy.bossType,enemy.x,enemy.y,enemy.radius,1.35);
         this.stats.bosses.push(enemy.name);this.boss=null;if(this.hud.bossHud)this.hud.bossHud.classList.add('hidden');
         this.flash.color=enemy.color;this.flash.alpha=.42;this.shake=25;
       }
-      LF.audio.play(isBoss?'level':'kill',enemy.x/this.width*2-1);
+      this.audio.play(isBoss?'level':'kill',enemy.x/this.width*2-1);
     }
 
     damagePlayer(amount,source) {
       const p=this.player;
       if(this.ended||p.invuln>0||p.dashTimer>0)return;
-      if(p.phaseChance&&Math.random()<p.phaseChance){p.invuln=.2;this.addEffect('ring',p.x,p.y,10,80,this.child.colors[2],.3);return;}
-      if(p.shieldReady){p.shieldReady=false;p.shieldTimer=14;this.addEffect('ring',p.x,p.y,10,90,'#a8eaff',.5);LF.audio.play('ability');return;}
+      if(p.phaseChance&&this.random()<p.phaseChance){p.invuln=.2;this.addEffect('ring',p.x,p.y,10,80,this.child.colors[2],.3);return;}
+      if(p.shieldReady){p.shieldReady=false;p.shieldTimer=14;this.addEffect('ring',p.x,p.y,10,90,'#a8eaff',.5);this.audio.play('ability');return;}
       const reduction=U.clamp(this.child.stats.vitality*.018,0,.24);
       const before=p.hp;
       const final=amount*(1-reduction);p.hp-=final;this.stats.damageTaken+=final;p.invuln=.45;
       this.shake=Math.max(this.shake,8);this.flash.color='#ff285c';this.flash.alpha=.18;
       if(this.hud.damageVignette){this.hud.damageVignette.classList.add('active');setTimeout(()=>this.hud.damageVignette?.classList.remove('active'),150);}
-      LF.audio.play('hurt');
+      this.audio.play('hurt');
       LF.story.wounded(this,before);
       if(p.hp<=0){
         if(this.boss?.bossType==='warden'&&this.crossedRing)LF.story.learn(this,'glass');
@@ -1085,14 +1168,14 @@
       if(amount<=0||this.player.hp<=0)return;
       const actual=Math.min(this.player.maxHp-this.player.hp,amount*this.player.healBonus);
       if(actual<=0)return;this.player.hp+=actual;
-      if(show){this.addDamageText({x:this.player.x,y:this.player.y-30,value:`+${Math.round(actual)}`,color:'#69f0a7',life:.8,maxLife:.8,crit:false});LF.audio.play('heal');}
+      if(show){this.addDamageText({x:this.player.x,y:this.player.y-30,value:`+${Math.round(actual)}`,color:'#69f0a7',life:.8,maxLife:.8,crit:false});this.audio.play('heal');}
     }
 
     gainXp(amount) {
       const p=this.player;p.xp+=amount;
       while(p.xp>=p.xpNext){
         p.xp-=p.xpNext;p.level++;p.xpNext=Math.round(58+p.level*39);p.maxHp+=8;p.hp=Math.min(p.maxHp,p.hp+18);p.damage*=1.045;
-        LF.audio.play('level');
+        this.audio.play('level');
         if(p.level%2===0)this.enqueueUpgrade('level');
       }
     }
@@ -1184,13 +1267,13 @@
       this.damageTexts.push(entry);
     }
 
-    spawnParticle(x,y,color,size=4,angle=Math.random()*TAU,speed=70,life=.5) {
+    spawnParticle(x,y,color,size=4,angle=this.random()*TAU,speed=70,life=.5) {
       if(this.particles.length>=this.effectLimits.particles)return;
       this.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,color,size,life,maxLife:life});
     }
     spawnTrail(x,y,color,size=4) {
       if(this.particles.length>=this.effectLimits.particles)return;
-      this.particles.push({x,y,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,color,size,life:.3,maxLife:.3});
+      this.particles.push({x,y,vx:(this.random()-.5)*20,vy:(this.random()-.5)*20,color,size,life:.3,maxLife:.3});
     }
     addEffect(type,...args) { this.effects.push({type,args,life:args[args.length-1]||.5,maxLife:args[args.length-1]||.5}); }
 
@@ -1208,7 +1291,7 @@
 
     end(victory) {
       if(this.ended)return;this.ended=true;this.setPaused(true,'end');
-      LF.audio.stopMusic();LF.audio.play(victory?'victory':'defeat');
+      this.audio.stopMusic();this.audio.play(victory?'victory':'defeat');
       const baseEssence=(victory?150:24)+this.stats.kills*1.4+this.realmIndex*28+(this.child.generation||1)*8;
       const essence=Math.round(baseEssence*(1+this.legacyRanks.resonance*.05));
       const result={
@@ -1222,23 +1305,28 @@
 
     updateHud() {
       const p=this.player,realm=LF.REALMS[this.realmIndex];
-      if(this.hud.healthBar)this.hud.healthBar.style.width=`${U.clamp(p.hp/p.maxHp*100,0,100)}%`;
-      if(this.hud.healthText)this.hud.healthText.textContent=`${Math.ceil(p.hp)} / ${Math.ceil(p.maxHp)}`;
-      if(this.hud.xpBar)this.hud.xpBar.style.width=`${U.clamp(p.xp/p.xpNext*100,0,100)}%`;
-      if(this.hud.level)this.hud.level.textContent=`NIV. ${p.level}`;
-      if(this.hud.realm)this.hud.realm.textContent=realm.name;
-      if(this.hud.wave)this.hud.wave.textContent=`VAGUE ${this.realmIndex*4+Math.max(1,this.wave)} / 12`;
+      showBar(this.hud.healthBar,p.hp/p.maxHp);
+      showText(this.hud.healthText,Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp));
+      showBar(this.hud.xpBar,p.xp/p.xpNext);
+      showText(this.hud.level,'NIV. '+p.level);
+      if(!this.callbacks.expansion)showText(this.hud.realm,realm.name);
+      if(!this.secret){
+        showText(this.hud.wave,'VAGUE '+(this.realmIndex*4+Math.max(1,this.wave))+' / 12');
+      }
       if(this.hud.objective){
         const threats=this.enemies.reduce((count,e)=>count+Number(!e.dead),this.spawnQueue.length);
         const label=this.boss?'ÉLIMINER '+this.boss.name:'MENACES RESTANTES · '+threats;
-        if(!this.callbacks.reverse&&this.hud.objective.textContent!==label)this.hud.objective.textContent=label;
+        if(!this.callbacks.reverse&&!this.seal&&this.hud.objective.textContent!==label)this.hud.objective.textContent=label;
       }
-      if(this.hud.score)this.hud.score.textContent=U.formatNumber(this.stats.score);
-      if(this.hud.combo)this.hud.combo.textContent=`x${Math.max(1,1+Math.floor(this.combo/8)*.25).toFixed(this.combo>=8?2:0)}`;
-      if(this.boss&&this.hud.bossBar)this.hud.bossBar.style.width=`${U.clamp(this.boss.hp/this.boss.maxHp*100,0,100)}%`;
+      if(this.hud.score)showText(this.hud.score,U.formatNumber(this.stats.score));
+      showText(this.hud.combo,'x'+Math.max(1,1+Math.floor(this.combo/8)*.25).toFixed(this.combo>=8?2:0));
+      if(this.boss)showBar(this.hud.bossBar,this.boss.hp/this.boss.maxHp);
       this.updateAbilityChip('a',p.cooldowns.a,p.baseCooldowns.a*p.abilityCooldownMult);
       this.updateAbilityChip('b',p.cooldowns.b,p.baseCooldowns.b*p.abilityCooldownMult);
-      this.updateAbilityChip('fusion',LF.signatures?.canRecast(this)?0:p.cooldowns.fusion,p.baseCooldowns.fusion*p.fusionCooldownMult);
+      const recast=LF.signatures?.canRecast(this)||LF.pure?.canRecast(this);
+      this.updateAbilityChip('fusion',recast?0:p.cooldowns.fusion,p.baseCooldowns.fusion*p.fusionCooldownMult);
+      LF.pure?.updateHud(this);
+      LF.legend.hud(this);
       this.updateAbilityChip('dash',p.dashCooldown,p.dashCooldownBase);
     }
 
@@ -1254,13 +1342,15 @@
       }
       const chip=this.abilityChips?.[id];if(!chip)return;
       const ratio=max?U.clamp(value/max,0,1):0;const sweep=chip.querySelector('.cooldown-sweep');const text=chip.querySelector('.cooldown-text');
-      if(sweep)sweep.style.transform=`scaleY(${ratio})`;if(text&&text.textContent!==label)text.textContent=label;
+      const amount=Math.round(ratio*100);
+      if(sweep&&chip.lfAmount!==amount){sweep.style.transform='scaleY('+amount/100+')';chip.lfAmount=amount;}
+      showText(text,label);
     }
 
     draw() {
       const ctx=this.ctx,realm=LF.REALMS[this.realmIndex];
       ctx.save();
-      if (!this.reducedMotion && this.shake) ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);
+      if (!this.reducedMotion && this.shake) ctx.translate((this.drawRandom()-.5)*this.shake,(this.drawRandom()-.5)*this.shake);
       this.drawBackground(ctx,realm);
       LF.weather.draw(this,ctx);
       this.drawEffects(ctx,true);
@@ -1270,6 +1360,7 @@
       LF.render.drawTopDown(ctx,this.child,this.player.x,this.player.y,this.player.radius,this.player.aimAngle,this.time,{
         glow:true,moving:!this.reducedMotion&&this.player.moving,
         dashing:!this.reducedMotion&&this.player.dashTimer>0,
+        legendary:this.metamorph?.active, motion:!this.reducedMotion,
         ascensionPhase:this.reducedMotion?1:(5.5-this.fusionAura)/.56,
         attackPhase:1-this.player.strikeTime/(this.player.strikeLength||1),
         striking:!this.reducedMotion&&this.player.strikeTime>0,fusing:this.fusionAura>0
@@ -1363,7 +1454,10 @@
 
     drawProjectiles(ctx) {
       ctx.save();ctx.globalCompositeOperation='lighter';
-      for(const p of this.projectiles){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.radius*2.5);g.addColorStop(0,'#fff');g.addColorStop(.25,p.color);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.radius*2.5,0,TAU);ctx.fill();}
+      for(const p of this.projectiles){
+        const r=p.radius*2.5;
+        ctx.drawImage(shotHalo(p.color),p.x-r,p.y-r,2*r,2*r);
+      }
       ctx.globalCompositeOperation='source-over';
       for(const p of this.enemyProjectiles){
         ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy,p.vx));
@@ -1376,7 +1470,7 @@
     }
 
     drawPickups(ctx) {
-      for(const item of this.pickups){ctx.save();ctx.translate(item.x,item.y);ctx.fillStyle=item.color;ctx.shadowColor=item.color;ctx.shadowBlur=12;if(item.type==='xp'){ctx.beginPath();ctx.moveTo(0,-item.radius);ctx.lineTo(item.radius,0);ctx.lineTo(0,item.radius);ctx.lineTo(-item.radius,0);ctx.closePath();ctx.fill();}else{ctx.fillRect(-2,-item.radius,4,item.radius*2);ctx.fillRect(-item.radius,-2,item.radius*2,4);}ctx.restore();}
+      for(const item of this.pickups){ctx.save();ctx.translate(item.x,item.y);ctx.fillStyle=item.color;ctx.shadowColor=item.color;ctx.shadowBlur=this.quality==='low'?0:12;if(item.type==='xp'){ctx.beginPath();ctx.moveTo(0,-item.radius);ctx.lineTo(item.radius,0);ctx.lineTo(0,item.radius);ctx.lineTo(-item.radius,0);ctx.closePath();ctx.fill();}else{ctx.fillRect(-2,-item.radius,4,item.radius*2);ctx.fillRect(-item.radius,-2,item.radius*2,4);}ctx.restore();}
     }
 
     drawParticles(ctx) {
@@ -1389,18 +1483,34 @@
 
     drawEffects(ctx,behind) {
       if(behind)LF.signatures?.draw(this,ctx);
+      if(behind)LF.pure?.draw(this,ctx);
       for(const effect of this.effects){
         const progress=1-effect.life/effect.maxLife,a=effect.args;
         const type=effect.type;
         if(behind!==['cloud','clock','fusion','fallen'].includes(type))continue;
         ctx.save();ctx.globalAlpha=U.clamp(effect.life/effect.maxLife,0,1);
-        if(type==='fallen'){
+        if(type==='impact'){
+          const [x,y,size,color]=a;
+          ctx.translate(x,y);
+          ctx.rotate(-.27);
+          ctx.globalCompositeOperation='lighter';
+          const r=size*(.35+.65*progress);
+          ctx.strokeStyle=color;ctx.lineWidth=2;
+          ctx.beginPath();ctx.arc(0,0,r*.68,0,TAU);ctx.stroke();
+          ctx.fillStyle='#fff4bc';
+          ctx.beginPath();
+          for(let i=0;i<16;i++){
+            const l=i%2?r*.13:i%4?r*.48:r;
+            ctx.lineTo(l*Math.cos(i*TAU/16),l*Math.sin(i*TAU/16));
+          }
+          ctx.closePath();ctx.fill();
+        }else if(type==='fallen'){
           LF.art?.boss(ctx,a[0],2,a[1],a[2],a[3]);
         }else if(type==='ring'||type==='shockwave'||type==='fusion'||type==='clock'){
           const [x,y,start,max,color]=a;const r=U.lerp(start,max,progress);ctx.strokeStyle=color;ctx.lineWidth=type==='fusion'?9:3;ctx.globalCompositeOperation='lighter';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();if(type==='fusion'){ctx.strokeStyle=U.alphaColor('#ffffff',.6);ctx.beginPath();ctx.arc(x,y,r*.74,0,TAU);ctx.stroke();}
           if(type==='clock'){for(let i=0;i<12;i++){const angle=i/12*TAU;ctx.beginPath();ctx.moveTo(x+Math.cos(angle)*r*.86,y+Math.sin(angle)*r*.86);ctx.lineTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);ctx.stroke();}}
         }else if(type==='bolt'||type==='line'){
-          const [x1,y1,x2,y2,color]=a;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.globalCompositeOperation='lighter';ctx.beginPath();ctx.moveTo(x1,y1);const mx=(x1+x2)/2+(Math.random()-.5)*30,my=(y1+y2)/2+(Math.random()-.5)*30;ctx.lineTo(mx,my);ctx.lineTo(x2,y2);ctx.stroke();
+          const [x1,y1,x2,y2,color]=a;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.globalCompositeOperation='lighter';ctx.beginPath();ctx.moveTo(x1,y1);const mx=(x1+x2)/2+(this.drawRandom()-.5)*30,my=(y1+y2)/2+(this.drawRandom()-.5)*30;ctx.lineTo(mx,my);ctx.lineTo(x2,y2);ctx.stroke();
         }else if(type==='wave'){
           const [x,y,angle,max,color]=a;ctx.translate(x,y);ctx.rotate(angle);ctx.strokeStyle=color;ctx.lineWidth=10*(1-progress)+2;ctx.beginPath();ctx.arc(0,0,max*progress,-.65,.65);ctx.stroke();
         }else if(type==='slash'){

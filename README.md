@@ -1,8 +1,18 @@
 # SON OF A…! — Legacy Forge
 
-Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.4.0** fonctionne en navigateur et en fichier autonome.
+Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.5.0** fonctionne en navigateur et en fichier autonome.
 
 [Jouer sur le Web](https://son-of-a-legacy-forge.vercel.app/) · [Bible du jeu](docs/BIBLE_JEU.md) · [Progression du projet](docs/PROGRESSION.md) · [Tests et limites](QA_REPORT.md) · [Versions](CHANGELOG.md)
+
+![Forme légendaire du Phénix](PREVIEWS/phenix-1.5.jpg)
+
+## Nouveautés de la 1.5
+
+- [Douze métamorphoses légendaires](docs/METAMORPHOSES.md) avec trois poses chacune et quatre impulsions pendant la fusion. Essayez **1, 2 puis R** en moins de huit secondes, ou **A, B puis F** sur écran tactile.
+- [Douze ultimes](docs/DOUBLES.md) réservés aux pouvoirs parentaux de même élément. Relancez la fusion lorsque le bouton brille. L’ultime ajoute cinq secondes de recharge.
+- [Arbre des lignées](docs/HERITAGE.md) avec parents, enfants, lettres et réponses aux Chroniques. Le choix final d’une Légende peut désormais se transmettre.
+- [Laboratoire de combat](docs/LABORATOIRE.md) avec deux combats simultanés sur une vague et une graine communes. Un code `LAB1-` reproduit le duel dans cette édition du jeu.
+- Les annonces laissent le centre de l’arène libre. Les commandes suivent chaque doigt et le mode économie ajuste la résolution de dessin sans changer les coordonnées du combat.
 
 ![Les trois royaumes au-delà du verre](PREVIEWS/royaumes-1.4.jpg)
 
@@ -55,6 +65,8 @@ Ouvrez ensuite `http://localhost:4173`.
 | Pouvoir du parent A | 1 |
 | Pouvoir du parent B | 2 |
 | Pouvoir fusionné | R |
+| Métamorphose | 1 et 2 dans l’ordre voulu, puis R en huit secondes |
+| Ultime d’un double | Relâcher puis appuyer de nouveau sur R entre 0,25 et 3 s |
 | Esquive | Espace |
 | Pause | Échap |
 
@@ -83,7 +95,7 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 
 La progression est enregistrée dans le stockage local du navigateur. La forge est sauvegardée à chaque décision et une mission commencée reprend au début de la dernière vague sécurisée. L’écran **Arbre généalogique** permet aussi d’exporter une copie JSON validée et de la réimporter ultérieurement.
 
-Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 4 relit les profils 1.2 et 1.3. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
+Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 5 relit les profils 1.2, 1.3 et 1.4. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
 
 En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre fenêtre peut avoir modifié la campagne. Une archive illisible ou d’une version future reste exportable. La limite est de 300 héritiers et 30 bilans récents par fiche, sous réserve de l’espace disponible. Le laboratoire reste indépendant.
 
@@ -97,8 +109,9 @@ En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre 
 - `src/data.js` : roster, éléments, royaumes, ennemis et améliorations.
 - `src/fusion.js` : génération déterministe des héritiers.
 - `src/arena.js`, `src/signatures.js` et `src/reverse.js` gèrent la campagne, les effets de fusion et le défi du miroir.
+- `src/legend.js`, `src/pure.js` et `src/bench.js` pilotent les métamorphoses, les ultimes et le laboratoire.
 - `src/story.js` et `src/journal.js` gèrent les souvenirs, les décisions et les pages illustrées.
-- `src/art.js`, `src/render.js` et `assets/` réunissent les vingt-trois planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
+- `src/art.js`, `src/render.js` et `assets/` réunissent les vingt-six planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
 - `src/validation.js` : validation et migration des données persistées.
 - `src/storage.js` : dynastie, checkpoints et transactions de sauvegarde.
 - `src/audio.js` assure les transitions musicales, le panoramique stéréo et les voix locales.

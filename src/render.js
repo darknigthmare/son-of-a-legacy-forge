@@ -205,9 +205,11 @@
       ctx.save();ctx.scale(1,.32);ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(0,305*s,52*s,22*s,0,0,Math.PI*2);ctx.fill();ctx.restore();
     }
     if (aura) drawAura(ctx, visual.aura, colors, s, time, seed);
-    drawWing(ctx, visual.wings, -1, colors, s, time);
-    drawWing(ctx, visual.wings, 1, colors, s, time);
-    drawTail(ctx, visual.tail, colors, s, time);
+    if(options.pose!=='legend'){
+      drawWing(ctx, visual.wings, -1, colors, s, time);
+      drawWing(ctx, visual.wings, 1, colors, s, time);
+      drawTail(ctx, visual.tail, colors, s, time);
+    }
 
     const bob = Math.sin(time*2.2 + seed%13)*2.5*s;
     ctx.translate(0,bob);
@@ -315,11 +317,29 @@
       ctx.setLineDash([]);
       for(let i=0;i<12;i++){const a=i/12*Math.PI*2-time*.17;const r=w*.37;ctx.fillStyle=U.alphaColor(colors[2],.55);ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,3+i%3,0,Math.PI*2);ctx.fill();}
       ctx.restore();
-      const scale=w/900*2.15;
+      const legendary=canvas.dataset.pose==='legend'||(!canvas.dataset.pose&&child.legend);
+      if(legendary){
+        ctx.save();
+        ctx.translate(w/2,h*.49);
+        ctx.strokeStyle='#ffdc92';
+        ctx.lineWidth=w*.002;
+        ctx.globalAlpha=.68;
+        for(let i=0;i<12;i++){
+          ctx.beginPath();ctx.arc(0,0,w*.328,.05,.465);ctx.stroke();
+          ctx.rotate(Math.PI/6);
+          ctx.fillStyle=i%3?'#ffd790':colors[2];
+          const r=w*(.338+.006*Math.sin(time*3+i));
+          polygon(ctx,[[0,r-w*.014],[w*.006,r],[0,r+w*.017],[-w*.006,r]]);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      const scale=w/900*(legendary?2.36:2.15);
       R.drawCharacter(ctx,child,{x:w/2,y:h*.48,scale,time,shadow:true,aura:true,
-        posePhase:canvas.dataset.pose==='ascended'?(time%2.4)/.95:undefined,
-        pose:canvas.dataset.pose||(child.legend?'ascended':'heirs')});
-      ctx.save();ctx.fillStyle=U.alphaColor(colors[2],.8);ctx.font=`600 ${Math.round(w*.021)}px Bahnschrift, sans-serif`;ctx.textAlign='center';ctx.letterSpacing='4px';ctx.fillText(({result:'ARCHIVE DYNASTIQUE',lab:'LABORATOIRE',unsaved:'EN ATTENTE',reveal:'HÉRITIER STABILISÉ'})[mode],w/2,h*.91);ctx.restore();
+        posePhase:canvas.dataset.pose==='ascended'?(Math.max(0,time-Number(canvas.dataset.since||0))%2.4)/.95:
+          canvas.dataset.pose==='legend'?(Math.max(0,time-Number(canvas.dataset.since||0))%5.5)/.56:undefined,
+        pose:canvas.dataset.pose||(child.legend?'legend':'heirs')});
+      ctx.save();ctx.fillStyle=legendary?'#ffe09b':'#d9d4f2';ctx.font=`600 ${Math.round(w*.021)}px Bahnschrift, sans-serif`;ctx.textAlign='center';ctx.letterSpacing='4px';ctx.fillText(legendary&&mode==='reveal'?LF.legend.forms[child.element].name.toUpperCase():({result:'ARCHIVE DYNASTIQUE',lab:'LABORATOIRE',unsaved:'EN ATTENTE',reveal:'HÉRITIER STABILISÉ'})[mode],w/2,h*.91);ctx.restore();
     });
   };
 
@@ -353,16 +373,20 @@
   };
 
   R.startRevealAnimation = function(canvas, child, mode='reveal') {
-    let active=true, frame=0;
+    let active=true, frame=0, last=-Infinity;
+    const interval=window.matchMedia?.('(pointer:coarse)').matches?1000/30:1000/60;
     const draw=()=>{
       if(!active||!canvas.isConnected)return;
       const reduced=LF.art.reduced();
       if (!reduced) frame=requestAnimationFrame(draw);
-      R.drawReveal(canvas,child,reduced?0:performance.now()/1000,mode);
+      const now=performance.now();
+      if(!reduced && now-last<interval-1)return;
+      last=now;
+      R.drawReveal(canvas,child,reduced?0:now/1000,mode);
     };
     if (LF.art.reduced()) {
       LF.art.whenReady(canvas,draw);
-      if(child.legend)LF.art.poseReady('ascended',draw);
+      if(child.legend)LF.art.poseReady('legend',draw);
     }
     draw();return()=>{active=false;if(frame)cancelAnimationFrame(frame);};
   };
@@ -373,7 +397,13 @@
   const punches=['windup','strike','release','heirs'];
   function drawFrame(ctx,model,x,y,size,pose,time,attackPhase) {
     let mirror=false;
-    if(time>0 && pose==='ascended' && attackPhase!==undefined) {
+    if(pose==='legend' && time>0){
+      // Synchronise the attack drawing with the four pulses of the form.
+      const elapsed=attackPhase===undefined ? time%5.5 : attackPhase*.56;
+      const beat=elapsed%1.4;
+      pose=elapsed<.16?'awaken':elapsed<.38?'rise':elapsed<.56?'ascended':
+        beat<.76?'legend':beat<1?'guard':beat<1.24?'dive':'legend';
+    } else if(time>0 && pose==='ascended' && attackPhase!==undefined) {
       pose=attackPhase<.32?'awaken':attackPhase<.71?'rise':'ascended';
     } else if(time>0 && pose==='stride') {
       const index=Math.floor(time*12)%6;
@@ -402,7 +432,7 @@
       polygon(ctx,[[radius*2.1,0],[radius*1.48,-6],[radius*1.48,6]]);ctx.fill();
       ctx.restore();
       if (Math.cos(angle)<0) ctx.scale(-1,1);
-      const pose=options.dashing?'dash':options.fusing?'ascended':options.striking?'strike':options.moving?'stride':'heirs';
+      const pose=options.dashing?'dash':options.legendary?'legend':options.fusing?'ascended':options.striking?'strike':options.moving?'stride':'heirs';
       if(options.fusing){
         ctx.save();
         ctx.strokeStyle=colors[2];
@@ -414,7 +444,7 @@
         }
         ctx.restore();
       }
-      const painted=drawFrame(ctx,model,0,0,radius*(pose==='heirs'?3.02:3.18),pose,time,options.fusing?options.ascensionPhase:options.attackPhase);
+      const painted=drawFrame(ctx,model,0,0,radius*(pose==='heirs'?3.02:pose==='legend'?3.85:3.18),pose,options.motion===false?0:time,options.fusing?options.ascensionPhase:options.attackPhase);
       if (model.mutation) {
         ctx.strokeStyle=model.mutation.color;ctx.setLineDash([3,5]);
         ctx.beginPath();ctx.arc(0,0,radius*1.65,0,Math.PI*2);ctx.stroke();

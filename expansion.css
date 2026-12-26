@@ -1,4 +1,5 @@
 /* Les Royaumes perdus */
+:root { --epilogue-art:url('assets/epilogues.webp'); }
 .menu-actions .menu-expansion {
   grid-column:1/-1;
   color:#eddaff;
@@ -100,4 +101,132 @@
   .lost-dialog.modal-card { display:grid; grid-template-columns:minmax(0,28%) minmax(0,1fr); }
   .lost-dialog .lost-art { min-height:100%; }
   .lost-options { padding:15px; }
+}
+
+/* Trois générations et les récits conservés à la forge */
+.dynasty-screen .lineage-map {
+  --gold:#ffe3a3;
+  --thread:#9b854f;
+  display:grid;
+  grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);
+  border:1px solid #7d6a53;
+  border-radius:18px;
+  margin:0 0 16px;
+  background:radial-gradient(ellipse at 29% 42%,#44305b70,transparent 58%),#0e1022;
+  overflow:hidden;
+  scroll-margin:16px;
+}
+.lineage-map:focus-visible { outline:2px solid var(--accent-2); outline-offset:3px; }
+.branch-path {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(10px,1.7vw,32px);
+  padding:clamp(12px,1.5vw,25px);
+  background:linear-gradient(90deg,transparent 12%,var(--thread) 12% 88%,transparent 88%) center/100% 1px no-repeat;
+}
+.branch-kin,.branch-focus { display:grid; min-width:0; gap:9px; }
+.branch-kin { position:relative; }
+.branch-kin::before {
+  content:"";
+  position:absolute;
+  width:1px;
+  background:var(--thread);
+  left:50%;
+  top:25%;
+  bottom:25%;
+}
+.branch-link,.branch-picker,.branch-kin p {
+  position:relative;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  padding:9px;
+  border:1px solid #5f5c80;
+  border-radius:12px;
+  min-height:64px;
+  background:#161930;
+  text-align:left;
+  gap:6px;
+  margin:0;
+  font-size:14px;
+  line-height:1.35;
+}
+.branch-link canvas { width:clamp(42px,4vw,70px); height:auto; flex:none; border-radius:8px; }
+.branch-kin .branch-link { background:radial-gradient(ellipse at 16% 0%,#373456,#15182c 75%); }
+.branch-caption { min-width:0; }
+.branch-link strong,.branch-link small,.branch-picker span { display:block; overflow-wrap:anywhere; }
+.branch-link small,.branch-picker span,.branch-kin p { color:#cccae7; font-size:12px; }
+button.branch-link,.branch-choice { cursor:pointer; }
+button.branch-link:is(:hover,:focus-visible),.branch-choice:is(:hover,:focus-visible) { border-color:var(--accent-2); background:#253552; }
+.branch-link.branch-current {
+  flex-direction:column;
+  background:radial-gradient(ellipse at top,#845246,#242039 80%);
+  text-align:center;
+  border-color:#e8bc78;
+  font-size:18px;
+}
+.branch-current canvas { width:min(84px,88%); }
+.branch-current small,.branch-record small { color:var(--gold); }
+.branch-picker { display:grid; padding:6px; justify-items:start; }
+.branch-picker select { width:100%; min-width:0; min-height:44px; color:var(--text); background:#0b0c1a; border:1px solid #665981; border-radius:9px; }
+.branch-actions { display:grid; gap:2px; }
+.branch-actions button { min-height:44px; padding:6px; line-height:1.2; }
+.branch-actions .branch-profile { color:#e7ddff; font-size:14px; }
+.branch-narrative {
+  display:grid;
+  gap:13px;
+  align-content:center;
+  padding:clamp(16px,1.7vw,28px);
+  background:linear-gradient(120deg,#1f2148,#14172b);
+  overflow-wrap:anywhere;
+  position:relative;
+  isolation:isolate;
+}
+.branch-narrative[data-echo]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,#0d1023f5,#0d1023c4 78%,#0d102394),var(--epilogue-art) center top / 100% 300% no-repeat;
+  z-index:-1;
+}
+.branch-narrative[data-echo="dawn"]::before { background-position:center,center; }
+.branch-narrative[data-echo="concord"]::before { background-position:center,center bottom; }
+.branch-record { min-width:0; }
+.branch-record h3 { margin:6px 0; font-size:clamp(21px,1.85vw,30px); line-height:1.13; }
+.branch-record p { font-size:15px; line-height:1.5; margin:7px 0 0; text-shadow:0 1px 3px #090a18; }
+.branch-record p.branch-future,.heir-node .heir-echo { color:var(--gold,#ffe3a3); font-size:13px; }
+.heir-node .heir-echo { display:block; margin-top:5px; font-size:12px; }
+.branch-choices { display:flex; flex-wrap:wrap; gap:7px; }
+.branch-choice { min-height:44px; padding:6px 12px; font-size:13px; border-radius:10px; border:1px solid #aba2b3; background:#141325; }
+.branch-choice[aria-pressed=true] { background:#ffdf91; color:#151327; border-color:#ffdf91; font-weight:700; }
+.story-copy .story-echo,.trace-list .echo-entry { background:#48375266; padding:12px; border-left:2px solid #ffd286; }
+.story-copy .story-echo strong,.trace-list .echo-entry strong { color:#ffda8b; }
+.story-copy .story-echo p { margin:4px 0 0; }
+.story-response,.trace-list .echo-reply { color:#a5fff0; font-size:14px; line-height:1.4; }
+.lost-summary .lost-lineage { margin:14px 0 0; width:100%; }
+.lost-library .lost-witness { margin:0 6px 12px 0; }
+.high-contrast .branch-narrative[data-echo]::before { background:#000; }
+.high-contrast .branch-kin p,.high-contrast .branch-link small { color:white; }
+@media (max-width:1160px) {
+  .dynasty-screen .lineage-map { grid-template-columns:minmax(0,1fr); }
+  .branch-link canvas { width:64px; }
+  .branch-current canvas { width:80px; }
+}
+@media (max-width:690px) {
+  .branch-path { grid-template-columns:minmax(0,1fr); gap:13px; background:linear-gradient(var(--thread),var(--thread)) center / 1px 74% no-repeat; }
+  .branch-kin { display:flex; justify-content:center; flex-wrap:wrap; gap:6px; }
+  .branch-kin::before { display:none; }
+  .branch-kin .branch-link { flex:1 1 43%; max-width:60%; padding:6px; }
+  .branch-kin .branch-picker { flex:1 0 100%; }
+  .branch-link canvas { width:38px; }
+  .branch-current canvas { width:65px; }
+  .branch-focus { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; background:#161930; border:1px solid var(--thread); border-radius:12px; }
+  .branch-link.branch-current { border:0; }
+  .branch-kin p { min-height:44px; text-align:center; }
+  .branch-narrative { gap:8px; }
+  .branch-record p { font-size:14px; }
+}
+@media (max-width:390px) {
+  .branch-kin .branch-link { flex-direction:column; text-align:center; }
 }

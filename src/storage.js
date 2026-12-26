@@ -102,6 +102,13 @@
       defeats: Math.max(previous?.defeats || 0, incoming.defeats || 0) + (resultAdded && runResult && !runResult.victory ? 1 : 0),
       legend: Boolean(previous?.legend || incoming.legend || (resultAdded && runResult?.victory))
     };
+    // Une réimportation ne peut effacer les témoignages déjà reçus par code.
+    const vows = [...new Set([...(previous?.vows || []), ...(incoming.vows || [])])];
+    if (vows.length) merged.vows = vows;
+    for (const slot of ['a','b']) {
+      const source = previous?.parents[slot];
+      if (source?.echoes) merged.parents[slot].echoes = source.echoes;
+    }
     const heir = V.sanitizeHeir(merged);
     // Le code de naissance ne contient pas encore le palmarès de la mission.
     heir.code = LF.fusion.encodeChild(heir);
@@ -343,6 +350,7 @@
       if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(id)) return this._setError(new V.ValidationError('identifiant invalide', 'id'));
       return this._transaction(data => {
         data.dynasty = data.dynasty.filter(entry => entry.id !== id);
+        data.progression.vows = data.progression.vows.filter(entry => entry.legendId !== id);
       }, 'removeHeir').ok;
     },
 
@@ -415,6 +423,18 @@
           record.losses = Math.min(1e9, record.losses + 1);
         } else {
           record.wins = Math.min(1e9, record.wins + 1);
+          // La copie de combat peut survivre au retrait de la branche.
+          // Récompenser sa victoire sans recréer un parent disparu.
+          const owner = data.dynasty.find(hero => hero.id === point.childId && hero.legend);
+          if (owner && ['a','b'].every(slot => owner.parents[slot].id === point.child.parents[slot].id)) {
+            const vows = data.progression.vows;
+            let row = vows.find(item => item.legendId === owner.id);
+            if (!row) {
+              row = { legendId: owner.id, endings: [] };
+              vows.push(row);
+            }
+            row.endings = [ending, ...row.endings.filter(key => key !== ending)];
+          }
           if (!record.endings.includes(ending)) {
             record.endings.push(ending);
             data.essence = Math.min(1e12, data.essence + 120);

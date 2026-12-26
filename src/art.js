@@ -9,6 +9,9 @@
 
   // Measured cut lines keep neighbouring limbs and crests outside the sprite.
   const cuts = {
+    guard:[[0,362,724,1086,1448],[0,362,724,1086]],
+    legend:[[0,362,724,1086,1448],[0,359,718,1086]],
+    dive:[[0,362,722,1086,1448],[0,361,719,1086]],
     dash:[[0,362,724,1085,1447],[0,362,725,1087]],
     awaken:[[0,362,724,1086,1448],[0,361,717,1086]],
     rise:[[0,362,724,1085,1447],[0,362,724,1087]],
@@ -30,6 +33,7 @@
     upgrades: [[0,313,627,940,1254],[0,313,626,916,1254]]
   };
   for (const [key,url] of Object.entries({
+    guard:'assets/guard.webp',legend:'assets/legend.webp', dive:'assets/dive.webp',
     dash:'assets/dash.webp', awaken:'assets/awaken.webp', rise:'assets/rise.webp',
     plant:'assets/plant.webp', pass:'assets/pass.webp', windup:'assets/windup.webp', release:'assets/release.webp',
     lost:'assets/lost.webp', guardians:'assets/lost-bosses.webp',
@@ -39,7 +43,7 @@
   })) {
     const image = new Image();
     image.decoding='async';
-    if(['awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
+    if(['legend','dive','guard','awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
     image.src = url;
     sheets[key] = image;
   }
@@ -172,10 +176,10 @@
       const secondary = elements.indexOf(model.secondaryElement);
       if (primary < 0 || !sheets.heirs.complete || !sheets.heirs.naturalWidth) return false;
       const left = x-size/2, top = y-size/2;
-      if(!sheets[pose]?.naturalWidth)pose='heirs';
+      if(!sheets[pose]?.naturalWidth)pose=['guard','dive'].includes(pose)&&sheets.legend.naturalWidth?'legend':'heirs';
       // The helmets end at the scarf. The dominant element gives the mask,
       // the second one supplies the armour. A double retains its full suit.
-      if (primary === secondary || secondary < 0) return cell(ctx,pose,primary,left,top,size,size);
+      if (['legend','dive','guard'].includes(pose) || primary === secondary || secondary < 0) return cell(ctx,pose,primary,left,top,size,size);
       ctx.drawImage(hybrid(pose,primary,secondary),left,top,size,size);
       return true;
     },

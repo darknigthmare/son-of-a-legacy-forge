@@ -165,10 +165,15 @@
     }
 
     const name=makeName(parentA,parentB,rng);
-    const idHash=U.hashString(`${parentA.id}|${parentB.id}|${seed}|${eduKey}`).toString(36);
+    // Une même graine garde ses tirages. Deux fratries nées de récits
+    // différents restent distinctes sans changer les identifiants historiques.
+    const voices=[parentA,parentB].map(p=>(p.echoes||[]).map(e=>[e.id,e.ending]));
+    const heritage=voices.some(row=>row.length)?'|'+JSON.stringify(voices):'';
+    const idHash=U.hashString(`${parentA.id}|${parentB.id}|${seed}|${eduKey}`+heritage).toString(36);
     const id=`heir_${generation}_${idHash}`;
     const parentRef = parent => ({
       id: parent.id, name: parent.name, generation: parent.generation || 0,
+      ...(parent.echoes?.length ? {echoes:U.deepClone(parent.echoes)} : {}),
       ...LF.validation.sanitizeTraces(parent)
     });
     const weakness=rng()<.5?U.deepClone(parentA.weakness):U.deepClone(parentB.weakness);
@@ -206,8 +211,28 @@
     return child;
   };
 
+  // Le palmarès de l’expédition reste indépendant de la campagne.
+  // Les codes reçus portent un récit, jamais une victoire locale ni un gain.
+  F.vows = function(child){
+    if (!child?.legend) return [];
+    const own=LF.storage?.data?.progression?.vows?.find(record=>record.legendId===child.id);
+    return [...new Set([...(own?.endings||[]), ...(child.vows||[])])];
+  };
+
+  F.echoes = function(child){
+    const voices=new Map();
+    for(const slot of ['a','b']){
+      for(const echo of child?.parents?.[slot]?.echoes||[]){
+        if(!voices.has(echo.ending))voices.set(echo.ending,echo);
+      }
+    }
+    return [...voices.values()];
+  };
+
   F.encodeChild = function(child){
     const payload={v:1,child:{...U.deepClone(child),code:undefined,runHistory:undefined}};
+    const vows=F.vows(child);
+    if(vows.length) payload.child.vows=vows;
     return `SOA1-${U.encodeData(payload)}`;
   };
 
@@ -224,7 +249,12 @@
   };
 
   F.childAsOrigin = function(child){
+    const echoes=F.vows(child).map(ending=>({ending,id:child.id,name:child.name,generation:child.generation}));
+    for(const echo of F.echoes(child)){
+      if(!echoes.some(e=>e.ending===echo.ending))echoes.push({...echo});
+    }
     return {
+      ...(echoes.length?{echoes}:{}),
       ...LF.validation.sanitizeTraces(child),
       id:child.id, kind:'heir', generation:child.generation||1, name:child.name, title:child.title,
       role:child.education?.disciplineName||'Héritier du Berceau',

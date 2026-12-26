@@ -11,6 +11,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="expansion.css" />
+  <link rel="stylesheet" href="bench.css" />
 </head>
 <body>
   <a class="skip-link" href="#screenRoot">Aller au contenu</a>
@@ -39,7 +40,7 @@
 
     <footer class="footer-bar">
       <span id="statusText">BERCEAU ZÉRO — EN ATTENTE</span>
-      <span class="footer-version">ÉDITION NAVIGATEUR 1.4</span>
+      <span class="footer-version">ÉDITION NAVIGATEUR 1.5</span>
     </footer>
   </div>
 
@@ -203,6 +204,7 @@
               <div class="hud-name-row"><strong class="hud-name"></strong><span class="hud-level">NIV. 1</span></div>
               <div class="bar health-bar"><span></span><em class="health-text"></em></div>
               <div class="bar xp-bar"><span></span><em class="xp-text"></em></div>
+              <span class="legend-meter" title="Combine tes deux pouvoirs puis utilise la fusion en huit secondes"></span>
             </div>
           </div>
           <div class="hud-top-center">
@@ -287,7 +289,7 @@
       <div class="help-grid">
         <article><span>01</span><h3>Choisis deux origines</h3><p>Combine n’importe quels personnages, y compris des héritiers de ta propre dynastie. Les statistiques, éléments, silhouettes et faiblesses sont transmis.</p></article>
         <article><span>02</span><h3>Façonne l’éducation</h3><p>Choisis un mentor, une discipline et un événement fondateur. Une même paire peut ainsi produire plusieurs enfants très différents.</p></article>
-        <article><span>03</span><h3>Maîtrise la fusion</h3><p>Sur mobile, utilise le stick à gauche. Maintiens ● pour viser et tirer, touche A, B ou F pour les pouvoirs et ↯ pour esquiver. Sur ordinateur, déplace-toi avec ZQSD ou WASD, vise à la souris, attaque au clic et utilise les pouvoirs parentaux avec 1 et 2. R déclenche la capacité fusionnée.</p></article>
+        <article><span>03</span><h3>Maîtrise la fusion</h3><p>Sur mobile, utilise le stick à gauche. Maintiens ● pour viser et tirer, touche A, B ou F pour les pouvoirs et ↯ pour esquiver. Sur ordinateur, déplace-toi avec ZQSD ou WASD, vise à la souris, attaque au clic et utilise les pouvoirs parentaux avec 1 et 2. R déclenche la capacité fusionnée. Pour atteindre la forme légendaire, utilise les deux pouvoirs puis la fusion en huit secondes. Pour une lignée pure, relance la fusion sous trois secondes pour son ultime au prix de cinq secondes de recharge.</p></article>
         <article><span>04</span><h3>Survis aux Fractures</h3><p>Traverse trois royaumes, élimine les vagues, choisis des améliorations en montant de niveau et bats le Progéniteur.</p></article>
         <article><span>05</span><h3>Bâtis une dynastie</h3><p>Victoire ou défaite, l’héritier est archivé. Une victoire lui confère le statut de Légende et davantage d’Essence dynastique.</p></article>
         <article><span>06</span><h3>Reprends sans perdre ta lignée</h3><p>La mission est sécurisée au début de chaque vague. Après une fermeture ou une perte de connexion, Continuer reprend au dernier point sûr.</p></article>
@@ -315,7 +317,7 @@
         <div class="legacy-balance"></div>
       </div>
       <div class="legacy-grid"></div>
-      <div class="legacy-note">Le Laboratoire libre ne rapporte pas d’Essence et n’altère pas les archives : utilise-le pour tester une combinaison sans risque.</div>
+      <div class="legacy-note">Dans le Laboratoire libre, sélectionne « Comparer en combat » pour confronter deux héritiers dans les mêmes conditions. Les résultats restent séparés de ta campagne.</div>
     </section>
   </template>
 
@@ -331,9 +333,12 @@
   <script defer src="src/story.js"></script>
   <script defer src="src/weather.js"></script>
   <script defer src="src/arena.js"></script>
+  <script defer src="src/pure.js"></script>
+  <script defer src="src/legend.js"></script>
   <script defer src="src/reverse.js"></script>
   <script defer src="src/journal.js"></script>
   <script defer src="src/expansion.js"></script>
+  <script defer src="src/bench.js"></script>
   <script defer src="src/main.js"></script>
 </body>
 </html>
