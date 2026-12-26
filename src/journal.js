@@ -16,14 +16,22 @@
   }
   const numerals=['I','II','III'];
   const artwork=index=>'<div class="page-art panel-'+index+'" aria-hidden="true"></div>';
+  const illustration=index=>'<div class="crossroads" data-scene="'+index+'" aria-hidden="true"></div>';
   const allChoices=()=>new Set(LF.storage.data.dynasty.flatMap(child=>child.chronicles));
   const allMemories=()=>new Set(LF.storage.data.dynasty.flatMap(child=>child.memories));
   function chapter(app,index,finish){
-    const c=chapters[index];
-    const modal=el('div','modal-card story-dialog',artwork(index)+
-      '<div class="story-copy"><p class="eyebrow">CHRONIQUE '+numerals[index]+' · '+c.realm+'</p><h3>'+c.title+'</h3><p>'+c.scene+'</p><div class="page-options"></div></div>');
+    const game=app.activeGame;
+    const scene=index===3?LF.story.meeting(game.child):null;
+    const c=scene||chapters[index];
+    const heading=scene?'DEUX REGISTRES · '+scene.pair:'CHRONIQUE '+numerals[index]+' · '+c.realm;
+    const modal=el('div','modal-card story-dialog',(scene?illustration(scene.index):artwork(index))+
+      '<div class="story-copy"><p class="eyebrow">'+heading+'</p><h3>'+c.title+'</h3><p>'+c.scene+'</p><div class="page-options"></div></div>');
     const choices=modal.querySelector('.page-options');
-    const memory=LF.story.responses(app.activeGame?.child,index);
+    const memory=!scene&&LF.story.responses(game.child,index);
+    if(scene){
+      const voices=[scene.left,scene.right].map(e=>escape(e.name)+' · '+LF.story.echoes[e.ending].title);
+      choices.before(el('div','story-echo','<strong>'+voices.join('<br>')+'</strong>'));
+    }
     if(memory){
       const inherited=el('div','story-echo','<strong>'+escape(memory.voice.name)+' · '+memory.echo.title+'</strong><p>'+memory.scene+'</p>');
       inherited.dataset.echo=memory.voice.ending;
@@ -35,7 +43,13 @@
       app.closeModal();
       finish(key);
     };
-    for(const [key,name,detail] of c.choices){
+    const outcome=LF.story.decision(LF.validation.sanitizeTraces(game.child,game).chronicles);
+    if(outcome&&(index===1||index===2)){
+      choices.before(el('div','story-echo continuation','<strong>'+outcome.choice.name+'</strong><p>'+
+        (index===1?outcome.choice.maw:outcome.choice.crown)+'</p>'));
+    }
+    const options=scene?scene.choices.map(o=>[o.id,o.name,o.promise]):c.choices;
+    for(const [key,name,detail] of options){
       const choice=el('button','story-option','<strong>'+name+'</strong><span>'+detail+'</span>');
       if(memory)choice.appendChild(el('em','story-response','« '+memory.echo.replies[key]+' »'));
       choice.dataset.choice=key;
@@ -51,7 +65,19 @@
     const add=(name,line)=>block.appendChild(el('div','trace-entry','<strong>'+escape(name)+'</strong><p>'+escape(line)+'</p>'));
     if(includeOwn){
       for(const {chapter,choice} of entries(child.chronicles))add(chapter.title+' · '+choice[1],choice[2]);
+      const outcome=LF.story.decision(child.chronicles);
+      if(outcome){
+        const {choice,scene}=outcome;
+        add(scene.title+' · '+choice.name,choice.promise);
+        for(const {index} of entries(child.chronicles)){
+          if(index===1)add('La Gueule répond',choice.maw);
+          if(index===2)add('Sous la Couronne',choice.crown);
+        }
+      }
       for(const key of child.memories||[])add('Souvenir transmissible · '+memories[key].name,memories[key].desc);
+    }else{
+      const scene=LF.story.meeting(child);
+      if(scene)add('Deux registres · '+scene.title,'Après Null, la campagne réunit les voix de '+scene.left.name+' et '+scene.right.name+'.');
     }
     for(const echo of LF.fusion.echoes(child)){
       const tale=LF.story.echoes[echo.ending];
@@ -69,6 +95,8 @@
     for(const parent of Object.values(child.parents||{})){
       if(seen.has(parent.id))continue;
       seen.add(parent.id);
+      const outcome=LF.story.decision(parent.chronicles);
+      if(outcome)add('Lettre à '+parent.name+' · '+outcome.choice.name,'« '+outcome.choice.letter+' »');
       for(const {choice} of entries(parent.chronicles))add('À '+parent.name,choice[3]);
       for(const key of parent.memories||[])add(parent.name+' transmet '+memories[key].name,memories[key].desc);
     }
@@ -180,6 +208,13 @@
       narrative.appendChild(hint);
     }
     panel.appendChild(narrative);
+    const meeting=LF.story.meeting(child);
+    if(meeting){
+      const decision=LF.story.decision(child.chronicles);
+      narrative.appendChild(el('div','branch-record crossroads-record','<small>Deux registres · '+meeting.title+'</small><p>'+
+        (decision?'<b>'+decision.choice.name+'</b> · '+decision.choice.promise:'Après Null en campagne, deux témoins réclament ton aide.')+'</p>'));
+    }
+    LF.inheritance.archive(app,narrative,child);
     const old=root.querySelector('.lineage-map');
     if(old)old.replaceWith(panel);
     else root.querySelector('.dynasty-summary').after(panel);
@@ -224,6 +259,25 @@
       grid.appendChild(article);
     }
     node.appendChild(grid);
+    const scenes=LF.story.crossroads;
+    const seen=LF.storage.data.dynasty.map(child=>({child,resolution:LF.story.decision(child.chronicles)}));
+    const resolved=new Set(seen.filter(e=>e.resolution).map(e=>e.resolution.choice.id));
+    node.appendChild(el('div','journal-sub','<p class="eyebrow">DEUX REGISTRES · '+resolved.size+'/6 RÉPONSES</p><h3>Quand les témoins se contredisent</h3><p>Réunis deux parents distincts porteurs de dénouements différents. En campagne, après Null, un second choix réunit leurs témoins. Pour essayer l’autre voie, forge un enfant avec une autre graine.</p>'));
+    const books=el('div','journal-pages');
+    for(const [index,scene] of scenes.entries()){
+      const witnesses=seen.filter(entry=>entry.resolution?.scene===scene);
+      const article=el('article','book-page',illustration(index)+'<div class="page-text"><p class="eyebrow">'+scene.pair+'</p><h3>'+scene.title+'</h3><p>'+
+        (witnesses.length?scene.scene:'Aucun témoin de cette rencontre dans les archives.')+'</p></div>');
+      for(const choice of scene.choices){
+        const witness=witnesses.find(entry=>entry.resolution.choice===choice);
+        if(!witness)continue;
+        const btn=el('button','story-option','<strong>'+choice.name+' · '+escape(witness.child.name)+'</strong><span>'+choice.promise+'</span>');
+        btn.onclick=()=>app.showDynasty(witness.child.id);
+        article.querySelector('.page-text').appendChild(btn);
+      }
+      books.appendChild(article);
+    }
+    node.appendChild(books);
     node.appendChild(el('div','journal-sub','<p class="eyebrow">TRANSMISSION</p><h3>Les gestes qui survivent</h3><p>Un héritier peut proposer ses souvenirs à ses enfants, même après une défaite. Au premier choix de niveau, un seul souvenir peut remplacer une carte. Les parcours libres ne modifient aucune archive.</p>'));
     const remembered=allMemories();
     const skills=el('div','journal-pages');

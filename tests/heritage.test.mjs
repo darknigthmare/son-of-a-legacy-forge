@@ -36,7 +36,7 @@ test('migration du schéma 4 avec les trois fins déjà ouvertes sans attribuer 
   old.progression.expansion={best:12,wins:3,losses:1,endings:['refuge','dawn','concord'],secrets:['orchid','levy']};
   runtime.localStorage.setItem(storage.key,JSON.stringify(old));
   const migrated=storage.load();
-  assert.equal(migrated.schemaVersion,5);
+  assert.equal(migrated.schemaVersion, 6);
   assert.deepEqual(plain(migrated.progression.expansion),old.progression.expansion);
   assert.deepEqual(plain(migrated.progression.vows),[]);
   assert.deepEqual(plain(fusion.vows(legend)),[]);

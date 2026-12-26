@@ -1,4 +1,4 @@
-# Les voix de la lignée
+# Les voix de la lignée · 1.6
 
 [Arbre et bible](BIBLE_JEU.md) · [Traverser les Royaumes perdus](EXPANSION.md) · [Inventaire](PROGRESSION.md)
 
@@ -25,7 +25,58 @@ Les décisions personnelles du parent arrivent en premier, de la plus récente �
 
 Les trois lettres de naissance, neuf variantes de scène et dix-huit réponses accompagnent les trois Chroniques existantes. Elles ne constituent pas des vagues ou des chapitres supplémentaires.
 
+## Les deux registres
+
+En campagne, choisis deux parents différents. Il faut un témoin dans chaque branche, deux témoins distincts et deux fins différentes. Les témoins peuvent être les parents eux-mêmes ou venir d’une génération antérieure. Le nom de la rencontre apparaît dès la sélection du deuxième parent. Un seul parent porteur de trois fins ne suffit pas.
+
+Après la défaite de Null et de ses renforts, la Chronique I précède un second dialogue illustré. On peut passer chaque dialogue séparément. Si la première Chronique est déjà écrite, la rencontre reste accessible à la prochaine victoire sur Null. Pendant la partie, la Gueule puis la Couronne racontent les conséquences de la décision. À la naissance suivante, l’enfant écrit à son parent. Ces six lettres suivent le choix personnel du parent direct, tandis que les trois récits des fins remontent toute l’ascendance.
+
+| Rencontre | Fins réunies | Première voie | Seconde voie |
+|---|---|---|---|
+| Le dernier quai | Refuge et Aube dispersée | Enraciner la coque pour abriter les dormeurs | Trancher la racine pour fonder un Verger au loin |
+| La clef sous la langue | Refuge et Concorde | Confier la clef aux racines jusqu’à ce que l’enfant soit prête | Ouvrir un passage avant le retour du Péager |
+| Le prix du retour | Aube dispersée et Concorde | Lancer la lanterne pour guider le pilote égaré | Plier le pont pour faire du vaisseau un port |
+
+Un descendant ne résout qu’une rencontre. Si plusieurs couples de témoins conviennent, le jeu additionne leurs rangs dans les deux listes et retient la plus petite somme. Le tableau départage les égalités, dans l’ordre des lignes. Intervertir les parents conserve la rencontre. Pour voir la seconde voie, change de graine afin de forger un autre enfant.
+
+**Chroniques** compte les réponses encore présentes dans la dynastie sur six. Ouvre une réponse pour retrouver la branche concernée. Les rencontres ne donnent ni Essence ni victoire. Le laboratoire, l’Académie, les Archives inversées et les Royaumes perdus laissent cette décision à la campagne.
+
+## Choisir son équipement
+
+À la révélation, lis le nom du défaut et le parent qui le transmet. La graine départage les deux parents à parts égales. À la génération suivante, l’enfant peut transmettre ce même défaut, même si sa mutation ou son équipement le neutralise. L’équipement et les bonus du porteur restent personnels.
+
+- **Sceau d’ambre** garde la faiblesse inactive. Il équipe chaque nouvel héritier par défaut et conserve les conditions de combat des anciens héros.
+- **Croc solaire** augmente les dégâts de base de 6 %. La faiblesse s’exprime selon la mutation.
+- **Bottes du vent** augmentent la vitesse de base de 7 %. Cette vitesse sert aussi à l’esquive. Les ralentissements de marche n’affectent pas l’esquive.
+
+Dans l’arbre, déplie la ligne portant le nom du défaut pour équiper à nouveau un héritier. Un héros engagé dans une mission ou une expédition conserve son équipement jusqu’au bilan. Les essais du [laboratoire](LABORATOIRE.md) utilisent des copies. Pour isoler l’effet d’un équipement, compare deux copies du même héritier sur les mêmes vagues et avec le même pilote.
+
+### Les douze risques
+
+La mutation indiquée annule le risque même avec le Croc ou les Bottes. Chacune des cinq autres mutations divise l’amplitude du malus par deux. Les seuils de vie, les seuils de dégâts et les durées des effets temporaires de Glacia et Verdance restent identiques. Les dégâts bloqués par une esquive, un bouclier ou la Peau phasique ne déclenchent aucune faiblesse.
+
+| Origine du défaut | Effet à pleine intensité | Mutation protectrice |
+|---|---|---|
+| Pyra · Surchauffe | Marche −10 % tant que A et B rechargent simultanément | Couronne instable |
+| Nyx · Corps fragile | PV maximum initiaux et PV de départ −6 % | Gène colossal |
+| Bront · Inertie | Recharge de l’esquive +0,16 s | Peau phasique |
+| Volt-9 · Surcharge système | Après une perte de 12 PV ou plus, A et B ont au moins 0,8 s de recharge restante | Cœur jumeau |
+| Glacia · Fragilité thermique | Marche −10 % pendant 2 s après une blessure | Troisième brin |
+| Verdance · Cycle fragile | Soins −24 % pendant 3 s après une blessure | Retour ancestral |
+| Abyss · Déshydratation | Marche −12 % sous 35 % de vie | Gène colossal |
+| Echo · Silence forcé | Une blessure ajoute 0,4 s aux recharges A et B déjà commencées | Cœur jumeau |
+| Vesper · Ancre mortelle | Soins −30 % pendant l’aura de fusion | Troisième brin |
+| Aion · Dette temporelle | Marche −14 % pendant les deux premières secondes de l’aura | Peau phasique |
+| Fang · Rage indocile | Tirs de base déviés de 2° en alternance sous 40 % de vie | Couronne instable |
+| Mantis-9 · Métabolisme vorace | Soins −12 % | Retour ancestral |
+
+La réduction des soins s’applique aux pouvoirs, à la régénération, aux soins ramassés et au vol de vie qui passent par le calcul de soin. Elle ne modifie pas les PV ajoutés directement à la montée de niveau. Les blessures successives relancent les délais de Glacia et Verdance sans cumuler les pourcentages.
+
 ## Continuité des sauvegardes
+
+- Le schéma 6 accepte les profils 1.5 et leurs codes SOA1 sans réinventer l’identité du parent qui a transmis la faiblesse. Une ancienne fiche sans équipement bénéficie du Sceau. Les nouveaux codes mémorisent le parent et le choix d’équipement. L’ancien client ne peut pas réécrire le nouveau schéma.
+- Les noms de faiblesses des douze Origines définissent les effets. Une ancienne description personnalisée ne définit jamais un coefficient de combat. Un nom inconnu conserve sa portée narrative.
+- La décision de rencontre est enregistrée avec les Chroniques et les deux témoignages restent consultables. La reprise conserve les effets temporaires en cours au point de sauvegarde. Les nouvelles vérifications sont dans [inheritance.test.mjs](../tests/inheritance.test.mjs).
 
 - Le schéma 5 conserve les découvertes de la version 1.4. Les anciennes archives ne précisaient pas qui avait choisi chaque fin. Seule une nouvelle traversée attribue une fin à une Légende locale.
 - Le bilan, la récompense et la transmission sont validés en une seule écriture. Si elle échoue, le dernier point de reprise confirmé reste disponible. L’abandon et la défaite ne transmettent aucun dénouement.

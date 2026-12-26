@@ -479,10 +479,35 @@
     ctx.restore();
   }
 
+  // Les veilleurs longent le bord et s’effacent à proximité du héros ou d’une attaque.
+  function watch(game,ctx,sky) {
+    if(!LF.art?.watcher || !game.wave || game.quality==='low')return;
+    const {index,time,theme}=sky;
+    const t=game.reducedMotion?0:time;
+    const speed=[.62,.31,.25,.74,.29,.45][index];
+    const phase=t*speed;
+    const left=(game.wave+index)%2===0;
+    const size=[92,108,118,104,121,96][index];
+    const x=(left?0:game.width)+(left?1:-1)*(size*.6+10*Math.sin(phase*1.6));
+    const y=game.height*(.5+.24*Math.cos(phase+index))+Math.sin(phase*3)*6;
+    const dist=Math.hypot(game.player.x-x,game.player.y-y);
+    const alpha=clamp((dist-74)/135,0,1)*(game.boss?.warning ? .16 : game.boss ? .29 : .66);
+    if(!alpha)return;
+    const beat=game.reducedMotion?false:Math.sin(t*[18,2,4,13,3,2][index])>0;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.globalAlpha=alpha;
+    if((index===3&&!left)||(index===4&&left))ctx.scale(-1,1);
+    radiance(ctx,0,0,size*.93,theme.light,.34);
+    LF.art.watcher(ctx,index,beat,size);
+    ctx.restore();
+  }
+
   function draw(game, ctx) {
     const sky = game.weather;
     if (!sky || game.callbacks.reverse || game.callbacks.lab) return;
     const contrast = LF.storage?.data?.settings?.highContrast;
+    if(!contrast)watch(game,ctx,sky);
     atmosphere(game, ctx, sky, contrast);
     if (game.waveActive) {
       const compact = window.innerWidth < 750;

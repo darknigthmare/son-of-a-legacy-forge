@@ -1,10 +1,22 @@
 # SON OF A…! — Legacy Forge
 
-Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.5.0** fonctionne en navigateur et en fichier autonome.
+Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.6.0** fonctionne en navigateur et en fichier autonome.
 
 [Jouer sur le Web](https://son-of-a-legacy-forge.vercel.app/) · [Bible du jeu](docs/BIBLE_JEU.md) · [Progression du projet](docs/PROGRESSION.md) · [Tests et limites](QA_REPORT.md) · [Versions](CHANGELOG.md)
 
 ![Forme légendaire du Phénix](PREVIEWS/phenix-1.5.jpg)
+
+## Nouveautés de la 1.6
+
+- [Académie des gardiens](docs/ACADEMIE.md) avec huit adversaires et vingt-quatre exercices. Après une première rencontre, entraînez-vous au duel ou à la lecture des cinq salves.
+- [Les deux registres](docs/HERITAGE.md) réunissent deux témoins de fins différentes. Après Null, trois scènes illustrées proposent six décisions. Leurs conséquences réapparaissent dans les Chroniques et les lettres des enfants.
+- Douze faiblesses ont un effet de combat. Le Sceau d’ambre les neutralise. Essayez le Croc solaire ou les Bottes du vent pour accepter un risque en échange de puissance ou de vitesse.
+- [Laboratoire avancé](docs/LABORATOIRE.md) avec séries de 3, 5 ou 10 graines. Deux héritiers et les douze doubles facultatifs représentent jusqu’à 140 combats. Le classement propose la relecture des duels, l’export CSV et le partage par code LAB2.
+- [Quarante nouveaux dessins](docs/PROGRESSION.md) font évoluer les gardiens, trois adversaires ordinaires, le récit et les six décors. Sur appareil tactile, choisissez la qualité moyenne ou haute pour voir les veilleurs du décor.
+
+![Le dernier quai](PREVIEWS/quai-1.6.jpg)
+
+Vérifiez le numéro d’édition en bas de l’accueil Web. Pour jouer à cette révision précise, ouvrez le fichier autonome du dépôt ou de l’archive extraite.
 
 ## Nouveautés de la 1.5
 
@@ -75,7 +87,7 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 ## Contenu jouable
 
 - 12 Origines originales et 78 associations de départ en comptant les lignées spécialisées avec deux parents identiques.
-- Héritage des statistiques, couleurs, silhouettes, éléments et pouvoirs. Les faiblesses décrivent un trait narratif de la lignée.
+- Héritage des statistiques, couleurs, silhouettes, éléments et pouvoirs. Les 12 faiblesses influent sur le combat selon l’équipement et les mutations.
 - 66 synergies nommées, toutes dotées d’un effet propre. Braise du Voile attire et brûle, Lithophone dissipe une salve et Hiver Vivant intercepte jusqu’à trois tirs.
 - Codex avec 78 paires à archiver, 6 mutations à découvrir, 3 boss à vaincre et 15 rangs d’héritage à acheter.
 - Trois décisions d’éducation par enfant : mentor, discipline et événement fondateur.
@@ -95,7 +107,7 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 
 La progression est enregistrée dans le stockage local du navigateur. La forge est sauvegardée à chaque décision et une mission commencée reprend au début de la dernière vague sécurisée. L’écran **Arbre généalogique** permet aussi d’exporter une copie JSON validée et de la réimporter ultérieurement.
 
-Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 5 relit les profils 1.2, 1.3 et 1.4. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
+Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. Le schéma 6 relit les profils 1.2 à 1.5. Une fois la sauvegarde actualisée, la 1.5 passe en lecture seule. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
 
 En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre fenêtre peut avoir modifié la campagne. Une archive illisible ou d’une version future reste exportable. La limite est de 300 héritiers et 30 bilans récents par fiche, sous réserve de l’espace disponible. Le laboratoire reste indépendant.
 
@@ -110,8 +122,9 @@ En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre 
 - `src/fusion.js` : génération déterministe des héritiers.
 - `src/arena.js`, `src/signatures.js` et `src/reverse.js` gèrent la campagne, les effets de fusion et le défi du miroir.
 - `src/legend.js`, `src/pure.js` et `src/bench.js` pilotent les métamorphoses, les ultimes et le laboratoire.
+- `src/academy.js` et `src/inheritance.js` gèrent les exercices et l’équipement de l’héritier.
 - `src/story.js` et `src/journal.js` gèrent les souvenirs, les décisions et les pages illustrées.
-- `src/art.js`, `src/render.js` et `assets/` réunissent les vingt-six planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
+- `src/art.js`, `src/render.js` et `assets/` réunissent les 31 planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.
 - `src/validation.js` : validation et migration des données persistées.
 - `src/storage.js` : dynastie, checkpoints et transactions de sauvegarde.
 - `src/audio.js` assure les transitions musicales, le panoramique stéréo et les voix locales.

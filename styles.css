@@ -909,3 +909,20 @@ body.forging::after {
  .announcement div {padding:2px 8px}
  .announcement strong {font-size:14px}
 }
+
+/* Chaque case du triptyque est carrée. La fenêtre mobile recentre les deux personnages. */
+.crossroads {
+  width:100%; aspect-ratio:1; background:no-repeat center top / 100% auto url("assets/crossroads.webp");
+}
+.crossroads[data-scene="1"] { background-position-y:50%; }
+.crossroads[data-scene="2"] { background-position-y:100%; }
+@media (max-width:760px) {
+  .crossroads { aspect-ratio:1.55; background-position-y:7%; }
+  .crossroads[data-scene="2"] { background-position-y:94%; }
+}
+
+.codex-academy { display:flex; margin:18px auto 30px; min-height:46px; }
+@media (pointer:coarse) {
+  .icon-button { min-width:44px; min-height:44px; }
+  .menu-meta .text-button { min-height:44px; }
+}

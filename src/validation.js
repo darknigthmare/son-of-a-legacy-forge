@@ -2,7 +2,7 @@
   const LF = window.LF = window.LF || {};
 
   const LIMITS = Object.freeze({
-    schemaVersion: 5,
+    schemaVersion: 6,
     maxImportBytes: 4_000_000,
     maxSaveBytes: 4_000_000,
     maxHeirBytes: 256_000,
@@ -23,7 +23,14 @@
   const EVENTS = new Set(['rescue', 'betrayal', 'exile', 'triumph']);
   const MENTORS = new Set(['parentA', 'parentB', 'zero']);
   const MEMORIES = new Set(['glass', 'breath', 'hand']);
-  const CHRONICLES = new Set(['names:engrave', 'names:leave', 'forgotten:win', 'forgotten:loss', 'unique:keep', 'unique:break']);
+  const GEAR = new Set(['seal','fang','boots']);
+  const CROSSROADS = [
+    { endings:['refuge','dawn'], choices:['orchard','convoy'] },
+    { endings:['refuge','concord'], choices:['root','cross'] },
+    { endings:['dawn','concord'], choices:['beacon','harbor'] }
+  ];
+  const CHRONICLES = new Set(['names:engrave', 'names:leave', 'forgotten:win', 'forgotten:loss', 'unique:keep', 'unique:break',
+    ...CROSSROADS.flatMap(scene=>scene.choices.map(id=>'crossroads:'+id))]);
   const GIFTS = new Set(['a', 'b', 'fusion']);
   const QUALITIES = new Set(['auto', 'low', 'medium', 'high']);
   const RARITIES = new Set(['ANOMALIE', 'HÉRITAGE LÉGENDAIRE', 'HÉRITAGE ANCIEN', 'DYNASTIQUE', 'HYBRIDE STABLE']);
@@ -266,6 +273,29 @@
     });
     return echoes.length ? { echoes } : {};
   }
+  // Chercher une voix de chaque branche. La somme des rangs privilégie
+  // les témoignages récents, même si on intervertit les deux parents.
+  function meeting(a,b) {
+    if (!a?.echoes?.length || !b?.echoes?.length || a.id===b.id) return null;
+    let best=null, priority=Infinity;
+    for (const [i,left] of a.echoes.entries()) {
+      for (const [j,right] of b.echoes.entries()) {
+        if (left.id===right.id || left.ending===right.ending) continue;
+        const index=CROSSROADS.findIndex(row=>row.endings.includes(left.ending) && row.endings.includes(right.ending));
+        const rank=(i+j)*CROSSROADS.length+index;
+        if (index<0 || rank>=priority) continue;
+        best={ index, left, right, ...CROSSROADS[index] };
+        priority=rank;
+      }
+    }
+    return best;
+  }
+  function checkMeeting(source,child,path) {
+    const choice=source.chronicles.find(id=>id.startsWith('crossroads:'));
+    if (!choice) return;
+    const scene=meeting(child?.parents.a,child?.parents.b);
+    if (!scene?.choices.includes(choice.split(':')[1])) fail(path+'.chronicles','choix incompatible avec les deux branches');
+  }
   function sanitizeParentRef(value, path) {
     requireObject(value, path);
     return {
@@ -391,6 +421,9 @@
       bestScore: finiteNumber(value.bestScore ?? 0, { path: `${path}.bestScore`, min: 0, max: 1e12, integer: true }),
       runHistory: sanitizeRunHistory(value.runHistory, `${path}.runHistory`, options.issues || null)
     };
+    if (value.gear !== undefined) output.gear = enumValue(value.gear, GEAR, path+'.gear');
+    if (value.weaknessSlot !== undefined) output.weaknessSlot = enumValue(value.weaknessSlot, new Set(['a','b']), path+'.weaknessSlot');
+    checkMeeting(output,output,path);
     if (value.vows !== undefined) {
       if (!output.legend) fail(path + '.vows', 'seule une Légende peut porter un dénouement');
       output.vows = vowList(value.vows, path + '.vows');
@@ -549,6 +582,7 @@
       combo: finiteNumber(value.combo ?? 0, { path: `${path}.combo`, min: 0, max: 1e7, integer: true }),
       comboTimer: finiteNumber(value.comboTimer ?? 0, { path: `${path}.comboTimer`, min: 0, max: 100_000 })
     };
+    if (value.weaknessLeft !== undefined) output.weaknessLeft = finiteNumber(value.weaknessLeft, {path:path+'.weaknessLeft',min:0,max:3});
     output.id = value.id == null ? `run_${Date.now().toString(36)}` : safeId(value.id, `${path}.id`);
     output.status = enumValue(value.status ?? 'active', new Set(['active', 'paused', 'checkpoint']), `${path}.status`);
     if (value.child != null) output.child = sanitizeHeir(value.child, { path: `${path}.child` });
@@ -793,6 +827,10 @@
     let activeRun = null;
     try { activeRun = sanitizeActiveRun(value.activeRun, { path: 'activeRun' }); }
     catch (error) { issues.push({ path: 'activeRun', reason: error.message }); }
+    if (activeRun) {
+      try { checkMeeting(activeRun,activeDraft?.child || activeRun.child || activeRun.draft?.child,'activeRun'); }
+      catch (error) { issues.push({path:'activeRun',reason:error.message}); activeRun=null; }
+    }
     if (activeRun && activeDraft && activeDraft.child?.id !== activeRun.childId) {
       issues.push({ path: 'activeRun.childId', reason: 'Point de reprise et brouillon incompatibles.' });
       activeRun = null;
@@ -839,6 +877,7 @@
     byteLength,
     assertTextSize,
     sanitizeTraces,
+    meeting,
     isGift: gift => GIFTS.has(gift),
     sanitizeHeir,
     sanitizeParent,

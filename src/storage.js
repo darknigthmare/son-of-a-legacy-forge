@@ -283,7 +283,10 @@
       try { sanitized = V.sanitizeDraft(draft); sanitized.updatedAt = now(); }
       catch (error) { return this._setError(error, 'Draft invalide refusé.'); }
       return this._transaction(data => {
-        if (replaceRun) data.activeRun = null;
+        if (replaceRun) {
+          LF.academy?.record(data,data.activeRun);
+          data.activeRun = null;
+        }
         if (data.activeRun && data.activeRun.childId !== sanitized.child?.id) {
           throw new V.ValidationError('une autre mission est en cours', 'activeDraft.child');
         }
@@ -313,15 +316,22 @@
         sanitized = V.sanitizeActiveRun(candidate);
       }
       catch (error) { return this._setError(error, 'Checkpoint de mission invalide refusé.'); }
-      return this._transaction(data => { data.activeRun = sanitized; }, 'setActiveRun').ok;
+      return this._transaction(data => {
+        LF.academy?.record(data,sanitized);
+        data.activeRun = sanitized;
+      }, 'setActiveRun').ok;
     },
 
     clearActiveRun() {
-      return this._transaction(data => { data.activeRun = null; }, 'clearActiveRun').ok;
+      return this._transaction(data => {
+        LF.academy?.record(data,data.activeRun);
+        data.activeRun = null;
+      }, 'clearActiveRun').ok;
     },
 
     clearRunAndDraft() {
       return this._transaction(data => {
+        LF.academy?.record(data,data.activeRun);
         data.activeRun = null;
         data.activeDraft = null;
       }, 'clearRunAndDraft').ok;
@@ -404,6 +414,7 @@
         const cleared = point.realmIndex * 4 + Math.max(0, point.wave - (point.stage === 'wave' ? 1 : 0));
         record.best = Math.max(record.best, cleared);
         for (const id of point.relics) if (!record.secrets.includes(id)) record.secrets.push(id);
+        LF.academy?.record(data,point,true);
         data.activeExpedition = point;
       }, 'setExpedition').ok;
     },
@@ -440,6 +451,7 @@
             data.essence = Math.min(1e12, data.essence + 120);
           }
         }
+        LF.academy?.record(data,point,true);
         data.activeExpedition = null;
       }, 'finishExpedition').ok;
     },

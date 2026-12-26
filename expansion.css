@@ -1,7 +1,7 @@
 /* Les Royaumes perdus */
 :root { --epilogue-art:url('assets/epilogues.webp'); }
 .menu-actions .menu-expansion {
-  grid-column:1/-1;
+  grid-column:auto;
   color:#eddaff;
   background:linear-gradient(112deg,#302139,#151b36);
   border-color:#ae86c179;

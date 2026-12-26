@@ -24,6 +24,12 @@ Les reliques du sol ne rapportent ni points, ni élimination, ni Essence. Les r�
 | Forges noyées | Marée de vapeur | Vanne d’air | La recharge de l’esquive avance deux fois plus vite dans le cercle. Traverse la vanne en esquive avant une nouvelle attaque du Léviathan. |
 | Observatoire d’ambre | Éclipse filante | Astrolabe d’ambre | La recharge de la fusion avance 2,5 fois plus vite dans le cercle. Dépense d’abord ta fusion, puis profite d’un répit pour l’écourter. |
 
+## Les veilleurs du décor
+
+La Nurserie laisse dériver une capsule ailée. Les Déchets abritent un champignon flottant. Une couronne déchirée surveille le troisième royaume. Au-delà du verre, un colibri butine une fleur de cristal, un dirigeable de cuivre évacue sa vapeur et une sphère armillaire fait pivoter ses anneaux. Les deux [planches](../assets/watchers.webp) de [mouvement](../assets/flight.webp) s’alternent à six rythmes différents. Le veilleur se déplace le long des bords et s’efface près du joueur. Sa lumière baisse à l’arrivée du gardien.
+
+Les veilleurs sont sans collision. Ils restent immobiles en mouvements réduits. La qualité basse et le contraste renforcé les masquent. Le mode automatique sur écran tactile sélectionne la qualité basse. Choisir la qualité moyenne ou haute dans les réglages pour afficher le décor animé.
+
 ## Rendu et reprise
 
 Le moteur dessine les six silhouettes en Canvas 2D et conserve une seule vignette haute résolution par royaume actif. La météo module la lumière des bords et la densité de particules selon la vague et la présence du boss. Ces éléments d’ambiance n’infligent aucun dégât. Tous sont dessinés sous les attaques et les personnages.

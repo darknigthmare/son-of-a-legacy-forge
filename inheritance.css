@@ -1,0 +1,68 @@
+.parent-defect,.parent-echoes {
+  display:block;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  margin-top:7px;
+  color:#ffc0ce;
+  font-size:13px;
+}
+.parent-echoes { color:#ffe09f; }
+.hereditary-kit,.branch-gear {
+  border:1px solid #73648c;
+  border-radius:14px;
+  background:linear-gradient(125deg,#2c2039,#121329 75%);
+  padding:12px;
+  color:#e4e6f4;
+  font-size:14px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.branch-gear { padding:0; }
+.branch-gear .hereditary-kit { border:0; background:none; padding-top:0; }
+.branch-gear summary { padding:12px; min-height:46px; cursor:pointer; color:#ffe0a6; }
+.hereditary-kit .defect-title { display:block; font-size:15px; color:#ffc6d1; }
+.hereditary-kit p,.hereditary-kit .gear-mutation { margin:5px 0 0; font-size:14px; line-height:1.45; }
+.hereditary-kit .gear-mutation { color:#ffdf9a; }
+.gear-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:9px 0 6px; }
+.gear-options button {
+  min-height:48px;
+  border:1px solid #706683;
+  border-radius:10px;
+  background:#111226;
+  display:grid;
+  align-content:start;
+  justify-items:center;
+  text-align:center;
+  padding:7px 4px;
+  gap:4px;
+  color:#fbf6ff;
+  font-size:13px;
+  line-height:1.25;
+}
+.gear-options button:not(:disabled):hover { border-color:#ffd886; }
+.gear-options button[aria-pressed=true] {
+  border-color:#79ffdc;
+  box-shadow:inset 0 0 0 1px #79ffdc;
+  color:#a0ffe9;
+  background:linear-gradient(#1b4148,#132737);
+}
+.gear-options button:disabled { opacity:.9; }
+.gear-options button[aria-pressed=true] strong::before { content:"✓ "; }
+.gear-options span { color:#e5e3f7; }
+.gear-options canvas { width:42px; height:42px; }
+.gear-status { color:#9cf3e7; font-weight:600; }
+.story-dialog .story-echo { margin-bottom:8px; overflow-wrap:anywhere; }
+.story-dialog .story-echo.continuation { border-color:#7fdacc; background:#39867b38; }
+.crossroads-record { border-left:2px solid #ffdb91; padding-left:12px; }
+.crossroads-record p { margin:3px 0; }
+.book-page:has(.crossroads) .page-text { margin-top:0; }
+.book-page:has(.crossroads) h3 { margin-top:3px; }
+.high-contrast .hereditary-kit,.high-contrast .branch-gear,.high-contrast .gear-options button { background:#000; border-color:white; }
+.high-contrast .gear-options button[aria-pressed=true] { border-color:#ffea57; color:#ffea57; }
+@media (max-width:620px){
+  .parent-defect,.parent-echoes { font-size:12px; }
+  .gear-options { grid-template-columns:1fr; }
+  .gear-options button { text-align:left; grid-template-columns:40px 1fr; align-items:center; justify-items:start; gap:3px 9px; padding:7px; }
+  .gear-options canvas { grid-row:1/3; width:38px; height:38px; }
+  .gear-options button strong { font-size:14px; }
+}

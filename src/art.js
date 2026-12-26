@@ -4,11 +4,16 @@
   const elements = ['fire','shadow','earth','electric','ice','nature','water','sound','spirit','time','beast','bio'];
   const foes = ['crawler','brute','shooter','splitter','leech','essence','warden','maw','progenitor'];
   const lostBosses = ['silk','tide','orbit','orchid','levy'];
+  const guardians = [...foes.slice(6), ...lostBosses];
   const boosts = ['power','vitality','speed','cadence','projectiles','pierce','crit','magnet',
     'regen','ability','fusion','aura','shield','lifesteal','blast','resonance'];
 
   // Measured cut lines keep neighbouring limbs and crests outside the sprite.
   const cuts = {
+    swarm:[[0,413,830,1254],[0,409,808,1254]],
+    sentinels:[[0,311,625,938,1254],[0,316,625,938,1254]],
+    watchers:[[0,510,1024,1536],[0,502,1024]],
+    flight:[[0,470,1032,1536],[0,500,1024]],
     guard:[[0,362,724,1086,1448],[0,362,724,1086]],
     legend:[[0,362,724,1086,1448],[0,359,718,1086]],
     dive:[[0,362,722,1086,1448],[0,361,719,1086]],
@@ -33,6 +38,8 @@
     upgrades: [[0,313,627,940,1254],[0,313,626,916,1254]]
   };
   for (const [key,url] of Object.entries({
+    swarm:'assets/swarm.webp',
+    sentinels:'assets/sentinels.webp',
     guard:'assets/guard.webp',legend:'assets/legend.webp', dive:'assets/dive.webp',
     dash:'assets/dash.webp', awaken:'assets/awaken.webp', rise:'assets/rise.webp',
     plant:'assets/plant.webp', pass:'assets/pass.webp', windup:'assets/windup.webp', release:'assets/release.webp',
@@ -43,7 +50,7 @@
   })) {
     const image = new Image();
     image.decoding='async';
-    if(['legend','dive','guard','awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
+    if(['swarm','sentinels','legend','dive','guard','awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
     image.src = url;
     sheets[key] = image;
   }
@@ -137,23 +144,54 @@
       const hit=enemy.contactTimer>.63, frame=Math.floor(enemy.phase*7)%4;
       const range=enemy.radius+hero.radius+28;
       const contact=hit||dx*dx+dy*dy<range*range;
+      // Le temps écoulé depuis le dernier tir reste indépendant de sa recharge aléatoire.
+      const shot=enemy.shotAt==null ? Infinity : enemy.phase-enemy.shotAt;
       const ix=type==='crawler'?(contact?3:[0,1,2,1][frame]):
         type==='brute'?(contact?7:[4,5,6,5][frame]):
-        type==='shooter'?(enemy.attackTimer>1.4?9:frame<2?8:-1):
+        type==='shooter'?(shot<.12?9:frame<2?8:-1):
         type==='splitter'?(frame<2?10:11):
-        type==='leech'&&enemy.attackTimer>1.7?12:-1;
-      if(ix<0)return false;
+        type==='leech'&&shot<.3?12:-1;
+      // Un ennemi hors de portée reste en mouvement même lorsque son tir est prêt.
+      const charging=enemy.attackTimer<=.32 && dx*dx+dy*dy<520*520;
+      const step=Math.floor(enemy.phase*6)%6;
+      const alternate=type==='shooter'?(shot<.12?-1:shot<.33?2:charging?1:frame===1?0:-1):
+        type==='splitter'?[3,-1,5,4,-1,4][step]:
+        type==='leech'?(shot<.3?-1:charging?8:[6,7,-1,7,6,7][step]):-1;
+      if(ix<0&&alternate<0)return false;
       const size=enemy.radius*2.7;
       ctx.save();
       ctx.translate(enemy.x,enemy.y);
       if((dx<0)!==((type==='crawler'||type==='brute')&&frame===3))ctx.scale(-1,1);
-      const drawn=cell(ctx,'motion',ix,-size/2,-size/2,size,size);
+      const drawn=alternate>=0&&cell(ctx,'swarm',alternate,-size/2,-size/2,size,size)
+        || ix>=0&&cell(ctx,'motion',ix,-size/2,-size/2,size,size);
       ctx.restore();
       return drawn;
+    },
+    guardian(canvas, type, pose) {
+      const index=guardians.indexOf(type);
+      if(index<0)return;
+      paint(canvas,'sentinels',index+(pose==='wound'?8:0),()=>
+        this.enemy(canvas.getContext('2d'),type,canvas.width/2,canvas.height/2,canvas.width/2.45));
+    },
+    // Les deux planches de décor sont décodées à la première apparition en arène.
+    watcher(ctx,index,frame,size) {
+      for(const key of ['watchers','flight']){
+        if(sheets[key])continue;
+        const image=sheets[key]=new Image();
+        image.decoding='async';
+        image.fetchPriority='low';
+        image.src=key==='watchers'?'assets/watchers.webp':'assets/flight.webp';
+      }
+      const key=frame&&sheets.flight.naturalWidth?'flight':'watchers';
+      return cell(ctx,key,index,-size/2,-size/2,size,size);
     },
     boss(ctx, type, pose, x, y, radius) {
       const col=foes.indexOf(type)-6;
       const size=radius*2.7;
+      if(pose==='fierce'||pose==='wound'){
+        const index=guardians.indexOf(type);
+        return index>=0&&cell(ctx,'sentinels',index+(pose==='wound'?8:0),x-size/2,y-size/2,size,size);
+      }
       const row = lostBosses.indexOf(type);
       if (row >= 0) {
         const cue = [1,2,4,3][pose] ?? 0;

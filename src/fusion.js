@@ -176,12 +176,13 @@
       ...(parent.echoes?.length ? {echoes:U.deepClone(parent.echoes)} : {}),
       ...LF.validation.sanitizeTraces(parent)
     });
-    const weakness=rng()<.5?U.deepClone(parentA.weakness):U.deepClone(parentB.weakness);
+    const weaknessSlot=rng()<.5?'a':'b';
+    const weakness=U.deepClone((weaknessSlot==='a'?parentA:parentB).weakness);
     const child={
       id, kind:'heir', generation, seed, createdAt:new Date().toISOString(),
       name, title:synergy.title, lineageName:synergy.name, phrase:synergy.phrase,
       element, secondaryElement, thirdElement:mutation?.thirdElement||null,
-      stats, colors, visual, mutation,
+      stats, colors, visual, mutation, weaknessSlot, gear:'seal',
       parents:{ a:parentRef(parentA), b:parentRef(parentB) },
       memories:[], chronicles:[],
       education:{ mentor:mentor.id, mentorName:mentor.name, discipline:discipline.id, disciplineName:discipline.name, event:event.id, eventName:event.name, trait:event.trait },

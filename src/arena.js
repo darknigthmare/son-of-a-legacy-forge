@@ -356,6 +356,7 @@
       if (mutation === 'echo') this.player.echoChance = .18;
       if (mutation === 'overload') this.player.fusionDamageMult = 1.5;
       else this.player.fusionDamageMult = 1;
+      LF.inheritance?.equip(this);
     }
 
     cacheHud() {
@@ -705,8 +706,9 @@
       }else{
         const move=this.movementVector();
         p.moving=move.len>.1;
-        p.x+=move.x*p.speed*dt;
-        p.y+=move.y*p.speed*dt;
+        const speed=p.speed*(LF.inheritance?.stride(this)??1);
+        p.x+=move.x*speed*dt;
+        p.y+=move.y*speed*dt;
       }
       p.x=U.clamp(p.x,34,this.width-34);p.y=U.clamp(p.y,52,this.height-34);
       if((this.mouse.down||this.touchBasic||this.keys.has('KeyJ'))&&p.fireTimer<=0)this.basicAttack();
@@ -726,7 +728,7 @@
       const p=this.player;
       p.fireTimer=p.fireRate;
       const aim=this.aimPosition();
-      const base=Math.atan2(aim.y-p.y,aim.x-p.x);
+      const base=Math.atan2(aim.y-p.y,aim.x-p.x)+(LF.inheritance?.drift(this)??0);
       LF.signatures?.rememberShot(this,base);
       const count=p.projectileCount;
       const spread=.11;
@@ -1025,7 +1027,7 @@
         const strafe=Math.sin(enemy.phase*1.4+enemy.id.length)*.45;
         enemy.x+=(dx/dist*direction + -dy/dist*strafe)*enemy.speed*factor*dt;
         enemy.y+=(dy/dist*direction + dx/dist*strafe)*enemy.speed*factor*dt;
-        if(enemy.attackTimer<=0&&dist<520){this.enemyShoot(enemy,enemy.behavior==='leech');enemy.attackTimer=enemy.behavior==='leech'?2.1:1.55+this.random()*.5;}
+        if(enemy.attackTimer<=0&&dist<520){enemy.shotAt=enemy.phase;this.enemyShoot(enemy,enemy.behavior==='leech');enemy.attackTimer=enemy.behavior==='leech'?2.1:1.55+this.random()*.5;}
       }else{
         enemy.x+=dx/dist*enemy.speed*factor*dt;enemy.y+=dy/dist*enemy.speed*factor*dt;
       }
@@ -1111,7 +1113,12 @@
       if(!enemy||enemy.dead)return;
       const crit=forcedCrit||(!['status','aura'].includes(source)&&this.random()<this.player.critChance*.15);
       let damage=amount*(crit?this.player.critMult:1);
-      if(enemy.behavior==='boss')damage*=.88;
+      if(enemy.behavior==='boss'){
+        damage*=.88;
+        // Un tir multiple produit une seule réaction lisible.
+        if(!this.reducedMotion && !silent && (crit||damage>enemy.maxHp*.035) && (enemy.recoilUntil??-1)<=this.time-.32)
+          enemy.recoilUntil=this.time+.16;
+      }
       enemy.hp-=damage;this.stats.damage+=damage;
       this.applyElementStatus(enemy,element,damage);
       LF.signatures?.impact(this,enemy,damage,source);
@@ -1157,6 +1164,7 @@
       if(this.hud.damageVignette){this.hud.damageVignette.classList.add('active');setTimeout(()=>this.hud.damageVignette?.classList.remove('active'),150);}
       this.audio.play('hurt');
       LF.story.wounded(this,before);
+      LF.inheritance?.hurt(this,final);
       if(p.hp<=0){
         if(this.boss?.bossType==='warden'&&this.crossedRing)LF.story.learn(this,'glass');
         if(!this.callbacks.expansion&&this.realmIndex===2&&this.crownFusion)LF.story.learn(this,'hand');
@@ -1166,7 +1174,7 @@
 
     healPlayer(amount,show=true) {
       if(amount<=0||this.player.hp<=0)return;
-      const actual=Math.min(this.player.maxHp-this.player.hp,amount*this.player.healBonus);
+      const actual=Math.min(this.player.maxHp-this.player.hp,amount*this.player.healBonus*(LF.inheritance?.recovery(this)??1));
       if(actual<=0)return;this.player.hp+=actual;
       if(show){this.addDamageText({x:this.player.x,y:this.player.y-30,value:`+${Math.round(actual)}`,color:'#69f0a7',life:.8,maxLife:.8,crit:false});this.audio.play('heal');}
     }
@@ -1410,6 +1418,15 @@
       const vignette=ctx.createRadialGradient(this.width/2,this.height/2,this.height*.1,this.width/2,this.height/2,this.width*.72);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.5)');ctx.fillStyle=vignette;ctx.fillRect(0,0,this.width,this.height);
     }
 
+    bossPose(enemy) {
+      // Le signal de danger et la frappe priment sur la réaction aux dégâts.
+      if(enemy.attackTimer<=.9 || enemy.warning)return 0;
+      if(enemy.attackPose>.44)return 1;
+      if(enemy.exposed>0 || (!this.reducedMotion&&enemy.recoilUntil>this.time))return 'wound';
+      if(enemy.attackPose>0)return 3;
+      return enemy.hp<=enemy.maxHp/2?'fierce':-1;
+    }
+
     drawEnemies(ctx) {
       for(const enemy of this.enemies){
         if(enemy.dead)continue;
@@ -1426,8 +1443,8 @@
         }
         ctx.fillStyle='rgba(0,0,0,.4)';
         ctx.beginPath();ctx.ellipse(enemy.x,enemy.y+enemy.radius*.83,enemy.radius*.92,enemy.radius*.31,0,0,TAU);ctx.fill();
-        const pose=enemy.attackTimer<=.9?0:enemy.attackPose>.44?1:enemy.attackPose>0?3:-1;
-        const painted=(major && pose>=0 && LF.art?.boss(ctx,enemy.bossType,pose,enemy.x,enemy.y,enemy.radius))
+        const pose=major?this.bossPose(enemy):-1;
+        const painted=(major && pose!==-1 && LF.art?.boss(ctx,enemy.bossType,pose,enemy.x,enemy.y,enemy.radius))
           || (!major&&!this.reducedMotion&&LF.art?.moving(ctx,enemy,this.player))
           || LF.art?.enemy(ctx,enemy.bossType||enemy.type,enemy.x,enemy.y,enemy.radius);
         if(!painted && major){

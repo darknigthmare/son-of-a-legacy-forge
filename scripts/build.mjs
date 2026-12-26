@@ -25,10 +25,12 @@ const scriptSources = [
   'src/reverse.js',
   'src/journal.js',
   'src/expansion.js',
+  'src/inheritance.js',
   'src/bench.js',
+  'src/academy.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm'].map(name => 'assets/' + name + '.webp');
 const tracks = ['cradle','embers','depths','siege'].map(name=>'assets/'+name+'.mp3');
 const copiedFiles = [
   ...tracks,
@@ -37,6 +39,8 @@ const copiedFiles = [
   'styles.css',
   'expansion.css',
   'bench.css',
+  'inheritance.css',
+  'academy.css',
   'manifest.webmanifest',
   'icon.svg',
   'sw.js'
@@ -55,7 +59,11 @@ const css = await readFile(join(root, 'styles.css'), 'utf8');
 const expansionCss = await readFile(join(root,'expansion.css'),'utf8');
 const icon = await readFile(join(root, 'icon.svg'), 'utf8');
 const benchCss = await readFile(join(root,'bench.css'),'utf8');
+const academyCss = await readFile(join(root,'academy.css'),'utf8');
+const inheritanceCss = await readFile(join(root,'inheritance.css'),'utf8');
 let standalone = index
+  .replace('<link rel="stylesheet" href="academy.css" />', () => '<style>\n' + academyCss + '\n</style>')
+  .replace('<link rel="stylesheet" href="inheritance.css" />', () => '<style>\n' + inheritanceCss + '\n</style>')
   .replace('<link rel="stylesheet" href="bench.css" />', () => '<style>\n' + benchCss + '\n</style>')
   .replace('<link rel="stylesheet" href="expansion.css" />', () => '<style>\n' + expansionCss + '\n</style>')
   .replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]+>\s*/i, '\n')
@@ -82,7 +90,7 @@ for (const path of images) {
   standalone = standalone.replaceAll(path, 'data:image/webp;base64,' + data.toString('base64'));
 }
 
-if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="(?:styles|bench|expansion)\.css"/.test(standalone)) {
+if (standalone.includes('assets/') || /\ssrc="src\//.test(standalone) || /href="(?:styles|bench|expansion|academy|inheritance)\.css"/.test(standalone)) {
   throw new Error('La génération autonome contient encore des dépendances externes.');
 }
 

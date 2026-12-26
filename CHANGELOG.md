@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 1.6.0 — 2026-12-26
+
+- [Académie des gardiens](docs/ACADEMIE.md) avec huit adversaires et vingt-quatre exercices. Après une première rencontre, entraînez-vous au duel ou à la lecture des cinq salves.
+- [Les deux registres](docs/HERITAGE.md) réunissent deux témoins de fins différentes. Après Null, trois scènes illustrées proposent six décisions. Leurs conséquences réapparaissent dans les Chroniques et les lettres des enfants.
+- Douze faiblesses ont un effet de combat. Le Sceau d’ambre les neutralise. Essayez le Croc solaire ou les Bottes du vent pour accepter un risque en échange de puissance ou de vitesse.
+- [Laboratoire avancé](docs/LABORATOIRE.md) avec séries de 3, 5 ou 10 graines. Deux héritiers et les douze doubles facultatifs représentent jusqu’à 140 combats. Le classement propose la relecture des duels, l’export CSV et le partage par code LAB2.
+- [Quarante nouveaux dessins](docs/PROGRESSION.md) font évoluer les gardiens, trois adversaires ordinaires, le récit et les six décors. Sur appareil tactile, choisissez la qualité moyenne ou haute pour voir les veilleurs du décor.
+
+- Sauvegardes au schéma 6 avec conservation des deux reprises, protection contre les écritures concurrentes, reprise des rencontres documentées et Sceau par défaut pour les anciens profils.
+- Le Codex et le manuel présentent les effets de chaque faiblesse et les objectifs de découverte des deux registres. Les rubriques de l’Académie et de la campagne sont accessibles au clavier et au toucher.
+
 ## 1.5.0 — 2026-12-26
 
 - Troisième forme pour chaque affinité, 36 nouveaux dessins originaux et quatre impulsions par transformation complète.

@@ -69,7 +69,19 @@
           setTimeout(() => delete button.dataset.hovered, 120);
         }
       });
-      window.addEventListener('beforeunload', () => this.activeGame?.stop());
+      // Sur mobile, une page peut être restaurée avec son DOM et ses écouteurs.
+      window.addEventListener('pagehide',event=>{
+        if(!event.persisted)this.activeGame?.stop();
+      });
+      window.addEventListener('pageshow',event=>{
+        if(!event.persisted)return;
+        const game=this.activeGame;
+        if(game?.running&&!game.paused&&!game.ended)game.callbacks.onPause?.(game);
+        if(this.currentScreen==='menu'){
+          this.storageChanged=true;
+          this.showMenu();
+        }
+      });
       window.addEventListener('storage', event=>{
         if(event.key!==LF.storage.key && event.key!==null)return;
         // Never attach an old forge or combat to another tab's newer revision.
@@ -295,6 +307,7 @@
       node.querySelector('.menu-codex').addEventListener('click',()=>this.showCodex());
       LF.journal.menu(this,node);
       LF.expansion.attach(this,node);
+      LF.academy.attach(this,node);
       const cover=node.querySelector('.forge-cover');
       const fallback=()=>{
         if(!cover.isConnected || cover.hidden)return;
@@ -373,6 +386,7 @@
           const power=document.createElement('strong');
           power.textContent=parent.ability.name;
           info.append(description,power);
+          LF.inheritance.parent(info,parent);
           info.querySelector('.slot-remove').addEventListener('click',event=>{event.stopPropagation();if(label==='A')this.draft.parentA=null;else this.draft.parentB=null;activeSlot=label;update();});
         } else { LF.art.cancel(canvas);const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);info.innerHTML=''; }
         slot.onclick=()=>{activeSlot=label;slotA.style.outline=label==='A'?'2px solid var(--accent-2)':'';slotB.style.outline=label==='B'?'2px solid var(--accent)':'';};
@@ -414,6 +428,7 @@
         info.textContent=pure?'Double · '+pure.name+' — '+pure.desc+' '+LF.pure.hint:
           a&&b?LF.fusion.getSynergy(a,b).name+' · '+(LF.SIGNATURES[LF.fusion.pairKey(a.element,b.element)]||''):
           a||b?'Choisis un deuxième parent. Deux affinités identiques ouvrent un ultime.':'';
+        LF.inheritance.preview(info,a,b);
         if(persist)this.persistDraft();
       };
       node.querySelector('.roster-search').addEventListener('input',event=>{search=event.target.value.trim().toLowerCase();renderGrid();});
@@ -528,7 +543,7 @@
       const extra=child.thirdElement?' Troisième élément actif · '+LF.ELEMENTS[child.thirdElement].name+'.':'';
       abilities[3][1]={...child.abilities.fusion,desc:(LF.SIGNATURES[key]||'Onde de choc puis pouvoirs A et B renforcés. Protection pendant 1,25 s.')+extra};
       node.querySelector('.ability-list').innerHTML=abilities.map(([key,a])=>`<div class="ability-row"><span class="ability-key">${key}</span><div><strong>${U.escapeHtml(a.name)}</strong><span>${U.escapeHtml(a.desc)}</span></div><em>${Array.isArray(a.elements)?a.elements.map(e=>LF.ELEMENTS[e]?.name).join(' + '):LF.ELEMENTS[a.element]?.name||'Fusion'}</em></div>`).join('');
-      node.querySelector('.weakness-card').innerHTML=`<strong>TRAIT DE LIGNÉE — ${U.escapeHtml(child.weakness.name)}</strong><br>${U.escapeHtml(child.weakness.desc)} <em>Récit de famille, sans malus direct.</em>${child.mutation?`<br><br><strong>MUTATION — ${U.escapeHtml(child.mutation.name)}</strong><br>${U.escapeHtml(child.mutation.desc)}`:''}`;
+      LF.inheritance.reveal(this,node.querySelector('.weakness-card'),child);
       const ultimate=LF.pure.forChild(child);
       if(ultimate){
         const note=document.createElement('div');
@@ -642,6 +657,7 @@
     }
 
     confirmReturn(game,fromPause=false) {
+      if(game.callbacks.academy)return LF.academy.pause(this,game);
       if(game.callbacks.expansion)return LF.expansion.confirmReturn(this,game,fromPause);
       game.setPaused(true,'menu');
       const current=LF.storage.data.activeRun;
@@ -680,6 +696,7 @@
       const note=document.createElement('p');
       note.className='branch-memory';
       note.textContent=form.name+' · '+form.desc+' '+LF.legend.hint+(skill?' '+skill.name+' · '+skill.desc+' '+LF.pure.hint:'');
+      note.textContent+=' '+LF.inheritance.summary(game.child)+'.';
       card.querySelector('.modal-actions').before(note);
       card.querySelector('.resume').setAttribute('autofocus','');
       card.querySelector('.resume').addEventListener('click',()=>{this.closeModal();game.setPaused(false);});
@@ -954,8 +971,13 @@
         ['Boss vaincus',wins.length,LF.REALMS.length],['Rangs d’héritage',ranks,LF.LEGACY_UPGRADES.reduce((sum,u)=>sum+u.maxRank,0)]];
       const pureCount=LF.ORIGINS.filter(o=>pairs.has(pairKey(o.id,o.id))).length;
       goals.push(['Doubles archivés',pureCount,n]);
-      const known=LF.journal.allChoices();
-      goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.size,6],['Épreuves du miroir',progression.reverse.best,3]);
+      const choices=new Set(dynasty.flatMap(child=>child.chronicles));
+      const known=[...choices].filter(key=>!key.startsWith('crossroads:'));
+      const meetings=LF.story.crossroads.filter(scene=>scene.choices.some(c=>choices.has('crossroads:'+c.id)));
+      const guardians=LF.academy.unlocked(LF.storage.data);
+      goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.length,6],['Épreuves du miroir',progression.reverse.best,3]);
+      goals.push(['Gardiens à l’Académie',guardians.size,8],['Héritages croisés',meetings.length,3],
+        ['Décisions des deux familles',choices.size-known.length,6]);
       const expedition=progression.expansion;
       goals.push(['Royaumes perdus · vagues',expedition.best,12],['Gardiens secrets',expedition.secrets.length,2],['Dénouements',expedition.endings.length,3]);
       node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>
@@ -967,6 +989,7 @@
       const inspect=origin=>{
         for(const button of portraits.children)button.setAttribute('aria-pressed',String(origin.id===button.dataset.id));
         detail.innerHTML='<canvas width="320" height="320"></canvas><div><p class="eyebrow">'+origin.role+'</p><h3>'+origin.name+'</h3><p>'+origin.lore+'</p><strong>'+origin.ability.name+'</strong><p>'+origin.ability.desc+'</p></div>';
+        LF.inheritance.explain(detail.querySelector('div'),origin);
         LF.render.drawPortrait(detail.querySelector('canvas'),origin);
         const element=origin.element, form=LF.legend.forms[element],ultimate=LF.pure.skills[element];
         const facts=document.createElement('div');
@@ -1013,6 +1036,11 @@
         node.querySelector('.codex-realms').appendChild(article);
         LF.art.emblem(article.querySelector('canvas'),realm.boss.type);
       }
+      const school=document.createElement('button');
+      school.className='secondary-button codex-academy';
+      school.textContent='Académie des gardiens · '+guardians.size+' / 8';
+      school.onclick=()=>LF.academy.open(this);
+      node.querySelector('.codex-realms').after(school);
       const hints=['Une troisième couleur rompt l’équilibre.','Les portes de la forge semblent soudain plus basses.','Le corps hésite entre deux plans.','Un second battement répond au premier.','La couronne concentre une puissance dangereuse.','Les quatre caractéristiques portent la même empreinte.'];
       node.querySelector('.codex-mutations').innerHTML=mutations.map((m,i)=>'<li><strong>'+(found.includes(m)?'✓ '+m.name:'Anomalie 0'+(i+1)+' · Inconnue')+'</strong>'+(found.includes(m)?m.desc:hints[i])+'</li>').join('');
     }

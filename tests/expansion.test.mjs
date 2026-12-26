@@ -56,7 +56,7 @@ test('schéma 4, migration du son, réglages à zéro et reprise indépendante',
   old.settings = { sound: false, reducedMotion: true };
   runtime.localStorage.setItem(storage.key, JSON.stringify(old));
   storage.load();
-  assert.equal(storage.data.schemaVersion, 5);
+  assert.equal(storage.data.schemaVersion, 6);
   assert.equal(storage.data.activeExpedition, null);
   assert.deepEqual(plain(storage.data.settings), { sound: false, quality: 'auto', highContrast: false,
     reducedMotion: true, subtitles: true, musicVolume: 50, voiceVolume: 80, fxVolume: 75 });

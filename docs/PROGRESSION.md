@@ -1,24 +1,24 @@
 # Progression de SON OF A…! — Legacy Forge
 
-**26 décembre 2026 · version 1.5.0 · [Bible du jeu](BIBLE_JEU.md) · [Rapport de validation](../QA_REPORT.md) · [Jouer](https://son-of-a-legacy-forge.vercel.app/)**
+**26 décembre 2026 · version 1.6.0 · [Bible du jeu](BIBLE_JEU.md) · [Rapport de validation](../QA_REPORT.md) · [Jouer](https://son-of-a-legacy-forge.vercel.app/)**
 
-## Les cinq chantiers de la 1.5
+## Les cinq chantiers de la 1.6
 
-Point de départ vérifiable dans [l’inventaire 1.4.0](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/1a29cd1/docs/PROGRESSION.md). La couverture décrit le contenu disponible dans cette édition du jeu.
+Le point de départ est l’[inventaire de la 1.5.0](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/e57df81/docs/PROGRESSION.md). La couverture décrit le contenu disponible dans cette édition du jeu.
 
-| Chantier de la bible | 1.4 | 1.5 | Vérification |
+| Chantier de la bible | 1.5 | 1.6 | Vérification |
 |---|---|---|---|
-| [Métamorphoses](METAMORPHOSES.md) | Armure de fusion | 12 formes légendaires | Déclencher les deux pouvoirs puis la fusion en huit secondes. Quatre impulsions par transformation complète. |
-| [Doubles](DOUBLES.md) | 12 spécialisations | 12 ultimes | Relancer entre 0,25 et 3 secondes. La recharge augmente de cinq secondes. |
-| [Héritage](HERITAGE.md) | Fins globales | Trois récits transmissibles | Trois lettres de naissance, neuf variantes de scène et dix-huit réponses. |
-| [Laboratoire](LABORATOIRE.md) | Essai individuel | Deux arènes comparables | Douze vagues au choix, trois pilotes et reproduction locale du duo par code LAB1. |
-| Graphismes et mobile | 11 poses par affinité | 14 poses par affinité | 36 nouveaux dessins. Le mode économie adapte le canevas. Validation tactile émulée, recette physique à faire. |
+| [Académie des gardiens](ACADEMIE.md) | Combat de campagne | 8 gardiens et 24 exercices | Recommencer au ralenti, finir les cinq salves et contrôler le profil. |
+| [Héritages contradictoires](HERITAGE.md) | Témoignages individuels | 3 scènes, 6 décisions, 12 suites et 6 lettres | Unir deux témoins différents, battre Null et relire le choix dans la branche. |
+| [Faiblesses héréditaires](HERITAGE.md) | Récit familial | 12 effets, 3 équipements, 6 mutations protectrices | Tester une même lignée avec et sans Sceau. |
+| [Laboratoire avancé](LABORATOIRE.md) | Duel LAB1 | Jusqu’à 140 combats, CSV et LAB2 | Comparer les classements avant et après relecture du code. |
+| [Décors et animation](ENVIRONNEMENTS.md) | 271 dessins | 311 dessins, 6 veilleurs et 7 poses par gardien | Chrome et WebKit sur ordinateur. Contrôles tactiles émulés. Essai sur téléphones physiques en attente. |
 
-![Le Phénix vermeil](../PREVIEWS/phenix-1.5.jpg)
+![Académie des gardiens](../PREVIEWS/academie-1.6.jpg)
 
-## Inventaire 1.5.0
+## Inventaire 1.6.0
 
-Lecture du tableau — La deuxième colonne provient du moteur ou de l’inventaire des planches. La cible décrit le périmètre de la [bible 1.5](BIBLE_JEU.md). Chaque pourcentage mesure un type de contenu. Additionner les variantes générées, les illustrations et les chapitres donnerait un poids disproportionné aux tirages de la forge.
+Lecture du tableau — La deuxième colonne provient du moteur ou de l’inventaire des planches. La cible décrit le périmètre de la [bible 1.6](BIBLE_JEU.md). Chaque pourcentage mesure un type de contenu. Additionner les variantes générées, les illustrations et les chapitres donnerait un poids disproportionné aux tirages de la forge.
 
 | Mesure | En jeu | Cible | Couverture | Comment vérifier |
 |---|---:|---:|---:|---|
@@ -38,17 +38,22 @@ Lecture du tableau — La deuxième colonne provient du moteur ou de l’inventa
 | Boss secrets | 2 | 2 | 100 % | L’Orchidée et le Péager, inclus dans les huit boss. |
 | Fins des Royaumes perdus | 3 | 3 | 100 % | Refuge, Aube dispersée, Concorde |
 | Climats et reliques | 6 | 6 | 100 % | Six ambiances et six effets temporaires de terrain. |
+| Gardiens à l’Académie | 8 | 8 | 100 % | Un duel et deux exercices de salves par gardien |
+| Faiblesses héréditaires | 12 | 12 | 100 % | Une faiblesse par Origine, 72 associations avec les mutations |
+| Équipements | 3 | 3 | 100 % | Sceau d’ambre, Croc solaire, Bottes du vent |
+| Scènes de familles | 3 | 3 | 100 % | Une scène pour chaque paire de fins différentes |
+| Décisions de familles | 6 | 6 | 100 % | Deux choix par scène, suivis dans les deux autres chapitres |
 | Thèmes musicaux | 4 | 4 | 100 % | Berceau, Fractures, Royaumes perdus et boss |
 | Octets MP3 | 3460240 | — | — | Boucles de 35,68 à 47,68 secondes |
-| Planches WebP | 26 | 26 | 100 % | 23 anciennes et trois planches de métamorphose |
+| Planches WebP | 31 | 31 | 100 % | 26 anciennes et cinq illustrations ou planches d’animation supplémentaires |
 | Ennemis ordinaires | 5 | 5 | 100 % | §6 · cinq silhouettes de base, dont deux unités de mêlée |
 | Améliorations de mission | 15 | 15 | 100 % | §7 · le tir multiple, le bouclier et le critique sortent du tirage à leur plafond |
 | Rangs permanents | 15 | 15 | 100 % | §7 · Vitalité, Puissance et Résonance, cinq rangs chacune |
 | Chroniques jouables | 3 | 3 | 100 % | §8 · deux issues et un passage facultatif par chapitre |
 | Souvenirs transmissibles | 3 | 3 | 100 % | §8 · Sous le verre, Dernier souffle, Main tendue |
 | Archives inversées | 3 | 3 | 100 % | §8 · défi sur une copie de la Légende |
-| Dessins inventoriés | 271 | 271 | 100 % | 235 dessins de la version 1.4 et 36 nouveaux |
-| Octets WebP | 16975070 | — | — | Environ 16,19 Mio avant incorporation au HTML |
+| Dessins inventoriés | 311 | 311 | 100 % | 271 dessins de la version 1.5 et 40 nouveaux |
+| Octets WebP | 20168040 | — | — | Environ 19,23 Mio avant incorporation au HTML |
 
 Les 66 associations mixtes représentent 100 % des paires d’éléments différents. Les 12 doubles conservent leurs spécialisations et gagnent une seconde activation facultative. Certains effets partagent des formes et des sons. Ces taux de couverture ne mesurent ni la variété ressentie ni le temps de développement restant.
 
@@ -56,13 +61,13 @@ Les 66 associations mixtes représentent 100 % des paires d’éléments différ
 
 ## Ce que le joueur peut suivre
 
-Dans le menu, **Codex des lignées** affiche les paires présentes dans les archives sur 78, les mutations découvertes sur 6, les boss vaincus sur 3 et les rangs achetés sur 15. Choisir une Origine puis une paire prépare la forge. Le marquage « Effet unique » signale les 66 techniques mixtes, « Ultime » identifie les douze doubles dont le compteur apparaît dans le Codex. Le Codex indique aussi les souvenirs archivés, les six issues narratives et le meilleur parcours du miroir. Trois compteurs suivent les vagues, les gardiens secrets et les fins de l’expédition. Le Laboratoire permet d’essayer une idée sans créditer l’arbre. Une paire disparaît du compteur si son dernier représentant est retiré. Les statistiques de découverte et les achats, eux, restent liés à la sauvegarde.
+Dans le menu, **Codex des lignées** affiche les paires présentes dans les archives sur 78, les mutations découvertes sur 6, les boss vaincus sur 3 et les rangs achetés sur 15. Choisir une Origine puis une paire prépare la forge. Le marquage « Effet unique » signale les 66 techniques mixtes, « Ultime » identifie les douze doubles dont le compteur apparaît dans le Codex. Le Codex indique aussi les souvenirs archivés, les six issues des trois premières Chroniques et le meilleur parcours du miroir. Les gardiens rencontrés, les familles réunies et leurs réponses ont leurs propres compteurs. Trois compteurs suivent les vagues, les gardiens secrets et les fins de l’expédition. Le Laboratoire permet d’essayer une idée sans créditer l’arbre. Une paire disparaît du compteur si son dernier représentant est retiré. Les statistiques de découverte et les achats, eux, restent liés à la sauvegarde.
 
 ![Choix de Pyra et Nyx](../PREVIEWS/forge-1.2.jpg)
 
 ## Inventaire graphique de la version
 
-Les vingt-six fichiers sont intégrés dans l’édition autonome, le cache web et le manifeste de distribution. Une vignette et sa version agrandie comptent pour un seul dessin.
+Les trente et un fichiers sont intégrés dans l’édition autonome, le cache web et le manifeste de distribution. Une vignette et sa version agrandie comptent pour un seul dessin.
 
 | Fichier | Dessins | Utilisation | Animation ou limite |
 |---|---:|---|---|
@@ -79,7 +84,6 @@ Les vingt-six fichiers sont intégrés dans l’édition autonome, le cache web 
 | [Frappe](../assets/strike.webp) | 12 | Un dessin d’attaque par affinité | Activation selon le tir et les pouvoirs |
 | [Ascension](../assets/ascended.webp) | 12 | Transformation pendant les 5,5 s de fusion | Assemblage des couleurs parentales, couronne et armure |
 | [Chroniques](../assets/chroniques.webp) | 4 | Trois pages et le miroir | Illustrations fixes, réutilisées dans le journal et les bilans |
-
 | [Appui](../assets/plant.webp) et [Passage](../assets/pass.webp) | 24 | Deux dessins complémentaires par affinité | Course en six temps avec alternance symétrique |
 | [Armement](../assets/windup.webp) et [Impact](../assets/release.webp) | 24 | Préparation et fin de la frappe | Synchronisées à la cadence de tir |
 | [Esquive](../assets/dash.webp) | 12 | Plongeon pendant la brève invulnérabilité | Pose visible également dans la forge |
@@ -88,15 +92,19 @@ Les vingt-six fichiers sont intégrés dans l’édition autonome, le cache web 
 | [Gardiens](../assets/lost-bosses.webp) | 25 | Cinq gardiens | Cinq poses par adversaire |
 | [Envol](../assets/legend.webp), [Concentration](../assets/guard.webp) et [Plongeon](../assets/dive.webp) | 36 | Formes légendaires des douze affinités | Les ailes se replient avant chaque impulsion. |
 | [Épilogues](../assets/epilogues.webp) | 3 | Choix final de l’expédition | Une illustration fixe par fin |
+| [Sentinelles](../assets/sentinels.webp) | 16 | Huit gardiens | Mi-vie et brèche ou réaction à une blessure, avec priorité aux signaux des salves |
+| [Essaim](../assets/swarm.webp) | 9 | Tireur, cellule et sangsue | Charge, recul, oscillation et division |
+| [Veilleurs](../assets/watchers.webp) et [Vol](../assets/flight.webp) | 12 | Six motifs de décor | Deux poses par royaume, immobiles en mouvements réduits, absents en économie ou contraste renforcé |
+| [Deux registres](../assets/crossroads.webp) | 3 | Dialogues et journal | Une illustration fixe par rencontre |
 
-**Lecture artistique.** Le périmètre des douze armures couvre les affinités de base. Le moteur assemble le casque et le corps de deux affinités à la volée. La Sangsue alterne sa forme de base et une attaque, les cycles des marcheurs utilisent quelques images clés. Les variantes temporelles, les changements d’échelle et les effets Canvas ne sont pas comptés comme de nouveaux dessins.
+**Lecture artistique.** Le périmètre des douze armures couvre les affinités de base. Le moteur assemble le casque et le corps de deux affinités à la volée. Les tireurs et les sangsues anticipent leur tir quand la cible est à portée. Le décor garde les mêmes collisions dans tous les réglages. Les variantes temporelles, les changements d’échelle et les effets Canvas ne sont pas comptés comme de nouveaux dessins.
 
 ![Archives inversées](../PREVIEWS/miroir-1.3.jpg)
 
 ## Suite conseillée
 
-1. **Tester la première mission sur iPhone et Android** avec le son puis sans son. Observer les reprises, les appuis simultanés et les morts avant Null.
-2. **Ajouter un entraînement de gardiens** après la première rencontre, avec répétition volontaire des salves difficiles et aucun gain d’Essence.
-3. **Faire jouer la faiblesse héritée au laboratoire** dans une épreuve facultative avec contre-mesure explicite. Mesurer son effet à graine égale.
-4. **Écrire la rencontre des deux registres** pour un descendant réunissant des parents de deux fins différentes. Préserver le récit des lignées sans témoin.
-5. **Comparer les styles de jeu** à travers des séries de graines fixes. Distinguer une victoire régulière d’un tirage particulièrement favorable.
+1. **Tester les appareils physiques.** Jouer la même sauvegarde sur un Android et un iPhone, puis comparer la lisibilité, les délais de commande, l’audio et la reprise après verrouillage.
+2. **Donner une suite jouable aux décisions.** Dans le Dernier quai, faire défendre la coque enracinée ou escorter le navire libéré, selon la réponse de l’enfant.
+3. **Proposer un relais de gardiens.** Enchaîner trois rencontres de l’Académie avec les PV restants et comparer les parcours à équipement constant.
+4. **Rejouer les secondes décisives.** Dans le Laboratoire, relancer une graine jusqu’au dernier coup reçu et ralentir les trois secondes qui le précèdent.
+5. **Comparer les branches de l’arbre.** Épingler deux héritiers et afficher côte à côte leurs témoins, leurs mutations et les effets de leur équipement.
