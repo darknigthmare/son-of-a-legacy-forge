@@ -142,7 +142,7 @@
 .bench-double-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 8px; margin: 12px 0; }
 .bench-double-review .bench-double-choice { font-size: 16px; }
 .modal-card.bench-review {
-  width: min(940px,100%,max(470px,calc((100dvh - 378px)*16/9)));
+  width: min(940px,100%,max(470px,calc((100dvh - 420px)*16/9)));
   padding: clamp(10px,2vw,20px); overflow-wrap: anywhere;
   background: linear-gradient(135deg,#132334,#141327 48%,#231a29);
   border-color: #a4ddee69; font-variant-numeric: tabular-nums;
@@ -182,6 +182,41 @@
 .bench-key span:nth-of-type(2) { color: #ffc075; }
 .bench-key span:nth-of-type(3) { color: #fff093; }
 .bench-key:has(input:not(:checked)) span { opacity: .6; }
+.bench-review .bench-take { min-height: 44px; width: 100%; padding: 5px 8px; }
+.bench-practice { align-self: center; display: grid; gap: 8px; font-size: 15px; }
+.bench-practice .bench-coordinates { margin-top: 6px; }
+.bench-duo, .bench-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.bench-duo div {
+  padding: 7px 10px; border-radius: 10px; border: 1px solid #ffcd8b55;
+  background: #ffcd8b0d; color: #ffcd8b; display: flex; flex-wrap: wrap; gap: 4px 12px;
+}
+.bench-duo div + div { color: #83f7e6; border-color: #83f7e655; background: #83f7e60d; }
+.bench-lesson { font-weight: 600; }
+.bench-help { color: var(--muted); font-size: 13px; }
+.high-contrast .bench-help { color: white; }
+.bench-practice :is(button,.bench-lesson) { font-size: 14px; }
+.bench-practice button { min-height: 44px; padding: 5px; user-select: none; }
+.bench-pad:not([hidden]) { display: flex; gap: 10px; align-items: center; }
+.bench-pad .touch-stick {
+  position: relative; inset: auto; width: 86px; height: 86px; flex: none;
+  border-color: #83f7e699; background: radial-gradient(circle,#83f7e642,#163442);
+}
+.bench-pad .touch-stick div {
+  inset: calc(50% - 17px); width: 34px; height: 34px;
+  border: 1px solid #83f7e6; box-shadow: inset 0 0 12px #83f7e673;
+}
+.bench-pad .bench-dash { flex: 1; min-height: 62px; font-size: 16px; }
+.bench-practice .bench-wait { width: 95px; color: var(--text); }
+@media (max-width: 520px), (max-height: 570px) {
+  .bench-practice { font-size: 13px; gap: 5px; }
+  .bench-practice .bench-coordinates { margin: 0; }
+  .bench-pad:not([hidden]) { gap: 6px; }
+  .bench-pad .touch-stick { width: 72px; height: 72px; }
+  .bench-practice .bench-wait { width: 79px; }
+  .bench-practice :is(button,.bench-lesson,.bench-help) { font-size: 12px; }
+  .bench-duo div { padding: 4px; display: grid; gap: 1px; }
+  .bench-practice .bench-dash { font-size: 13px; }
+}
 .high-contrast .bench-review :is(.bench-verdict,.bench-coordinates span) { color: white; }
 @media (max-width: 520px) {
   .bench-split .bench-impact { padding: 5px 3px; }

@@ -176,7 +176,14 @@ async function test(browser,mobile){
     await page.waitForSelector('.relay-comparison');
     await shot('comparatif');
     await act('.academy-menu');
-    assert.equal(await saved(),archived);
+    const after=JSON.parse(await saved()), before=JSON.parse(archived);
+    assert.ok(after.progression.relays);
+    for(const state of [after,before]){
+      delete state.progression.relays;
+      delete state.revision;
+      delete state.updatedAt;
+    }
+    assert.deepEqual(after,before);
     console.log(prefix,'Relais assisté 3/3 puis défaite · PV et profil vérifiés');
   }
   if(check('quay')){

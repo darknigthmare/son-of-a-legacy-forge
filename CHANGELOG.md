@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 1.8.0 — 2026-12-27
+
+- [La clef et la lanterne](docs/VOYAGES.md) ouvrent quatre missions après les choix familiaux. Portez les lettres des deux sœurs, franchissez les péages, cherchez les feux et ramenez les barques au port.
+- [Les retrouvailles](docs/VOYAGES.md) réunissent les enfants des deux navires après les quatre sceaux du quai. Les deux héritiers se déplacent en miroir pour fonder le Verger des cascades et celui de la lune.
+- Dans le [Laboratoire](docs/LABORATOIRE.md), reprenez la main avant la dernière blessure. Essayez votre esquive et comparez les PV restants avec le pilote.
+- Le [palmarès de l’Académie](docs/ACADEMIE.md) conserve les six derniers essais, le record du trio et les temps de chaque gardien à équipement identique.
+- Le [diagnostic mobile](docs/MOBILE.md) compare deux relevés REP1 et propose une épreuve de dix minutes. L’écoute et le verrouillage demandent une vérification sur téléphone.
+- Le schéma 7 protège les records et conserve les deux campagnes du schéma 6. Les trois nouvelles planches contiennent dix dessins originaux.
+
 ## 1.7.0 — 2026-12-26
 
 - [Le Dernier quai](docs/QUAI.md) donne une suite jouable à la rencontre du Refuge et de l’Aube dispersée. Défendez la coque ou escortez le navire dans deux décors inédits. Quatre sceaux et deux lettres attendent la dynastie.

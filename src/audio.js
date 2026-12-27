@@ -30,7 +30,13 @@
     clone:'Reste auprès du clone. Il a besoin de toi.',
     prototype:'Offre ton geste au dernier prototype.',
     anchor:'Défends les dormeurs. Les fleurs jaunes réparent la coque.',
-    sail:'Entre dans le sillage et guide le convoi jusqu’au phare.'
+    sail:'Entre dans le sillage et guide le convoi jusqu’au phare.',
+    letters:'Porte la lettre de l’autre côté du pont. Suis la clef.',
+    gates:'Passe entre les bornes. Le Péager arrive.',
+    signals:'Suis la boussole et approche la lumière.',
+    port:'Ramène les barques au navire. Surveille ton sillage.',
+    falls:'Nous bougeons en miroir. Restons sur les deux fleurs.',
+    moon:'Prends la lanterne et passe le relais à ton reflet.'
   };
   const volume = (raw, fallback) => Math.min(1,Math.max(0,Number.isFinite(raw)?raw/100:fallback));
   class AudioSystem {

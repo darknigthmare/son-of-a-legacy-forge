@@ -28,10 +28,10 @@ const scriptSources = [
   'src/inheritance.js',
   'src/bench.js',
   'src/academy.js',
-  'src/device.js', 'src/quay.js',
+  'src/device.js', 'src/quay.js', 'src/voyages.js',
   'src/main.js'
 ];
-const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm','ark','harbour'].map(name => 'assets/' + name + '.webp');
+const images = ['forge', 'origins', 'sprites', 'heirs', 'realms', 'upgrades', 'endings', 'bosses', 'motion', 'stride', 'strike', 'chroniques', 'ascended','lost','lost-bosses','plant','pass','windup','release','epilogues','dash','awaken','rise','legend','dive','guard','sentinels','watchers','flight','crossroads','swarm','ark','harbour','reunion','relics','routes'].map(name => 'assets/' + name + '.webp');
 const tracks = ['cradle','embers','depths','siege'].map(name=>'assets/'+name+'.mp3');
 const copiedFiles = [
   ...tracks,

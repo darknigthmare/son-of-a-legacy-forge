@@ -1,12 +1,12 @@
 # SON OF A…! — Legacy Forge
 
-## Bible du jeu · édition de conception 1.7.0
+## Bible du jeu · édition de conception 1.8.0
 
 > **Que transmettrait un héros qui n’a jamais gagné ?**
 >
 > Une défaite peut devenir le premier souvenir d’une dynastie.
 
-Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. La 1.5 relie les fins de l’expédition aux familles, introduit la troisième forme et les ultimes des doubles et ouvre le laboratoire comparatif. La 1.6 développe les conflits entre deux témoignages, les faiblesses et les équipements. Elle ouvre les entraînements et les séries comparatives. La 1.7 relie l’arbre, la forge et les outils d’entraînement. Deux des six décisions de famille débouchent sur un combat facultatif. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
+Ce document prolonge la bible du 13 décembre 2026. La [première édition enrichie](https://github.com/darknigthmare/son-of-a-legacy-forge/blob/db80ba5/docs/BIBLE_JEU.md) avait établi les bases de la forge, le codex et trois premières fusions distinctes. La version 1.4 donne aux soixante-six familles mixtes un geste propre et ouvre une seconde campagne aux Légendes. La 1.5 relie les fins de l’expédition aux familles, introduit la troisième forme et les ultimes des doubles et ouvre le laboratoire comparatif. La 1.6 développe les conflits entre deux témoignages, les faiblesses et les équipements. Elle ouvre les entraînements et les séries comparatives. La 1.7 relie l’arbre, la forge et les outils d’entraînement. La 1.8 donne une mission à chacune des six décisions de famille et réunit les enfants des deux navires. Les Chroniques donnent la parole aux descendants et les Archives inversées mettent une Légende à l’épreuve. Le [bilan de progression](PROGRESSION.md) suit séparément la livraison et les preuves de test.
 
 | Repère | Ce que le lecteur peut en déduire |
 |---|---|
@@ -407,6 +407,24 @@ Une branche déjà archivée dans la 1.6 peut rejoindre le quai dès l’ouvertu
 
 ![Escorte du navire au premier phare](../PREVIEWS/phares-1.7.jpg)
 
+### Deux sœurs, deux formes de courage
+
+**La clef sous la langue.** Une enfant a le droit de prendre son temps. Le jeu le rend sensible en demandant au passeur de rester à portée de la clef. Le courrier traverse le pont trois fois. À la dernière traversée, la lettre vide oblige le passeur à lever les yeux. Dans l’autre branche, le geste décisif est de faire une ouverture dans une file de péages. La cinquième porte donne une place au dernier voyageur, le Péager lui-même. Les deux réponses ont le même poids dans la dynastie.
+
+**Le prix du retour.** Quand le pont perd sa lumière, la boussole traduit en direction les notes du pilote disparu. Le feu n’apparaît que près de la cible. Quand le pont devient un port, trois barques dérivent dans la nuit et le joueur choisit l’ordre des sauvetages. La phrase « une chambre sur deux ouvre sur une étoile » prend un sens concret à chaque retour au navire.
+
+![Les cabines de passage](../PREVIEWS/barques-1.8.jpg)
+
+### Le jour où les deux cartes se rejoignent
+
+Les enfants du port et ceux du large ont reçu les pépins du même fruit. Au quatrième sceau du [Dernier quai](QUAI.md), les lettres des deux traversées forment une carte. Les enfants peuvent enfin se répondre. Le premier tient la direction. Le second suit en miroir et tire selon son affinité. Un joueur commande les deux personnages. Le reflet reste à l’abri des dégâts et son tir peut dégager la seconde rive.
+
+**Les cascades** demandent de faire fleurir les falaises par paires. Chaque jardin donne aux deux rives un peu plus de temps ensemble. **La lune** confie la lanterne à un enfant différent à chaque astre. Lorsque la lumière change de main, le joueur doit penser le trajet depuis le regard de l’autre. On choisit une première escale et on peut ensuite fonder les deux Vergers. Chacun a sa lettre et sa marque de maîtrise.
+
+L’arbre du joueur peut changer entre ces traversées. Un équipage disparu laisse un écho avec une identité de prêt stable, signalée lors du départ. Le registre ne reconstitue aucun héros retiré. Les voyages, leurs conditions et leurs limites sont détaillés dans le [guide des familles](VOYAGES.md).
+
+![La première nuit blanche](../PREVIEWS/lune-1.8.jpg)
+
 ### Préparer une descendance
 
 **En jeu.** Deux épingles conservent les branches d’un même profil pendant la session de l’onglet. D’abord lire les témoins, puis les faiblesses et les protections. Les valeurs de combat de niveau 1 isolent le rôle de l’équipement. L’aperçu familial donne une synergie et une rencontre possible. La graine et les décisions d’éducation restent à choisir. Le duo quitte l’arbre pour un essai sur copies ou pour commencer une forge, avec confirmation si une campagne est en cours.
@@ -423,9 +441,9 @@ Un enfant de Pyra qui hérite de Surchauffe ralentit de 10 % lorsque ses deux po
 
 Le duel libre s’achève à la mort du gardien ou de la copie du joueur. Les deux exercices d’esquive demandent de traverser cinq salves et les derniers projectiles. Le degré avancé change la situation initiale dans les Fractures et reproduit la deuxième phase des cinq gardiens des Royaumes perdus. Le ralenti à 70 % donne du temps pour lire une attaque. Le bilan conserve un essai précédent pour la répétition immédiate. Un rang d’entraînement ne débloque ni Essence ni progression de campagne.
 
-**Relais.** Trois gardiens distincts, un héritier, un seul équipement. L’ordre modifie le risque. Une épreuve de projectiles après la Gueule coûte davantage si le joueur y arrive blessé. Les PV exacts passent d’un duel à l’autre. Les délais repartent à zéro. Un nouvel essai peut reproduire, inverser ou décaler le trio. Les deux derniers bilans se comparent jusqu’à la sortie.
+**Relais.** Trois gardiens distincts, un héritier, un seul équipement. L’ordre modifie le risque. Une épreuve de projectiles après la Gueule coûte davantage si le joueur y arrive blessé. Les PV exacts passent d’un duel à l’autre. Les délais repartent à zéro. Un nouvel essai peut reproduire, inverser ou décaler le trio. Le palmarès garde les six derniers essais à conditions identiques. Une victoire prime sur une défaite. Chaque gardien possède aussi un record indépendant, pour cibler le duel qui coûte le plus de vie.
 
-![Une séance à l’Académie](../PREVIEWS/academie-1.6.jpg)
+![Palmarès de l’Académie](../PREVIEWS/relais-1.8.jpg)
 
 ### Comparer sans confondre vitesse et victoire
 
@@ -433,7 +451,9 @@ Le duel libre s’achève à la mort du gardien ou de la copie du joueur. Les de
 
 **Dernier coup.** Le laboratoire reconstruit le combat avec la même graine et les mêmes règles. Le joueur peut faire défiler les trois secondes avant le dernier dégât réellement subi, lire la perte de PV et isoler la zone, le projectile ou le contact. Si le combat a été indemne, le lecteur le signale. L’activation des mouvements réduits garde la lecture à l’arrêt jusqu’à la demande du joueur.
 
-![Dernier coup de la Gueule](../PREVIEWS/impact-1.7.jpg)
+**Un coup à reprendre.** Avant l’impact, le joueur peut déplacer le héros et déclencher lui-même une esquive. Le pilote conserve la gestion offensive. L’essai part de la même situation et s’arrête au repère de la blessure initiale au plus tard. Le bilan rapproche les deux réserves de vie, même quand un autre projectile a remplacé celui que le joueur a évité. Le duel complet reste la référence du classement.
+
+![Reprise du coup de Null](../PREVIEWS/esquive-1.8.jpg)
 
 ### Contrôles de continuité
 
@@ -500,7 +520,7 @@ La [planche des Chroniques](../assets/chroniques.webp) réserve une scène à ch
 
 Le code individuel `SOA1-` transmet la fiche, le statut de Légende, les souvenirs et les décisions. Il exclut le journal des missions. Une Légende importée par ce moyen peut donc affronter un Reflet qui devra d’abord l’observer. L’export JSON de la dynastie est le moyen de transfert à privilégier entre deux navigateurs.
 
-Le **schéma 6** ajoute les décisions croisées, l’équipement et la durée restante des états temporaires. Il reprend les profils 1.5 sans leur attribuer un parent de faiblesse inconnu. Le schéma 5 relit les profils 1.2 à 1.4 et associe les choix d’expédition à leurs témoins. Le schéma 4 avait ajouté les préférences audio, les découvertes de la seconde campagne et son point de reprise. Le schéma 3 avait introduit les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
+Le **schéma 7** protège le palmarès lors de la réouverture dans un ancien client. Les sceaux de voyage rejoignent le registre des découvertes. Le **schéma 6** ajoute les décisions croisées, l’équipement et la durée restante des états temporaires. Il reprend les profils 1.5 sans leur attribuer un parent de faiblesse inconnu. Le schéma 5 relit les profils 1.2 à 1.4 et associe les choix d’expédition à leurs témoins. Le schéma 4 avait ajouté les préférences audio, les découvertes de la seconde campagne et son point de reprise. Le schéma 3 avait introduit les traces parentales, les décisions et les résultats des Archives inversées. Les anciennes fiches sans traces ne se voient attribuer aucun exploit fictif. La première décision valide d’un chapitre fait foi, les souvenirs identiques sont réunis et un record du miroir incohérent est isolé du reste de la progression. Une version future ou illisible reste protégée en lecture seule. L’export de ses données brutes est possible lorsque le navigateur autorise leur lecture.
 
 Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d’octets pour une sauvegarde. Au plafond, le jeu empêche l’ajout d’un nouvel héritier et laisse la revanche disponible. Exporter une copie avant de retirer une fiche. Le quota réel du navigateur peut être inférieur. Un plafond constitue une limite technique, jamais une promesse de conservation illimitée.
 
@@ -540,13 +560,15 @@ Les plafonds sont de 300 héritiers, 30 résultats par héritier et 4 000 000 d�
 
 Le [diagnostic mobile](MOBILE.md) emploie la même paire et la même graine pour chaque essai. Les mesures d’intervalle entre images et de délai de dessin aident à repérer une régression. L’écoute, le confort sur un écran réel et le retour après verrouillage restent des essais matériels. Les résultats restent dans la séance, que le joueur peut copier.
 
-### Ordre de développement conseillé après la 1.7.0
+En endurance, le diagnostic répète vingt séquences. Le bilan accepte deux codes REP1 pour rapprocher les relevés des appareils. Les vérifications à l’oreille et après verrouillage restent manuelles.
 
-1. **Éprouver le jeu sur Android et iPhone.** Reprendre la même sauvegarde importée, tester deux doigts, blocage écran, écoute réelle et dix minutes de combat. Comparer les relevés du diagnostic.
-2. **Jouer les deux autres conflits familiaux.** Donner à la clef un défi de passage et à la lanterne une recherche nocturne, avec une mission différente pour chaque décision.
-3. **Relier les deux routes du quai.** Après les quatre sceaux, réunir les enfants des deux navires et leur faire choisir la prochaine destination du Verger.
-4. **Transformer une blessure en exercice.** Depuis le ralenti, tenter soi-même une esquive à la place du pilote puis comparer les PV préservés.
-5. **Donner une mémoire au relais.** Garder le meilleur passage de chaque trio à équipement constant et montrer les progrès du joueur pour chaque gardien.
+### Ordre de développement conseillé après la 1.8.0
+
+1. **Valider deux téléphones.** Jouer dix minutes avec la même archive sur Android et iPhone. Vérifier les marges, le verrouillage, la reprise et l’écoute, puis comparer les deux codes REP1.
+2. **Faire vivre les deux Vergers.** Transformer chaque destination fondée en refuge visitable avec une scène après chaque génération et un choix de culture.
+3. **Donner une réponse aux six lettres.** Permettre à un descendant de choisir à qui transmettre la lettre de la famille et de retrouver son destinataire en campagne.
+4. **Apprendre les attaques des huit gardiens.** Relier chaque blessure du Laboratoire à un exercice de l’Académie correspondant au geste qui l’a infligée.
+5. **Rejouer son meilleur relais.** Montrer une trace facultative des déplacements de son meilleur essai et comparer les temps de passage à conditions identiques.
 
 ## Sources et continuité
 

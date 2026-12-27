@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRuntime, emptyHud, makeCanvas, makeChild, makeResult, intoRuntime, plain } from './runtime.mjs';
 
-test('le passage au schéma 6 conserve le profil 1.5 et interdit une réécriture concurrente',()=>{
+test('le passage au schéma 7 conserve le profil 1.5 et interdit une réécriture concurrente',()=>{
   const rt=createRuntime({arena:true}),{LF,localStorage}=rt;
   LF.storage.load();
   const legend=LF.storage.completeRun(makeChild(rt,'ARCHIVE'),makeResult(rt,{victory:true}));
@@ -26,7 +26,7 @@ test('le passage au schéma 6 conserve le profil 1.5 et interdit une réécritur
   const other=createRuntime({arena:true,localStorage}).LF.storage;
   other.load();
   const profile=plain(LF.storage.load());
-  assert.equal(profile.schemaVersion,6);
+  assert.equal(profile.schemaVersion,7);
   assert.equal(LF.storage.lastWarnings.length,0);
   assert.equal(LF.storage.readOnly,false);
   for (const key of ['dynasty','essence','activeRun','activeDraft','activeExpedition','statistics','progression','settings'])

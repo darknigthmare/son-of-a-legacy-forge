@@ -36,3 +36,24 @@
   .quay-game .boss-hud { width:38%; }
   .quay-game .boss-name { font-size:10px; white-space:nowrap; }
 }
+
+/* Un cadre carré reste lisible sur une carte étroite comme en paysage. */
+:is(.root,.cross,.beacon,.harbor,.falls,.moon) .quay-art {
+  background-image:url("assets/reunion.webp"); background-size:201% 201%; background-position:0 0;
+  aspect-ratio:1; width:100%; align-self:center;
+}
+:is(.root,.cross,.beacon,.harbor,.falls,.moon) .quay-art::before { content:none; }
+:is(.beacon,.harbor) .quay-art { background-position:100% 0; }
+.falls .quay-art { background-position:0 100%; }
+.moon .quay-art { background-position:100% 100%; }
+.quay-shelf .quay-art { max-width:480px; margin-inline:auto; }
+.quay-post .quay-copy { display:flex; flex-direction:column; flex:1; }
+.quay-post .quay-copy p { margin-bottom:auto; padding-bottom:16px; }
+.quay-brief .quay-copy,.quay-report .quay-copy,.quay-post { min-width:0; }
+.quay-shelf .journal-sub { margin-top:12px; }
+@media(max-width:740px) {
+  :is(.root,.cross,.beacon,.harbor,.falls,.moon) .quay-art { width:min(100%,36dvh); margin:auto; }
+}
+@media (max-height:460px) and (orientation:landscape) {
+  :is(.root,.cross,.beacon,.harbor,.falls,.moon) .quay-art { width:100%; }
+}

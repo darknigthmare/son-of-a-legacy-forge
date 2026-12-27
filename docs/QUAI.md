@@ -36,3 +36,7 @@ Une victoire débloque la lettre des dormeurs et un sceau commun à la dynastie.
 ![La première terre](../PREVIEWS/lettre-1.7.jpg)
 
 Le combat se déroule sur une copie. Les sceaux passent par l’écriture transactionnelle du registre des découvertes. Les rejouer ne rapporte aucune Essence et ne modifie aucun bilan de campagne. Si le stockage échoue, un bouton permet de réessayer l’enregistrement. Les contrôles se trouvent dans [les tests du quai](../tests/quay.test.mjs).
+
+## Après les quatre sceaux
+
+Les Chroniques ouvrent les [Retrouvailles](VOYAGES.md). Choisis le Verger des cascades ou le Verger de la lune et mène les enfants des deux navires en miroir. Les deux destinations restent accessibles.

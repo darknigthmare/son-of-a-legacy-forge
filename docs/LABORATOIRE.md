@@ -1,4 +1,4 @@
-# Laboratoire de combat · édition 1.7
+# Laboratoire de combat · édition 1.8
 
 [Retour au jeu](../README.md) · [Bible](BIBLE_JEU.md) · [Guide des fusions](FUSIONS.md) · [Les douze doubles](DOUBLES.md)
 
@@ -34,6 +34,27 @@ Par défaut, trois secondes au quart de la vitesse durent douze secondes de lect
 
 - **Observer une onde de choc.** Avec la forge rapide de A, Pyra puis Nyx, garde la graine de combat `PRISME`, le pilote mobile avec pouvoirs, le Sceau d’ambre et la vague 8. La dernière onde de la Gueule touche Nyra à 6,75 s. Reviens juste avant l’impact et observe la distance au gardien. Le ralenti commence à 3,75 s.
 - **Isoler un projectile.** Garde le duo, passe à la vague 4 et choisis le pilote fixe. Le tir de Null blesse Nyra à 2,05 s. Remonte jusqu’au début de la vague et suis ce tir dans la salve.
+
+## Changer le cours du combat
+
+Dans **Dernier coup**, choisis **Tenter l’esquive**. Pendant la lecture ou sur l’image de l’impact, l’exercice repart du début du ralenti. Pour intervenir à un instant précis, mets le lecteur en pause et place le curseur avant le coup. Choisis la vitesse dans le lecteur avant de commencer. À × ¼, une seconde de jeu te donne quatre secondes pour réagir.
+
+Le laboratoire rejoue la même graine jusqu’au pas sélectionné et contrôle l’état de l’arène. Les projectiles déjà tirés, les pouvoirs en attente, l’équipement, les blessures et les recharges restent en place. Tu contrôles la marche et l’esquive. Le tir et les pouvoirs suivent les règles du pilote choisi. Les effets de déplacement des pouvoirs restent actifs.
+
+| Action | Commande |
+|---|---|
+| Bouger | Stick tactile ou souris, flèches, ZQSD ou WASD |
+| Esquiver | Bouton **Esquiver** ou Espace quand ce bouton a le focus. Maintiens une direction pour choisir la sortie. Sans direction, tu bondis vers ta cible. |
+| Attendre sur place | **Démarrer**. Le premier mouvement ou une esquive lance aussi le chronomètre. |
+| Suspendre | **Pause** ou changement d’onglet. Les mouvements en cours sont relâchés. |
+| Répéter | **Réessayer** reprend au même instant, sans gain de campagne. |
+| Sortir | **Retour au ralenti** ou Échap retrouve le curseur. **Fermer** revient au bilan ou au classement. |
+
+L’anneau plein te suit. Les pointillés indiquent où se trouvait le pilote au même instant. Décoche **Repères** avant de lancer l’exercice pour masquer cette trace. Le chiffre de gauche de chaque relevé indique les PV restants. Celui précédé de − cumule les dégâts réellement subis depuis la reprise. Un soin permet de finir avec davantage de PV même après un coup.
+
+L’essai s’arrête au pas du coup initial ou dès la fin de ta vague. Le bilan compare tes PV au relevé du pilote à l’impact et indique la dernière attaque qui t’a blessé pendant l’exercice. L’absence de blessure concerne uniquement l’intervalle joué. Une autre trajectoire peut avancer ou retarder un danger. Le résultat ne modifie ni le classement, ni le CSV, ni la dynastie.
+
+**Essai guidé.** Choisis Pyra et Nyx sur la vague 4, graine `PRISME`, pilote fixe. Ouvre le dernier coup de Nyra. Appuie sur Fin puis recule de 15 images jusqu’au pas 108. Lance l’exercice et esquive immédiatement. À 2,05 s, Nyra conserve ses 162 PV. Réessaie en choisissant **Démarrer** et reste immobile. Le projectile de Null lui retire environ 9,6 PV.
 
 ## Comparer sur plusieurs terrains
 
@@ -83,4 +104,4 @@ Le banc utilise le moteur de l’arène à pas fixe de 1/60 s dans un terrain lo
 
 Les simulations ont des générateurs locaux distincts pour la composition de la vague, les entrées, les apparitions secondaires, les décisions du gardien, les effets de combat et le dessin. Un critique du héros ne change pas la destination de la prochaine téléportation du Progéniteur. Le terrain et les reliques ont la même graine. Les effets des héros, les déplacements, les critiques et la durée de survie des invocateurs peuvent ensuite faire diverger le déroulement.
 
-La comparaison ne crée aucun point de reprise et n’inscrit aucune victoire ou défaite. Le banc n’accorde aucune Essence. Les combats sont silencieux et n’enregistrent aucune commande de jeu. Le calcul d’une série utilise une seule arène à la fois et rend régulièrement la main au navigateur. La relecture conserve au plus 181 états visuels, bornes comprises, pour le sujet consulté. Fermer le laboratoire arrête le calcul. Le contrôle automatisé se lance avec `node --test tests/bench.test.mjs tests/series.test.mjs tests/replay.test.mjs`.
+La comparaison ne crée aucun point de reprise et n’inscrit aucune victoire ou défaite. Le banc n’accorde aucune Essence. Les combats sont silencieux et n’enregistrent aucune commande de jeu. Le calcul d’une série utilise une seule arène à la fois et rend régulièrement la main au navigateur. La relecture conserve au plus 181 états visuels, bornes comprises, pour le sujet consulté. Fermer le laboratoire arrête le calcul. Le contrôle automatisé se lance avec `node --test tests/bench.test.mjs tests/series.test.mjs tests/replay.test.mjs tests/dodge.test.mjs`.

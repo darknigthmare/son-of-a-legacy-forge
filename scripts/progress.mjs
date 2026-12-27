@@ -16,6 +16,7 @@ await import('../src/expansion.js');
 await import('../src/inheritance.js');
 await import('../src/academy.js');
 await import('../src/quay.js');
+await import('../src/voyages.js');
 const { ORIGINS, REALMS, LEGACY_UPGRADES, SYNERGIES, SIGNATURES, fusion } = window.LF;
 const mixed = new Set();
 const families = new Set();
@@ -30,7 +31,7 @@ for (const name of Object.keys(SIGNATURES)) assert(Object.hasOwn(SYNERGIES, name
 const education = fusion.getMentors(ORIGINS[0], ORIGINS[1]).length * LF.DISCIPLINES.length * LF.EVENTS.length;
 const slots = { forge: 1, origins: 12, heirs: 12, sprites: 9, bosses: 9, realms: 3, upgrades: 16, endings: 2, motion: 16, stride: 12, strike: 12, chroniques: 4, ascended: 12,
   lost: 3, 'lost-bosses': 25, epilogues: 3, plant: 12, pass: 12, windup: 12, release: 12,
-  dash: 12, awaken: 12, rise: 12, legend: 12, guard: 12, dive: 12, sentinels: 16, watchers: 6, swarm: 9, flight: 6, crossroads: 3, ark: 4, harbour: 2 };
+  dash: 12, awaken: 12, rise: 12, legend: 12, guard: 12, dive: 12, sentinels: 16, watchers: 6, swarm: 9, flight: 6, crossroads: 3, ark: 4, harbour: 2, routes: 2, reunion: 4, relics: 4 };
 const tracks = ['cradle','depths','siege','embers'];
 const bytes = tracks.reduce((n,key)=>n+statSync(new URL('../assets/'+key+'.mp3',import.meta.url)).size,0);
 const art = Object.keys(slots).reduce((sum, name) =>
@@ -60,6 +61,9 @@ const measures = {
   'Décisions de familles': LF.story.crossroads.reduce((sum,c)=>sum+c.choices.length,0),
   'Missions du Dernier quai': Object.keys(LF.quay.routes).length,
   'Sceaux du quai': LF.quay.count({unlockedFeatures:Object.keys(LF.quay.routes).flatMap(id=>['quay_'+id,'quay_'+id+'_gold'])}),
+  'Missions de la clef et de la lanterne': Object.values(LF.voyages.routes).filter(r=>!r.reunion).length,
+  'Destinations du Verger': Object.values(LF.voyages.routes).filter(r=>r.reunion).length,
+  'Sceaux des voyages': Object.keys(LF.voyages.routes).length*2,
   'Relais de trois gardiens': guardians*(guardians-1)*(guardians-2),
   'Thèmes musicaux': tracks.length,
   'Octets MP3': bytes,

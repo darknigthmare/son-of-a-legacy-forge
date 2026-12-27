@@ -255,3 +255,84 @@
   .relay-report .academy-actions button { min-width:45%; }
   .relay-report .academy-actions .relay-next { width:100%; }
 }
+
+/* Palmarès. La carte et l'historique restent lisibles sans défilement horizontal. */
+.academy-screen .section-heading > div { margin-right:auto; }
+.journal .records-goal { color:#9ffbe9; font-weight:700; font-size:15px; }
+.records-saved, .relay-records header, .records-banner {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.records-saved, .records-banner {
+  background:linear-gradient(112deg,#18333f,#14172b);
+  border:1px solid #49858c;
+  border-radius:14px;
+  padding:12px 16px;
+  margin:12px 0;
+  font-variant-numeric:tabular-nums;
+}
+.journal .records-saved p { margin:0; color:#b3fff5; }
+.modal-card.relay-records {
+  width:min(940px,100%);
+  min-width:0;
+  overflow-wrap:anywhere;
+  border-color:#967a55;
+  background:radial-gradient(ellipse at 30% 0%,#37274499,transparent 65%),#121327;
+}
+.relay-records header { gap:8px; margin-bottom:12px; }
+.relay-records .eyebrow { color:#a5f8ee; margin-bottom:5px; }
+.relay-records h3,.relay-records h4 { margin:0; color:#ffe3a2; }
+.relay-records label { display:grid; gap:5px; color:#cfd3ed; font-size:14px; }
+.relay-records select {
+  color:#fff1d2;
+  background:#121426;
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  padding:8px;
+  font-size:16px;
+  border:1px solid #736086;
+  border-radius:10px;
+}
+.relay-records button, .records-saved button, .academy-screen .records-open { min-height:44px; }
+.records-meta, .records-note { color:#c9cce0; font-size:14px; line-height:1.45; margin:9px 0; }
+.records-content { font-variant-numeric:tabular-nums; }
+.records-banner small { display:block; font-size:14px; margin-bottom:4px; }
+.records-banner strong { color:#a1ffef; font:700 clamp(17px,2vw,24px)/1.2 var(--font-display); }
+.records-duels, .records-recent { padding:0; list-style:none; margin:10px 0 16px; }
+.records-duels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.records-duels li {
+  text-align:center;
+  background:radial-gradient(ellipse at 50% 20%,#443056,#16172d 75%);
+  border:1px solid #736086;
+  padding:12px 8px;
+  border-radius:14px;
+}
+.records-duels canvas { width:min(110px,65%); height:auto; filter:drop-shadow(0 6px 12px #080718); }
+.records-duels h4 { margin-bottom:8px; }
+.records-duels p, .records-duels small { margin:3px 0; font-size:14px; line-height:1.4; }
+.records-duels small { display:block; color:#9ffbe9; }
+.records-recent li {
+  display:grid;
+  grid-template-columns:1fr 1.4fr auto;
+  align-items:center;
+  gap:6px;
+  padding:9px;
+  font-size:14px;
+}
+.records-recent li:nth-child(odd) { background:#211f3a; }
+.records-recent strong { color:#a1ffef; }
+.high-contrast :is(.relay-records,.records-duels li,.records-banner,.records-saved) { background:#080812; border-color:white; }
+@media (max-width:760px) {
+  .records-duels { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .records-duels li { display:flex; text-align:left; align-items:center; gap:10px; }
+  .records-duels canvas { width:clamp(44px,16vw,96px); }
+  .records-duels h4 { margin-bottom:4px; }
+  .records-duels p, .records-duels small { font-size:13px; }
+  .records-recent li { grid-template-columns:1fr auto; }
+  .records-recent strong { grid-row:2; grid-column:1/-1; }
+  .relay-records .records-replay, .records-saved button { width:100%; }
+}

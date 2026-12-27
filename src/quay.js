@@ -19,19 +19,22 @@
       loss:'Rejoins le cercle avant de tirer. Maintiens J ou ● pour viser automatiquement en suivant le navire.'
     }
   };
-  const flags=route=>['quay_'+route,'quay_'+route+'_gold'];
+  const flags=route=>{
+    const flag=(Object.hasOwn(routes,route)?'quay_':'voyage_')+route;
+    return [flag,flag+'_gold'];
+  };
   const seals=(progression,id)=>flags(id).filter(f=>progression.unlockedFeatures.includes(f)).length;
   const count=progression=>seals(progression,'orchard')+seals(progression,'convoy');
   function routeOf(hero){
     const id=LF.story.decision(hero?.chronicles)?.choice.id;
-    return Object.hasOwn(routes,id)?id:null;
+    return Object.hasOwn(routes,id)||Object.hasOwn(LF.voyages.routes,id)?id:null;
   }
 
   // Les sceaux appartiennent à la dynastie. Le schéma 6 sait déjà conserver ces découvertes.
   function record(heroId,id,gold){
     const storage=LF.storage;
     const owner=storage.data.dynasty.find(hero=>hero.id===heroId);
-    if(!owner||!id||routeOf(owner)!==id)return false;
+    if(!id||!(Object.hasOwn(routes,id)?routeOf(owner)===id:LF.voyages.canSail(storage.data,id,owner)))return false;
     const missing=flags(id).slice(0,gold?2:1).filter(f=>!storage.data.progression.unlockedFeatures.includes(f));
     if(!missing.length)return true;
     return storage._transaction(data=>{
@@ -85,7 +88,7 @@
   class QuayGame extends LF.ArenaGame {
     constructor(canvas,child,root,callbacks={}){
       const id=routeOf(child);
-      if(!id)throw Error('Il manque la décision du Dernier quai.');
+      if(!Object.hasOwn(routes,id))throw Error('Il manque la décision du Dernier quai.');
       super(canvas,U.deepClone(child),root,{
         quay:true,quality:LF.storage.data.settings.quality,random:U.seeded('quay/'+id),
         onPause:callbacks.onPause,onEnd:callbacks.onEnd
@@ -260,76 +263,118 @@
     b.className=css;b.textContent=label;b.onclick=fn;
     return b;
   }
+  function routeData(id){return routes[id]||LF.voyages.routes[id];}
+  function chapter(id){return routeData(id).chapter||'LE DERNIER QUAI';}
   function link(app,root,hero){
     const id=routeOf(hero);
-    if(id)root.appendChild(button(routes[id].verb+' →','secondary-button quay-link',()=>brief(app,hero)));
+    if(id)root.appendChild(button(routeData(id).verb+' →','secondary-button quay-link',()=>brief(app,hero,id)));
+  }
+  function heading(block,tag,name,desc){
+    const head=document.createElement('div');
+    head.className='journal-sub';
+    head.innerHTML='<p class="eyebrow">'+tag+'</p><h3>'+name+'</h3><p>'+desc+'</p>';
+    block.appendChild(head);
   }
   function shelf(app,node){
+    const {dynasty,progression:p}=LF.storage.data;
     const block=document.createElement('section');
     block.className='quay-shelf';
-    block.innerHTML='<div class="journal-sub"><p class="eyebrow">LE DERNIER QUAI · '+count(LF.storage.data.progression)+' / 4 SCEAUX</p>'+
-      '<h3>Le serment des dormeurs</h3><p>Unis le Refuge et l’Aube dispersée. Après Null, choisis le sort des dormeurs puis termine la campagne, même en défaite. Chaque réponse ouvre une mission.</p></div>';
-    for(const [id,route] of Object.entries(routes)){
-      const heroes=LF.storage.data.dynasty.filter(hero=>routeOf(hero)===id);
-      const choice=LF.story.crossroads[0].choices.find(c=>c.id===id);
-      const n=seals(LF.storage.data.progression,id);
-      const item=document.createElement('article');
-      item.className='quay-post '+id;
-      item.innerHTML='<div class="quay-art"></div><div class="quay-copy"><small>'+choice.name+' · '+n+'/2</small><h3>'+route.name+'</h3>'+
-        '<p>'+(n?'« '+route.letter+' »':route.intro)+'</p></div>';
-      const copy=item.lastElementChild;
-      if(heroes.length){
-        const select=document.createElement('select');
-        select.setAttribute('aria-label','Héritier · '+route.name);
-        heroes.forEach((hero,i)=>select.add(new Option(hero.name+' · G'+hero.generation,i)));
-        copy.append(select,button(route.verb,'secondary-button quay-'+id,()=>brief(app,heroes[select.selectedIndex])));
-      }else copy.insertAdjacentHTML('beforeend','<small>Héritier requis · '+choice.name+'</small>');
-      block.appendChild(item);
+    const headers=[
+      ['LE DERNIER QUAI · '+count(p)+' / 4 SCEAUX','Le serment des dormeurs','Unis le Refuge et l’Aube dispersée. Après Null, choisis le sort des dormeurs puis termine la campagne, même en défaite. Chaque réponse ouvre une mission.'],
+      ['REFUGE × CONCORDE','La clef sous la langue','Les sœurs ont besoin d’un passeur. Cache la clef ou ouvre le pont après Null pour débloquer le défi correspondant.'],
+      ['AUBE DISPERSÉE × CONCORDE','Le prix du retour','Après Null, envoie la lanterne au dernier pilote ou replie le pont vers lui. Retrouve ici sa réponse une fois ton héritier archivé.']
+    ];
+    for(const [index,scene] of LF.story.crossroads.entries()){
+      heading(block,...headers[index]);
+      for(const choice of scene.choices){
+        const id=choice.id,route=routeData(id),n=seals(p,id);
+        const heroes=dynasty.filter(hero=>routeOf(hero)===id);
+        const item=post(block,id,choice.name+' · '+n+'/2',n);
+        if(heroes.length){
+          const select=document.createElement('select');
+          select.setAttribute('aria-label','Héritier · '+route.name);
+          heroes.forEach((hero,i)=>select.add(new Option(hero.name+' · G'+hero.generation,i)));
+          item.append(select,button(route.verb,'secondary-button quay-'+id,()=>brief(app,heroes[select.selectedIndex],id)));
+        }else item.insertAdjacentHTML('beforeend','<small>Héritier requis · '+choice.name+'</small>');
+      }
+      if(!index){
+        const open=count(p)===4;
+        heading(block,'LES RETROUVAILLES · '+LF.voyages.destinations(p)+' / 2 DESTINATIONS','Deux enfants, un Verger',
+          open?'Une coque a pris racine. L’autre a traversé la mer. Au pied du phare, deux enfants comparent leurs cartes. Choisis leur première escale. Tu pourras ensuite jouer l’autre route.':
+          'Gagne puis maîtrise les deux missions du quai. Les quatre sceaux réuniront les enfants des deux navires. Il en manque '+(4-count(p))+'.');
+        if(open){
+          const [hero]=LF.voyages.crew(LF.storage.data);
+          for(const id of ['falls','moon']){
+            const n=seals(p,id);
+            post(block,id,n===2?'✦ Destination maîtrisée':n?'Verger fondé':'Nouvelle destination',n)
+              .appendChild(button(routeData(id).verb,'secondary-button quay-'+id,()=>brief(app,hero,id)));
+          }
+        }
+      }
     }
     node.appendChild(block);
   }
-  function brief(app,hero){
-    const id=routeOf(hero),route=routes[id];
+  function post(block,id,label,n){
+    const route=routeData(id);
+    const item=document.createElement('article');
+    item.className='quay-post '+id;
+    item.innerHTML='<div class="quay-art"></div><div class="quay-copy"><small>'+label+'</small><h3>'+route.name+'</h3>'+
+      '<p>'+(n?'« '+route.letter+' »':route.intro)+'</p></div>';
+    block.appendChild(item);
+    return item.lastElementChild;
+  }
+  function crewName(hero,id){
+    const heroes=routeData(id).reunion?LF.voyages.crew(LF.storage.data):[hero];
+    return heroes.map(h=>U.escapeHtml(h.name)).join(' &amp; ');
+  }
+  function brief(app,hero,id){
+    const route=routeData(id);
     const card=document.createElement('section');
     card.className='modal-card quay-brief '+id;
-    card.innerHTML='<div class="quay-art"></div><div class="quay-copy"><p class="eyebrow">LE DERNIER QUAI · '+route.short+'</p><h3>'+route.name+
-      '</h3><p>'+route.intro+'</p><strong>'+route.order+'</strong><p>✦ Sceau d’or · '+route.medal+'</p><p>'+U.escapeHtml(hero.name)+
+    card.innerHTML='<div class="quay-art"></div><div class="quay-copy"><p class="eyebrow">'+chapter(id)+' · '+route.short+'</p><h3>'+route.name+
+      '</h3><p>'+route.intro+'</p><strong>'+route.order+'</strong><p>✦ Sceau d’or · '+route.medal+'</p><p>'+crewName(hero,id)+
       ' · Maintiens J ou ● pour tirer. Une seule séance, sans toucher à tes deux campagnes.</p><div class="modal-actions"></div></div>';
-    card.querySelector('.modal-actions').append(button('Partir','primary-button quay-start',()=>start(app,hero)),button('Retour','ghost-button',()=>app.closeModal()));
+    card.querySelector('.modal-actions').append(button('Partir','primary-button quay-start',()=>start(app,hero,id)),button('Retour','ghost-button',()=>app.closeModal()));
     app.showModal(card);
   }
   function pause(app,game){
     if(game.ended||game!==app.activeGame)return;
     game.setPaused(true,'manual');
-    const card=document.createElement('div'),route=routes[game.route];
+    const card=document.createElement('div'),route=routeData(game.route);
+    const info=game.ship?'Coque · '+game.ship.hp+' %':game.progress();
     card.className='modal-card';
-    card.innerHTML='<p class="eyebrow">LE DERNIER QUAI · PAUSE</p><h3>'+route.name+'</h3><p>'+route.order+'</p><p>Coque · '+game.ship.hp+' % · '+Math.ceil(game.duration-game.time)+' s restantes</p><div class="modal-actions"></div>';
+    card.innerHTML='<p class="eyebrow">'+chapter(game.route)+' · PAUSE</p><h3>'+route.name+'</h3><p>'+route.order+'</p><p>'+info+' · '+Math.ceil(game.duration-game.time)+' s restantes</p><div class="modal-actions"></div>';
     const resume=()=>{app.closeModal();game.setPaused(false);};
-    card.lastElementChild.append(button('Reprendre','primary-button quay-resume',resume),button('Quitter le quai','ghost-button quay-quit',()=>{
+    card.lastElementChild.append(button('Reprendre','primary-button quay-resume',resume),button(game.ship?'Quitter le quai':'Quitter le voyage','ghost-button quay-quit',()=>{
       app.confirm('Interrompre la traversée ?','Cette tentative ne sera pas enregistrée. Tes campagnes restent intactes.','Quitter',()=>LF.journal.journal(app),true,()=>pause(app,game));
     }));
     app.showModal(card,{onEscape:resume});
   }
-  function start(app,hero){
-    const root=app.mount(app.template('gameTemplate'),'game','LE DERNIER QUAI');
+  function start(app,hero,id){
+    const root=app.mount(app.template('gameTemplate'),'game',chapter(id));
     root.classList.add('quay-game');
     app.resultHandled=false;
-    const game=new QuayGame(root.querySelector('#gameCanvas'),hero,root,{
+    const canvas=root.querySelector('#gameCanvas');
+    const callbacks={
       onPause:()=>pause(app,game),
       onEnd:result=>{
         if(game!==app.activeGame||app.resultHandled)return;
         app.resultHandled=true;
-        const id=game.route,route=routes[id];
-        const node=app.mount(document.createElement('section'),'quay-result','LE DERNIER QUAI');
+        const route=routeData(id);
+        const node=app.mount(document.createElement('section'),'quay-result',chapter(id));
         node.className='quay-report screen-enter '+id+(!result.victory?' wreck':'');
-        node.innerHTML='<div class="quay-art"></div><div class="quay-copy"><p class="eyebrow">'+route.name+' · '+U.escapeHtml(hero.name)+'</p>'+
+        const info=game.ship?'Coque '+result.hp+' % · '+result.total+'/3 '+(game.convoy?'phares':'fleurs'):
+          game.progress()+' · '+result.hp+' PV'+(id==='cross'?' · Heurts '+result.faults:'');
+        node.innerHTML='<div class="quay-art"></div><div class="quay-copy"><p class="eyebrow">'+route.name+' · '+crewName(hero,id)+'</p>'+
           '<h2>'+(result.victory?route.win:result.reason)+'</h2><p>'+(result.victory?'« '+route.letter+' »':route.loss)+'</p>'+
-          '<strong>Coque '+result.hp+' % · '+result.total+'/3 '+(game.convoy?'phares':'fleurs')+' · '+result.kills+' éliminations · '+result.time.toFixed(2).replace('.',',')+' s</strong>'+
+          '<strong>'+info+' · '+result.kills+' éliminations · '+result.time.toFixed(2).replace('.',',')+' s</strong>'+
           '<p class="quay-status" role="status"></p><div class="modal-actions"></div></div>';
         const status=node.querySelector('.quay-status'),actions=node.querySelector('.modal-actions');
         const save=()=>{
           if(record(hero.id,id,result.gold)){
-            status.textContent=result.gold?'✦ Sceau d’or · Mission et maîtrise inscrites au Codex.':'Mission inscrite au Codex. Pour obtenir l’or, '+route.medal.toLowerCase()+'.';
+            status.textContent=result.gold?'✦ Sceau d’or · Mission et maîtrise inscrites au Codex.':
+              seals(LF.storage.data.progression,id)===2?'Mission réussie · Sceau d’or déjà acquis.':'Mission inscrite au Codex. Pour obtenir l’or, '+route.medal.toLowerCase()+'.';
+            if(game.ship&&count(LF.storage.data.progression)===4)status.textContent+=' Les deux enfants t’attendent dans les Chroniques.';
             actions.querySelector('.quay-save')?.remove();
           }else{
             status.textContent='Sceaux non enregistrés. Tes campagnes sont intactes.';
@@ -339,13 +384,14 @@
         };
         if(result.victory)save();
         else status.textContent='Tes campagnes et tes sceaux restent intacts.';
-        actions.append(button('Rejouer','primary-button quay-retry',()=>start(app,hero)),
-          button('Chroniques','secondary-button quay-book',()=>LF.journal.journal(app)),
+        actions.append(button('Rejouer','primary-button quay-retry',()=>start(app,hero,id)),
+          button('Chroniques','secondary-button quay-book',()=>{LF.journal.journal(app);document.querySelector('.quay-shelf .'+id)?.scrollIntoView({block:'center'});}),
           button('Menu','ghost-button quay-menu',()=>app.showMenu()));
       }
-    });
+    };
+    const game=routes[id]?new QuayGame(canvas,hero,root,callbacks):new LF.voyages.Voyage(canvas,hero,root,id,callbacks);
     app.activeGame=game;
     game.start();
   }
-  LF.quay={routes,count,record,routeOf,link,shelf,pause,QuayGame};
+  LF.quay={routes,count,record,routeOf,link,shelf,pause,QuayGame,ring,star,blossom};
 })();

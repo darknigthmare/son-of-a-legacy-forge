@@ -1,8 +1,18 @@
 # SON OF A…! — Legacy Forge
 
-Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.7.0** fonctionne en navigateur et en fichier autonome.
+Action-roguelite de forge de lignées hybrides. Choisissez deux Origines, éduquez leur enfant et traversez les douze vagues des Fractures. La victoire ouvre deux routes indépendantes, les Archives inversées et les douze vagues des **Royaumes perdus**. La version **1.8.0** fonctionne en navigateur et en fichier autonome.
 
 [Jouer sur le Web](https://son-of-a-legacy-forge.vercel.app/) · [Bible du jeu](docs/BIBLE_JEU.md) · [Progression du projet](docs/PROGRESSION.md) · [Tests et limites](QA_REPORT.md) · [Versions](CHANGELOG.md)
+
+## Nouveautés de la 1.8
+
+![Le Verger de la lune](PREVIEWS/lune-1.8.jpg)
+
+- [La clef et la lanterne](docs/VOYAGES.md) ouvrent quatre missions après les choix familiaux. Portez les lettres des deux sœurs, franchissez les péages, cherchez les feux et ramenez les barques au port.
+- [Les retrouvailles](docs/VOYAGES.md) réunissent les enfants des deux navires après les quatre sceaux du quai. Les deux héritiers se déplacent en miroir pour fonder le Verger des cascades et celui de la lune.
+- Dans le [Laboratoire](docs/LABORATOIRE.md), reprenez la main avant la dernière blessure. Essayez votre esquive et comparez les PV restants avec le pilote.
+- Le [palmarès de l’Académie](docs/ACADEMIE.md) conserve les six derniers essais, le record du trio et les temps de chaque gardien à équipement identique.
+- Le [diagnostic mobile](docs/MOBILE.md) compare deux relevés REP1 et propose une épreuve de dix minutes. L’écoute et le verrouillage demandent une vérification sur téléphone.
 
 ## Nouveautés de la 1.7
 
@@ -119,7 +129,7 @@ Des commandes tactiles apparaissent automatiquement sur téléphone ou tablette,
 
 La progression est enregistrée dans le stockage local du navigateur. La forge est sauvegardée à chaque décision et une mission commencée reprend au début de la dernière vague sécurisée. L’écran **Arbre généalogique** permet aussi d’exporter une copie JSON validée et de la réimporter ultérieurement.
 
-Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. La 1.7 conserve le schéma 6 et relit les profils 1.2 à 1.6. Une fois la sauvegarde actualisée, la 1.5 passe en lecture seule. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
+Exportez la dynastie avant de déplacer le fichier autonome ou de changer de navigateur. La 1.8 adopte le schéma 7 et reprend les profils 1.2 à 1.7. Après une première écriture dans ce format, la 1.7 protège le profil en lecture seule. L’expédition possède son propre point de reprise. Si le jeu signale des données partiellement lisibles, exportez l’original, gardez cette copie, puis réimportez le fichier pour confirmer les réparations. Un code `SOA1-` transmet une fiche individuelle avec son prestige, ses souvenirs et ses décisions. Le journal des missions et les achats font partie de la sauvegarde JSON.
 
 En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre fenêtre peut avoir modifié la campagne. Une archive illisible ou d’une version future reste exportable. La limite est de 300 héritiers et 30 bilans récents par fiche, sous réserve de l’espace disponible. Le laboratoire reste indépendant.
 
@@ -134,7 +144,7 @@ En cas d’erreur de stockage, vérifiez l’alerte avant de quitter. Une autre 
 - `src/fusion.js` : génération déterministe des héritiers.
 - `src/arena.js`, `src/signatures.js` et `src/reverse.js` gèrent la campagne, les effets de fusion et le défi du miroir.
 - `src/legend.js`, `src/pure.js` et `src/bench.js` pilotent les métamorphoses, les ultimes et le laboratoire.
-- `src/quay.js` gère les deux suites jouables du Dernier quai et `src/device.js` propose le diagnostic mobile.
+- `src/quay.js` gère les missions du quai. `src/voyages.js` ajoute les six nouveaux parcours et `src/device.js` propose le diagnostic mobile.
 - `src/academy.js` et `src/inheritance.js` gèrent les exercices et l’équipement de l’héritier.
 - `src/story.js` et `src/journal.js` gèrent les souvenirs, les décisions et les pages illustrées.
 - `src/art.js`, `src/render.js` et `assets/` réunissent les 33 planches WebP, les personnages hybrides, leurs poses et les effets Canvas 2D.

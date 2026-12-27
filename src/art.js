@@ -10,6 +10,8 @@
 
   // Measured cut lines keep neighbouring limbs and crests outside the sprite.
   const cuts = {
+    routes:[[0,1254],[0,624,1254]],
+    relics:[[0,627,1254],[0,627,1254]],
     harbour:[[0,1254],[0,627,1254]],
     ark:[[0,627,1254],[0,627,1254]],
     swarm:[[0,413,830,1254],[0,409,808,1254]],
@@ -40,6 +42,7 @@
     upgrades: [[0,313,627,940,1254],[0,313,626,916,1254]]
   };
   for (const [key,url] of Object.entries({
+    routes:'assets/routes.webp', relics:'assets/relics.webp',
     ark:'assets/ark.webp', harbour:'assets/harbour.webp',
     swarm:'assets/swarm.webp',
     sentinels:'assets/sentinels.webp',
@@ -53,7 +56,7 @@
   })) {
     const image = new Image();
     image.decoding='async';
-    if(['ark','harbour','swarm','sentinels','legend','dive','guard','awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
+    if(['routes','relics','ark','harbour','swarm','sentinels','legend','dive','guard','awaken','rise','dash','plant','pass','windup','release','lost','guardians','ascended','strike','stride','motion','bosses','realms'].includes(key))image.fetchPriority='low';
     image.src = url;
     sheets[key] = image;
   }
@@ -131,6 +134,8 @@
   }
 
   LF.art = {
+    road(ctx, night, w, h) { return cell(ctx,'routes',Number(night),0,0,w,h); },
+    relic(ctx, index, x, y, size) { return cell(ctx,'relics',index,x-size/2,y-size/2,size,size); },
     harbour(ctx, convoy, w, h) { return cell(ctx,'harbour',Number(convoy),0,0,w,h); },
     ark(ctx, convoy, hurt, x, y, size) {
       return cell(ctx,'ark',Number(convoy)*2+Number(hurt),x-size/2,y-size/2,size,size);

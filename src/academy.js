@@ -192,6 +192,43 @@
     return new Game(canvas, hero, hud, guardian, config.lesson, config.slow === true, callbacks);
   }
 
+  // Les dates, le nom et les palmarès de campagne ne modifient pas le combat.
+  function conditions(hero, route, gear, slow) {
+    const { legacy } = LF.storage.data.progression;
+    const values = obj => Object.keys(obj).sort().map(key => obj[key]);
+    const build = U.hashString(JSON.stringify([
+      hero.generation, hero.element, hero.secondaryElement, hero.thirdElement,
+      hero.abilities.parentA.element, hero.abilities.parentB.element,
+      hero.mutation?.effect, hero.weakness.name, values(hero.stats), values(hero.combat)
+    ])).toString(36);
+    return {
+      heroId: hero.id, build, gear, slow,
+      vitality: legacy.vitality || 0, power: legacy.power || 0, route: [...route]
+    };
+  }
+  function findBoard(key) {
+    return LF.storage.data.progression.relays?.find(board =>
+      board.heroId === key.heroId && board.build === key.build && board.gear === key.gear &&
+      board.slow === key.slow && board.vitality === key.vitality && board.power === key.power &&
+      board.route.every((id, i) => id === key.route[i]));
+  }
+  function score({ rows }) {
+    const last = rows.at(-1), victory = last.hp > 0;
+    return {
+      victory, hp: last.hp, damage: last.damage, cleared: victory ? 3 : rows.length - 1,
+      time: rows.reduce((total, row) => total + row.time, 0),
+      hits: rows.reduce((total, row) => total + row.hits, 0)
+    };
+  }
+  // Une chute précoce ne peut pas améliorer un chrono. À défaite égale, mesurer
+  // les dégâts portés au dernier gardien plutôt que le temps avant le K.-O.
+  function better(run, best) {
+    const a = score(run), b = score(best);
+    if (a.cleared !== b.cleared) return a.cleared > b.cleared;
+    if (!a.victory && a.damage !== b.damage) return a.damage > b.damage;
+    return a.time < b.time || (a.time === b.time && (a.hp > b.hp || (a.hp === b.hp && a.hits < b.hits)));
+  }
+
   // Une séance garde une seule copie équipée et un seul bilan de référence.
   // Seuls les PV passent au duel suivant. Chaque arène recrée ses délais et sa météo.
   class Relay {
@@ -202,6 +239,8 @@
       this.route = Object.freeze([...route]);
       this.hero = Object.freeze(LF.inheritance.choose(U.deepClone(hero), gear));
       this.slow = slow === true;
+      this.key = conditions(this.hero, route, gear, this.slow);
+      this.owner = LF.storage.data.createdAt;
       this.rows = [];
     }
     get next() { return this.done ? undefined : this.route[this.rows.length]; }
@@ -233,6 +272,35 @@
         time: sum('time'), hits: sum('hits'), dashes: sum('dashes'), lostHP: sum('lostHP'),
         hp: this.rows.at(-1)?.hp, maxHp: this.rows[0]?.maxHp
       };
+    }
+    archive() {
+      if (this.saved) return this.saved;
+      if (!this.done || this.owner !== LF.storage.data.createdAt) return null;
+      const { maxRelayHistory, maxRelayBoards } = LF.validation.LIMITS;
+      const old = findBoard(this.key);
+      const run = {
+        at: new Date().toISOString(),
+        rows: this.rows.map(({ hp, lostHP, hits, time, damage }) => ({ hp, lostHP, hits, time, damage }))
+      };
+      const record = !old || better(run, old.best);
+      const splits = old ? [...old.splits] : [null, null, null];
+      run.rows.forEach((row, i) => {
+        const best = splits[i];
+        if (row.hp > 0 && (!best || row.time < best.time || (row.time === best.time && row.lostHP < best.lostHP)))
+          splits[i] = row;
+      });
+      const board = {
+        ...this.key, name: this.hero.name, attempts: Math.min(1e9, (old?.attempts || 0) + 1),
+        wins: Math.min(1e9, (old?.wins || 0) + Number(score(run).victory)),
+        best: record ? run : old.best, history: [run, ...(old?.history || [])].slice(0, maxRelayHistory), splits
+      };
+      const rest = (LF.storage.data.progression.relays || []).filter(entry => entry !== old);
+      const saved = LF.storage._transaction(data => {
+        data.progression.relays = [board, ...rest].slice(0, maxRelayBoards);
+      }, 'relay');
+      if (!saved.ok) return null;
+      this.saved = { board: LF.storage.data.progression.relays[0], record, replaced: rest.length >= maxRelayBoards };
+      return this.saved;
     }
     replay(order = 'same') {
       const route = [...this.route];
@@ -275,6 +343,126 @@
     return g.secret ? 'Reste dans le losange du royaume pendant 0,85 s puis accepte le passage après la vague 3.'
       : (g.lost ? 'Royaumes perdus' : 'Fractures') + ' · atteins la vague ' + (g.index * 4 + 4) + '.';
   }
+  const recordTime = time => time.toFixed(2).replace('.', ',') + ' s';
+  const gearName = id => LF.inheritance.options().find(item => item.id === id).name;
+  const formatScore = run => {
+    const s = score(run);
+    return s.cleared + '/3 · ' + (s.victory ? recordTime(s.time) + ' · ' + hpText(s.hp) :
+      U.formatNumber(s.damage) + ' dégâts au dernier gardien');
+  };
+  function progress(row, before) {
+    if (!row) return 'Non atteint';
+    if (!before) return 'Premier passage';
+    if (!row.hp || !before.hp) {
+      if (row.hp) return 'Première victoire sur les deux essais';
+      if (before.hp) return 'Défaite après une victoire';
+      const damage = Math.round(row.damage) - Math.round(before.damage);
+      return damage ? Math.abs(damage) + ' dégâts de ' + (damage > 0 ? 'plus' : 'moins') : 'Mêmes dégâts';
+    }
+    const time = Math.round(row.time * 100) - Math.round(before.time * 100);
+    const loss = Math.ceil(row.lostHP) - Math.ceil(before.lostHP);
+    return (time ? recordTime(Math.abs(time) / 100) + ' de ' + (time > 0 ? 'plus' : 'moins') : 'Même chrono') +
+      (loss ? ' · ' + hpText(Math.abs(loss)) + (loss < 0 ? ' économisés' : ' perdus en plus') : ' · mêmes pertes');
+  }
+  function records(app, selected) {
+    const boards = LF.storage.data.progression.relays || [];
+    const panel = element('section', 'modal-card relay-records',
+      '<header><div><p class="eyebrow">ACADÉMIE · MÉMOIRE DES DUELS</p><h3>Palmarès des relais</h3></div></header>');
+    const close = button('Fermer', 'ghost-button records-close', () => app.closeModal());
+    panel.querySelector('header').append(close);
+    if (!boards.length) {
+      panel.append(element('p', '', 'Termine un relais pour inscrire tes temps et tes victoires. Une défaite compte aussi comme essai.'));
+      return app.showModal(panel);
+    }
+    const label = element('label', '', 'Parcours · ' + boards.length);
+    const select = element('select', 'records-route');
+    boards.forEach((board, index) => {
+      select.add(new Option(board.name + ' · ' + gearName(board.gear) + ' · ' + (board.slow ? '70 %' : '100 %') +
+        ' · V' + board.vitality + ' P' + board.power + ' · ' +
+        board.route.map(id => guardianById(id).name).join(' → '), index));
+    });
+    select.selectedIndex = Math.max(0, boards.indexOf(selected));
+    label.append(select);
+    const content = element('div', 'records-content');
+    content.setAttribute('aria-live', 'polite');
+    panel.append(label, content);
+    function render() {
+      const board = boards[select.selectedIndex];
+      const best = score(board.best);
+      const [last, before] = board.history;
+      content.replaceChildren(element('p', 'records-meta', U.escapeHtml(board.name) + ' · ' +
+        gearName(board.gear) + ' · ' + (board.slow ? '70 %' : '100 %') +
+        ' · Vitalité ' + board.vitality + ' · Puissance ' + board.power));
+      const banner = element('div', 'records-banner',
+        '<div><small>' + (best.victory ? 'Meilleur relais' : 'Meilleure avancée') +
+        '</small><strong>' + formatScore(board.best) + '</strong></div>' +
+        '<div><small>Victoires / essais</small><strong>' + board.wins + ' / ' + board.attempts + '</strong></div>');
+      content.append(banner);
+      const rows = element('ol', 'records-duels');
+      board.route.forEach((id, i) => {
+        const row = last.rows[i], split = board.splits[i];
+        const title = guardianById(id).name;
+        const card = element('li', '', '<div><h4>' + (i + 1) + ' · ' + title + '</h4>' +
+          '<p>Record · ' + (split ? recordTime(split.time) + ' · ' + hpText(split.lostHP) + ' perdus' : 'À conquérir') + '</p>' +
+          '<p>Dernier · ' + (row ? (row.hp ? recordTime(row.time) : 'Défaite') +
+          ' · ' + hpText(row.lostHP) + ' perdus' : 'Non atteint') + '</p>' +
+          '<small>' + (row ? progress(row, before?.rows[i]) : 'Le relais s’est arrêté avant ce duel.') + '</small></div>');
+        const portrait = image(190);
+        LF.art.guardian(portrait, id, 'fierce');
+        card.prepend(portrait);
+        rows.append(card);
+      });
+      content.append(rows);
+      const recent = element('ol', 'records-recent');
+      for (const [i, run] of board.history.entries()) {
+        const date = new Date(run.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+        const s = score(run);
+        recent.append(element('li', '', '<span>N° ' + (board.attempts - i) + ' · ' + date + '</span>' +
+          '<strong>' + formatScore(run) + '</strong><span>' + s.hits + (s.hits > 1 ? ' coups' : ' coup') + '</span>'));
+      }
+      content.append(element('h4', '', 'Essais récents'), recent, element('p', 'records-note',
+        'Les écarts par gardien comparent les deux derniers essais. Les trois records individuels peuvent venir de relais différents.'));
+      const data = LF.storage.data;
+      const hero = [data.activeDraft?.child, data.activeRun?.draft?.child, data.activeExpedition?.child,
+        ...data.dynasty, LF.bench.build(0, 3)].find(h => h?.id === board.heroId &&
+          findBoard(conditions(h, board.route, board.gear, board.slow)) === board);
+      if (hero && board.route.every(id => unlocked().has(id))) {
+        content.append(button('Rejouer ce parcours', 'primary-button records-replay', () => {
+          if (app.storageChanged) return app.showMenu();
+          launchRelay(app, new Relay(hero, board.route, board));
+        }));
+      } else {
+        content.append(element('p', 'records-note', 'Les anciens résultats restent consultables. La copie, les rangs ou les gardiens ont changé.'));
+      }
+    }
+    select.onchange = render;
+    render();
+    app.showModal(panel);
+  }
+
+  function saveReport(app, relay) {
+    const summary = element('div', 'records-saved');
+    summary.setAttribute('role', 'status');
+    function save() {
+      const result = app.storageChanged ? null : relay.archive();
+      const stale = app.storageChanged || LF.storage.lastError?.code === 'STALE_SAVE';
+      if (!result) {
+        if (stale) app.storageChanged = true;
+        summary.replaceChildren(element('p', '', stale ?
+          'Profil modifié dans un autre onglet. Essai non enregistré. Reviens au menu pour synchroniser.' :
+          'Essai non enregistré. Vérifie l’espace disponible avant de réessayer.'));
+        if (!stale) summary.append(button('Réessayer l’enregistrement', 'secondary-button records-retry', save));
+        return;
+      }
+      const { record, board, replaced } = result;
+      const title = board.attempts === 1 ? 'Premier essai' : record ? 'Nouveau record' : 'Record du parcours';
+      summary.replaceChildren(element('p', '', title + ' · ' + formatScore(board.best) +
+        (replaced ? '<br>Le parcours le plus ancien a quitté le palmarès.' : '')),
+        button('Voir le palmarès', 'secondary-button records-open', () => records(app, board)));
+    }
+    save();
+    return summary;
+  }
   function open(app, config = {}) {
     const data = LF.storage.data;
     const available = unlocked(data);
@@ -287,7 +475,9 @@
       '/8 RENCONTRES</p><h2>Académie des gardiens</h2></div></div>' +
       '<div class="academy-roster" role="group" aria-label="Choisir un gardien"></div>'),
       'academy', 'ACADÉMIE · ENTRAÎNEMENT LIBRE');
-    screen.querySelector('.section-heading').append(button('Retour au menu', 'ghost-button academy-menu', () => app.showMenu()));
+    screen.querySelector('.section-heading').append(
+      button('Palmarès des relais', 'secondary-button records-open', () => records(app)),
+      button('Retour au menu', 'ghost-button academy-menu', () => app.showMenu()));
     const gallery = screen.querySelector('.academy-roster');
     const panel = element('section', 'academy-panel',
       '<div class="academy-stage"></div><div class="academy-brief" aria-live="polite"></div>' +
@@ -337,12 +527,18 @@
       LF.render.drawPortrait(portrait, hero);
       text.textContent = LF.inheritance.summary(lesson.value === 'relay' ? { ...hero, gear: outfit.value } : hero);
       gear.replaceChildren(portrait, text);
+      const best = brief.querySelector('.records-goal');
+      if (best) {
+        const board = findBoard(conditions(hero, route(), outfit.value, slow.checked));
+        best.textContent = board ? 'Record · ' + formatScore(board.best) : 'Premier essai dans cette configuration.';
+      }
     };
     select.onchange = () => {
       outfit.value = heroes[select.selectedIndex].gear || 'seal';
       showGear();
     };
     outfit.onchange = showGear;
+    slow.onchange = showGear;
     for (const [key, name] of Object.entries(lessons)) lesson.add(new Option(name, key));
     lesson.value = config.lesson || 'duel';
     slow.checked = config.slow === true;
@@ -402,7 +598,8 @@
           item.prepend(portrait);
           lineup.append(item);
         }
-        brief.append(lineup);
+        brief.append(lineup, element('p', 'records-goal'));
+        showGear();
       }
     };
     for (const g of roster) {
@@ -442,7 +639,7 @@
       launch(app, hero, { id: selected.id, lesson: lesson.value, slow: slow.checked, heroId: hero.id });
     };
     screen.append(element('p', 'academy-caption',
-      'Entraînement sans Essence ni archivage. Les points de reprise restent intacts. Chaque essai commence au niveau 1, avec les rangs du Berceau.'));
+      'Le palmarès garde les six derniers essais et les records des 336 parcours les plus récents. Les entraînements ne donnent aucune Essence. Tes reprises restent intactes.'));
   }
 
   function launchRelay(app, relay) {
@@ -495,6 +692,7 @@
         button('Décaler le départ', 'secondary-button relay-rotate', () => change('rotate'))
       );
       if (!current.victory) screen.append(element('p', 'academy-tip', cues[game.guardian.id][1]));
+      screen.append(saveReport(app, relay));
       if (previous) screen.append(comparison(previous, current));
       screen.append(element('p', 'academy-caption',
         'Rejoue ces trois duels pour comparer les deux derniers parcours avec le même équipement. Décaler place le premier gardien en dernier.'));

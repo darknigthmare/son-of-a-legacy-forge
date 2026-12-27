@@ -985,7 +985,10 @@
       goals.push(['Souvenirs archivés',LF.journal.allMemories().size,3],['Décisions de branche',known.length,6],['Épreuves du miroir',progression.reverse.best,3]);
       goals.push(['Gardiens à l’Académie',guardians.size,8],['Héritages croisés',meetings.length,3],
         ['Décisions des deux familles',choices.size-known.length,6]);
-      goals.push(['Dernier quai · sceaux',LF.quay.count(progression),4]);
+      goals.push(['Dernier quai · sceaux',LF.quay.count(progression),4],
+        ['Clef et lanterne · sceaux',LF.voyages.seals(progression),8],
+        ['Destinations du Verger',LF.voyages.destinations(progression),2],
+        ['Maîtrises du Verger',['falls','moon'].filter(id=>progression.unlockedFeatures.includes('voyage_'+id+'_gold')).length,2]);
       const expedition=progression.expansion;
       goals.push(['Royaumes perdus · vagues',expedition.best,12],['Gardiens secrets',expedition.secrets.length,2],['Dénouements',expedition.endings.length,3]);
       node.querySelector('.codex-goals').innerHTML=goals.map(([name,value,max])=>

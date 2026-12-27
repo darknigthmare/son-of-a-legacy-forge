@@ -314,7 +314,7 @@ test('prévisualiser, récupérer ou refuser un import ne modifie les données q
   assert.equal(storage.load().dynasty.length, 1);
   assert.equal(storage.data.settings.sound, false);
   assert.equal(storage.data.essence, 80);
-  assert.equal(storage.data.schemaVersion, 6);
+  assert.equal(storage.data.schemaVersion, 7);
   assert.equal(storage.data.quarantine.length, 1);
 });
 

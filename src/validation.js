@@ -2,13 +2,15 @@
   const LF = window.LF = window.LF || {};
 
   const LIMITS = Object.freeze({
-    schemaVersion: 6,
+    schemaVersion: 7,
     maxImportBytes: 4_000_000,
     maxSaveBytes: 4_000_000,
     maxHeirBytes: 256_000,
     maxActiveRunBytes: 750_000,
     maxDynasty: 300,
     maxRunHistory: 30,
+    maxRelayBoards: 336,
+    maxRelayHistory: 6,
     maxQuarantine: 50
   });
 
@@ -742,6 +744,64 @@
     }
     return { best: value.best, wins: value.wins, legendId: value.legendId, gift: value.gift };
   }
+  const GUARDIANS = new Set(['warden', 'maw', 'progenitor', 'silk', 'orchid', 'tide', 'levy', 'orbit']);
+  function sanitizeRelays(value, issues) {
+    const path = 'progression.relays', boards = [], known = new Set();
+    if (!Array.isArray(value) || value.length > LIMITS.maxRelayBoards) {
+      issues.push({ path, reason: 'Palmarès des relais invalide ou trop volumineux.' });
+      if (!Array.isArray(value)) return boards;
+    }
+    for (const [index, raw] of value.slice(0, LIMITS.maxRelayBoards).entries()) {
+      const field = path + '[' + index + ']';
+      try {
+        requireObject(raw, field);
+        const number = (v, max = 1e9) => finiteNumber(v, { path: field, min: 0, max });
+        const count = (v, max) => {
+          if (!Number.isInteger(v)) fail(field, 'compteur entier attendu');
+          return number(v, max);
+        };
+        if (!Array.isArray(raw.route) || raw.route.length !== 3 || new Set(raw.route).size !== 3 ||
+            !raw.route.every(id => GUARDIANS.has(id)) || typeof raw.slow !== 'boolean')
+          fail(field, 'parcours de relais invalide');
+        const row = item => {
+          requireObject(item, field);
+          return {
+            hp: number(item.hp), lostHP: number(item.lostHP), hits: count(item.hits),
+            time: number(item.time, 31_536_000), damage: number(item.damage)
+          };
+        };
+        const run = entry => {
+          requireObject(entry, field);
+          if (!Array.isArray(entry.rows) || !entry.rows.length || entry.rows.length > 3) fail(field, 'duels manquants');
+          const rows = entry.rows.map(row);
+          if (rows.slice(0, -1).some(r => !r.hp) || (rows.length < 3 && rows.at(-1).hp > 0)) fail(field, 'fin de relais invalide');
+          return { at: isoDate(entry.at, field), rows };
+        };
+        if (!Array.isArray(raw.history) || !raw.history.length || raw.history.length > LIMITS.maxRelayHistory ||
+            !Array.isArray(raw.splits) || raw.splits.length !== 3) fail(field, 'historique de relais invalide');
+        const board = {
+          heroId: safeId(raw.heroId, field), build: safeId(raw.build, field),
+          gear: enumValue(raw.gear, GEAR, field), slow: raw.slow,
+          vitality: count(raw.vitality, 5), power: count(raw.power, 5), route: [...raw.route]
+        };
+        const key = JSON.stringify(board);
+        if (known.has(key)) fail(field, 'parcours en double');
+        board.name = cleanString(raw.name, { path: field, required: true, max: 80 });
+        board.attempts = count(raw.attempts);
+        board.wins = count(raw.wins, board.attempts);
+        board.best = run(raw.best);
+        board.history = raw.history.map(run);
+        board.splits = raw.splits.map(item => item === null ? null : row(item));
+        if (board.attempts < board.history.length || Boolean(board.wins) !== Boolean(board.best.rows.at(-1).hp) ||
+            board.splits.some((r, i) => r ? !r.hp : board.best.rows[i]?.hp)) fail(field, 'palmarès incohérent');
+        known.add(key);
+        boards.push(board);
+      } catch (error) {
+        issues.push({ path: field, reason: error.message + ' Parcours écarté.' });
+      }
+    }
+    return boards;
+  }
   function sanitizeProgression(value, issues) {
     if (!isPlainObject(value)) {
       if (value != null) issues.push({ path: 'progression', reason: 'Progression invalide remplacée.' });
@@ -762,6 +822,7 @@
     return {
       legacy,
       reverse: sanitizeReverse(value.reverse, issues),
+      ...(value.relays !== undefined ? { relays: sanitizeRelays(value.relays, issues) } : {}),
       expansion: sanitizeExpansion(value.expansion, issues),
       totalEssenceSpent: recoverNumber(value.totalEssenceSpent ?? 0, { path: 'progression.totalEssenceSpent', min: 0, max: 1e12, integer: true }, issues),
       tutorialSeen,

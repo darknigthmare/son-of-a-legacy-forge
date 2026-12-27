@@ -164,7 +164,7 @@ test('Équipement · migration du schéma 5 avec ancienne mission, défaut et co
   r.localStorage.setItem(storage.key,JSON.stringify(saved));
   const next=storage.load();
   assert.deepEqual(plain(storage.lastWarnings),[]);
-  assert.equal(next.schemaVersion,6);
+  assert.equal(next.schemaVersion,7);
   assert.equal(next.dynasty[0].id,child.id);
   assert.equal(next.activeDraft.child.gear,undefined);
   assert.ok(inheritance.summary(next.activeDraft.child).includes('Sceau'));

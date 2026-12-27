@@ -157,7 +157,7 @@
       const p=this.player, target=this.nearestEnemy(p.x,p.y,9999);
       this.touchBasic=!!target;
       if(!target)return;
-      if(this.rules.style!=='hold') {
+      if(!this.manual&&this.rules.style!=='hold') {
         // Un même cercle de consignes, même si les vitesses de suivi divergent.
         const x=WIDTH*.5+Math.cos(this.time*.72)*234-p.x;
         const y=HEIGHT*.5+Math.sin(this.time*.72)*172-p.y;
@@ -251,12 +251,12 @@
   function visualFrame(g) {
     const weather=g.weather&&{...g.weather,relics:g.weather.relics.map(({hits,...r})=>r)};
     return {
-      tick:g.ticks,time:g.time,realmIndex:g.realmIndex,wave:g.wave,waveActive:g.waveActive,ended:g.ended,
+      tick:g.ticks,time:g.time,hurt:g.meter.hurt,realmIndex:g.realmIndex,wave:g.wave,waveActive:g.waveActive,ended:g.ended,
       reducedMotion:g.reducedMotion,weather,decorSeed:g.decorSeed,boss:!!g.boss,
       player:{...g.player,cooldowns:{...g.player.cooldowns}},fusionAura:g.fusionAura,
       metamorph:{...g.metamorph},frostPetals:g.frostPetals,timeSlowTimer:g.timeSlowTimer,
       signature:copyEffect(g.signature),pureCast:copyEffect(g.pureCast),
-      enemies:g.enemies.map(e=>({...e,statuses:{...e.statuses}})),
+      enemies:g.enemies.map(e=>({...e,statuses:copyEffect(e.statuses)})),
       enemyProjectiles:g.enemyProjectiles.map(({source,...p})=>p),
       projectiles:g.projectiles.map(({x,y,color,radius})=>({x,y,color,radius})),
       effects:g.effects.map(e=>({...e})),particles:g.particles.map(p=>({...p})),
@@ -296,10 +296,14 @@
       const frame=this.at(tick),ctx=canvas.getContext('2d');
       const view=Object.assign(Object.create(LF.ArenaGame.prototype),frame,{
         width:WIDTH,height:HEIGHT,ctx,child:this.game.child,quality:'low',flash:{alpha:0},
+        // La météo mémorise son dessin au premier rendu. Le partager entre les
+        // images sans écrire un canvas dans l’état qui sert à vérifier l’exercice.
+        weather:frame.weather&&{...frame.weather,sprite:this.weatherSprite},
         callbacks:{drawRandom:U.seeded(this.game.rules.seed+'/'+tick)}
       });
       ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
       view.draw();
+      this.weatherSprite=view.weather?.sprite;
       if(!guides)return;
       const h=this.hit,end=tick===this.end;
       const source=frame.enemies.find(e=>e.id===h.enemyId&&!e.dead);
@@ -327,6 +331,54 @@
       ring(frame.player,frame.player.radius+14,end?'#ff8b89':'#75ffe7');
       if(end&&h.shotId)ring(h,14,'#fff093');
       ctx.restore();
+    }
+  }
+  // Une image ne contient ni les générateurs ni les actions différées. Rejouer
+  // les mêmes pas jusqu’au point choisi avant de rendre la marche et l’esquive.
+  class Dodge extends Trial {
+    constructor(clip,start=clip.start,canvas) {
+      if(!clip.ready||!Number.isInteger(start)||start<clip.start||start>=clip.end)
+        throw Error('Départ d’exercice indisponible.');
+      super(clip.game.child,clip.game.rules,canvas);
+      this.reducedMotion=clip.game.reducedMotion;
+      this.clip=clip;
+      this.start=start;
+      this.manual=false;
+    }
+    prepare() {
+      if(this.manual)return;
+      if(this.ticks<this.start&&!this.ended){super.advance();return;}
+      if(this.ended||JSON.stringify(visualFrame(this))!==JSON.stringify(this.clip.at(this.start)))
+        throw Error('Impossible de retrouver la situation initiale.');
+      this.clearInputState();
+      this.manual=true;
+    }
+    get done() { return this.ended||this.ticks===this.clip.end; }
+    advance() {
+      if(this.manual&&!this.done)super.advance();
+    }
+    compare() {
+      if(!this.manual||!this.done)throw Error('Exercice incomplet.');
+      const start=this.clip.at(this.start),end=this.clip.at(this.clip.end);
+      return {
+        pilot:end.player.hp,hp:this.player.hp,delta:this.player.hp-end.player.hp,
+        pilotHurt:end.hurt-start.hurt,hurt:this.meter.hurt-start.hurt,
+        hit:this.lastHit?.tick>this.start?this.lastHit:null
+      };
+    }
+    draw(guides=true) {
+      super.draw();
+      const c=this.ctx,ghost=this.clip.at(this.ticks).player;
+      c.save();
+      // L’anneau en pointillés garde la position du pilote au même pas.
+      for(const player of guides?[ghost,this.player]:[this.player]){
+        const pilot=player===ghost;
+        c.setLineDash(pilot?[12,8]:[]);
+        c.beginPath();c.arc(player.x,player.y,player.radius+(pilot?26:13),0,Math.PI*2);
+        c.lineWidth=9;c.strokeStyle='#100c1e';c.stroke();
+        c.lineWidth=4;c.strokeStyle=pilot?'#ffcd8b':'#75ffe7';c.stroke();
+      }
+      c.restore();
     }
   }
   function summarize(results) {
@@ -398,6 +450,150 @@
 
   const seconds=tick=>(tick*DT).toFixed(2).replace('.',',')+' s';
 
+  function exercise(card,clip,canvas,start,rate,guides,back) {
+    const reader=card.querySelector('.bench-readout');
+    const panel=document.createElement('section');
+    panel.className='bench-practice';
+    const el=s=>panel.querySelector(s);
+    panel.innerHTML=`
+      <div class="bench-coordinates"><strong>À toi d’esquiver</strong><span></span></div>
+      <div class="bench-duo"><div>Pilote <b></b></div><div>Toi <b></b></div></div>
+      <div class="bench-lesson" role="status">Reconstitution de la vague…</div>
+      <div class="bench-pad" hidden>
+        <div class="touch-stick" aria-hidden="true"><div></div></div>
+        <button class="secondary-button bench-dash" data-action="dash" aria-label="Esquiver" aria-keyshortcuts="Space">Esquiver</button>
+        <button class="ghost-button bench-wait">Démarrer</button>
+      </div>
+      <div class="bench-help">Stick ou flèches · Espace pour esquiver · Attaques automatiques</div>
+      <div class="bench-actions">
+        <button class="ghost-button bench-rewind">Retour au ralenti</button>
+        <button class="secondary-button bench-again" disabled>Réessayer</button>
+      </div>`;
+    reader.replaceWith(panel);
+    const pad=el('.bench-pad'),dash=el('.bench-dash'),wait=el('.bench-wait');
+    const message=el('.bench-lesson'),help=el('.bench-help'),again=el('.bench-again');
+    const [pilot,you]=panel.querySelectorAll('b'),clock=el('.bench-coordinates span');
+    const pv=n=>fmt.format(n)+' PV';
+    const details=(hp,hurt)=>pv(hp)+(hurt>0?' · −'+fmt.format(hurt):'');
+    const speed=Number(rate.value);
+    const hint=help.textContent;
+    let game,frame=0,last=0,credit=0;
+    function draw(){
+      game.draw(guides);
+      const target=clip.at(game.ticks),initial=clip.at(start);
+      pilot.textContent=details(target.player.hp,target.hurt-initial.hurt);
+      you.textContent=details(game.player.hp,game.meter.hurt-initial.hurt);
+      clock.textContent=rate.selectedOptions[0].textContent+' · −'+seconds(clip.end-game.ticks);
+      const cd=Math.max(game.player.dashTimer,game.player.dashCooldown);
+      dash.textContent=cd>0?'↯ '+fmt.format(Math.ceil(cd*10)/10)+' s':'Esquiver';
+    }
+    function finish(){
+      game.stop();
+      pad.hidden=true;
+      const result=game.compare();
+      pilot.textContent=details(result.pilot,result.pilotHurt);
+      you.textContent=details(result.hp,result.hurt);
+      clock.textContent=seconds(game.ticks);
+      const n=round(result.delta);
+      el('strong').textContent=n===0?'Même réserve de PV':pv(Math.abs(n))+(n>0?' de plus':' de moins');
+      const hit=result.hit,h=clip.hit;
+      message.textContent=hit?'Toi · '+hit.enemy+' · '+hit.kind+' à '+seconds(hit.tick)+' (−'+pv(hit.before-hit.after)+')':'Aucune blessure sur cet essai.';
+      help.textContent='Pilote · '+h.enemy+' · '+h.kind+' à '+seconds(h.tick)+' (−'+pv(h.before-h.after)+')';
+      if(game.ended)message.textContent=game.outcome+' · '+message.textContent;
+      again.focus({preventScroll:true});
+    }
+    function loop(now){
+      if(!panel.isConnected||game.paused||game.done)return;
+      credit+=Math.min(.1,(now-(last||now))/1000)*60*speed;
+      last=now;
+      while(credit>=1&&!game.done){game.advance();credit--;}
+      draw();
+      if(game.done)finish();
+      else frame=requestAnimationFrame(loop);
+    }
+    function pause(){
+      if(!game.manual||game.done||game.paused)return;
+      cancelAnimationFrame(frame);
+      game.setPaused(true);
+      wait.textContent='Reprendre';
+      message.textContent='Pause · Reprends quand tu veux.';
+    }
+    function play(){
+      if(!game.manual||game.done||!game.paused)return;
+      game.setPaused(false);
+      last=0;
+      wait.textContent='Pause';
+      message.textContent=guides?'◯ Toi · ◌ Pilote · PV restants et dégâts reçus':'PV restants et dégâts reçus';
+      frame=requestAnimationFrame(loop);
+    }
+    function prepare(){
+      if(!panel.isConnected)return;
+      const deadline=performance.now()+7;
+      try{
+        do {game.prepare();}while(!game.manual&&performance.now()<deadline);
+      }catch{
+        message.textContent='Situation indisponible. Le relevé initial reste intact.';
+        return;
+      }
+      if(!game.manual){frame=requestAnimationFrame(prepare);return;}
+      game.setPaused(true);
+      game.hud.mobile=pad;
+      game.setupTouchControls();
+      game.bind(window,'blur',pause);
+      game.bind(card,'keyup',event=>game.keys.delete(event.code));
+      pad.hidden=false;
+      again.disabled=false;
+      wait.textContent='Démarrer';
+      message.textContent='Bouge ou esquive pour commencer.';
+      draw();
+      dash.focus({preventScroll:true});
+    }
+    function cancel(){
+      cancelAnimationFrame(frame);
+      game?.stop();
+    }
+    function restart(){
+      cancel();
+      credit=0;
+      game=new Dodge(clip,start,canvas);
+      el('strong').textContent='À toi d’esquiver';
+      clock.textContent=pilot.textContent=you.textContent='';
+      pad.hidden=true;
+      again.disabled=true;
+      help.textContent=hint;
+      message.textContent='Reconstitution de la vague…';
+      el('.bench-rewind').focus({preventScroll:true});
+      card.scrollTop=0;
+      frame=requestAnimationFrame(prepare);
+    }
+    function exit(){
+      cancel();
+      panel.replaceWith(reader);
+      back();
+    }
+    function keydown(event){
+      if(!game.manual||game.done||event.altKey||event.metaKey||event.ctrlKey)return;
+      const space=event.code==='Space';
+      if(space&&event.target!==dash)return;
+      if(!space&&!/^(Arrow(Up|Down|Left|Right)|Key[AWQZSD])$/.test(event.code))return;
+      event.preventDefault();
+      if(event.repeat)return;
+      dash.focus({preventScroll:true});
+      play();
+      if(space)game.dash();
+      else game.keys.add(event.code);
+    }
+    pad.addEventListener('pointerdown',event=>{
+      if(event.target.closest('.touch-stick,.bench-dash')){play();dash.focus({preventScroll:true});}
+    },true);
+    dash.onclick=event=>{if(!event.detail){play();game.dash();}};
+    wait.onclick=()=>{if(game.paused){play();dash.focus({preventScroll:true});}else pause();};
+    el('.bench-rewind').onclick=exit;
+    again.onclick=restart;
+    restart();
+    return {pause,exit,keydown,cancel};
+  }
+
   function review(app,child,letter,rules,result,release) {
     const clip=new Replay(child,rules,result),hit=clip.hit;
     const card=document.createElement('section');
@@ -431,20 +627,23 @@
             <label><input type="checkbox" class="bench-guides" checked> Repères</label>
             <span>◯ Héros</span><span>◌ Adversaire</span>${hit.shotId?'<span>◎ Tir reçu</span>':''}
           </div>
+          <button class="secondary-button bench-take" disabled>Tenter l’esquive</button>
         </div>
       </div>`;
     const canvas=el('canvas'),seek=el('.bench-seek'),play=el('.bench-play'),rate=el('.bench-rate');
     const prev=el('.bench-prev'),next=el('.bench-next'),verdict=el('.bench-verdict');
     const loading=el('.bench-loading');
-    const guides=el('.bench-guides');
-    let frame=0,tick=clip.start,playing=false,previous=0,budget=0;
+    const guides=el('.bench-guides'),take=el('.bench-take');
+    let frame=0,tick=clip.start,playing=false,previous=0,budget=0,training=null;
     function stop() {
       cancelAnimationFrame(frame);
       playing=false;
       previous=budget=frame=0;
       play.textContent=tick===clip.end?'Revoir':'Lire';
+      take.textContent='Tenter l’esquive · '+(tick===clip.end?'depuis le début':'depuis '+seconds(tick));
     }
     function close() {
+      training?.cancel();
       stop();
       release();
       app.closeModal();
@@ -461,6 +660,7 @@
       seek.setAttribute('aria-valuetext',seconds(tick)+' · '+pv+' · '+left);
       prev.disabled=tick===clip.start;
       next.disabled=tick===clip.end;
+      take.textContent='Tenter l’esquive · '+(tick===clip.end||playing?'depuis le début':'depuis '+seconds(tick));
       if(tick===clip.end)stop();
       else if(!playing)play.textContent='Lire';
     }
@@ -477,6 +677,7 @@
       if(playing)return stop();
       if(tick===clip.end)paint(clip.start);
       playing=true;
+      take.textContent='Tenter l’esquive · depuis le début';
       play.textContent='Pause';
       frame=requestAnimationFrame(loop);
     }
@@ -501,7 +702,7 @@
         return;
       }
       loading.remove();
-      seek.disabled=play.disabled=rate.disabled=false;
+      seek.disabled=play.disabled=rate.disabled=take.disabled=false;
       verdict.textContent+=' · Relevé vérifié';
       paint(clip.start);
       if(!document.hidden&&!clip.game.reducedMotion)toggleClip();
@@ -512,8 +713,18 @@
     prev.onclick=()=>move(tick-1);
     next.onclick=()=>move(tick+1);
     play.onclick=toggleClip;
+    take.onclick=()=>{
+      const start=playing||tick===clip.end?clip.start:tick;
+      stop();
+      training=exercise(card,clip,canvas,start,rate,guides.checked,()=>{
+        training=null;
+        paint(tick);
+        take.focus({preventScroll:true});
+      });
+    };
     el('.bench-close').onclick=close;
     card.onkeydown=event=>{
+      if(training)return training.keydown(event);
       if(!clip.ready||event.target===rate||event.altKey||event.metaKey||event.ctrlKey)return;
       const jump=event.shiftKey?30:1;
       const targets={Home:clip.start,End:clip.end,ArrowLeft:tick-jump,ArrowRight:tick+jump};
@@ -525,9 +736,9 @@
         if(!event.repeat)toggleClip();
       }
     };
-    app.showModal(card,{onEscape:close});
+    app.showModal(card,{onEscape:()=>training?training.exit():close()});
     frame=requestAnimationFrame(prepare);
-    return ()=>{if(playing)stop();};
+    return ()=>{if(playing)stop();training?.pause();};
   }
 
   function open(app,selected=null,comparison=null,onBack=null) {
@@ -939,5 +1150,5 @@
     refresh();
   }
 
-  LF.bench={build,parameters,encode,decode,Trial,Series,Replay,open};
+  LF.bench={build,parameters,encode,decode,Trial,Series,Replay,Dodge,open};
 })();
